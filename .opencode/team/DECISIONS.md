@@ -1131,6 +1131,34 @@
 - **致 downstream**：① **language-architect**：请复核 §7.1 的 `push+join` 建议（skill 已按实测订正）；② **runtime-dev**：若要真兑现 O(n)，只能「`Rc` 强计数为 1 时就地追加」（不改语义/A1）或提供原地 append 内置；③ **verifier**：T11-06 同题盲测重跑可用本表核对 O(n) 写法。
 - **影响面**：仅 skill 文档（4 文件）；**零语言/实现改动**；对 A1–A7 与 §4.5 确定性无影响。
 
+### [2026-09-27 23:55] [team-lead] 事故与纪律：崩溃压测产生 2.5 GB C 盘崩溃转储 —— 立"压测后即清 CrashDumps"硬纪律
+
+- **来源**：用户报告「会话运行后 C 盘 10GB 没了」。team-lead 立即扫描定位。
+- **事实（可复现）**：
+  - `%LOCALAPPDATA%\CrashDumps\` 有 **10 份 `lfz.exe.<pid>.dmp` × 256 MB = 2.5 GB**，时间戳 `2026-09-27 22:00/22:04`——与 **core-dev 的 panic 硬化测量**及 **team-lead 的深嵌套/长链压测**完全对应。
+  - 注册表 **`HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps`：`DumpType=1`、`DumpCount=10`、`DumpFolder=...\CrashDumps`**（用户机器既有配置，另有 `GuitarPro.exe` 子项）。
+  - 每份 dump 恰 ≈256 MB = 解释器 **`EVAL_STACK_SIZE` 256 MiB 大栈线程**被整块转储。
+- **决定（团队硬纪律）**：
+  1. **任何会触发进程 abort / 栈溢出 / panic 的压测，测试方必须在测完后立即删除 `%LOCALAPPDATA%\CrashDumps\*.dmp` 中新产生的文件**，并在汇报的「临时件自清报告」中列明删除数量与回收空间。
+  2. **任务书必须写明此条**（与「临时件放 `<repo>/Temp/`」并列）。
+  3. **优先用"不崩溃"的方式取证**：能拿到退出码即可时，避免反复压测同一崩溃点；需要多次取样的，自建循环删除 dump。
+  4. **重大压测（≥5 次崩溃）须先向 team-lead 报备**，由 team-lead 评估并安排测后清理。
+- **环境事实（记录）**：本机 **无管理员权限**（`IsInRole(Administrator)=False`）→ 无法改 HKLM 的 `DumpType`；如需全局关闭，需用户以管理员执行（见下）。`%USERPROFILE%\.config\opencode\node_modules`（458 MB）为 opencode 插件依赖，**不属项目产物、不得删**。
+- **回收记录**：本次已清 `CrashDumps` 2.5 GB + `.cache\opencode` 895 MB + `%LOCALAPPDATA%\Temp` 202 MB + WER 82 MB ≈ **3.7 GB**；C 盘 0.63 GB → 3.72 GB。**`opencode.db`（2528 MB，本会话存档）未动，等用户决定**。
+- **是否需用户追认**：否（事故处置）。**需用户知悉**：崩溃转储的**根治**需管理员权限。
+
+### [2026-09-27 23:58] [team-lead] 备选根治命令（需用户以管理员执行，team-lead 无权限）
+
+- 目标：只对 `lfz.exe` 限制/关闭崩溃转储，**不影响用户既有的 `GuitarPro.exe` 子项**。
+- 命令（管理员 PowerShell）：
+  ```powershell
+  $k = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\lfz.exe'
+  New-Item -Path $k -Force | Out-Null
+  Set-ItemProperty -Path $k -Name DumpCount -Value 1
+  Set-ItemProperty -Path $k -Name DumpType  -Value 1     # 保留最小转储（便于日后定位）
+  ```
+  （若想彻底不写：`Remove-Item -Path $k -Force` 仅移除 `lfz.exe` 覆盖项；**不要**删除 `LocalDumps` 整键——会连带移除用户的 `GuitarPro.exe` 设置。）
+
 ### [2026-10-24 13:26] [team-lead] T11-12 恢复推进与文件 IO 用户追认
 
 - 用户要求继续推进项目，并明确回复“本轮加入文件 IO”；readFile/writeFile/appendFile 按既有规范落地。

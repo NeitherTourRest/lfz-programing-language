@@ -205,3 +205,31 @@ reader/lib实现，reader11+runtime5+core新测试同编全验；首515/1新增�
 
 ### [2026-11-14 23:41] T22 中文终端验证收口
 封存私有 ConPTY 六组对照。正常可读写三组通过中文输入、回显与诊断，437/936 仅写输出复现乱码，65001 仅写通过。独立原生控制台结果互证。报告与 SHA 索引落盘，产品源与二进制沿交付版。
+
+## [2026-11-21 00:00] 工具链中文阅读注释（日期记录，具体时分未采集）
+- 来源：team-lead 轻量启动任务；追加授权更正 lib 过时骨架说明与同类失效头注释。
+- 完成：6 个职责内源码文件新增18条独立普通注释；替换lib/cli两条过时文档注释。覆盖短阅读顺序、命令调度、REPL、check/run/fmt/test入口和输出协议、formatter保守规则。
+- 产出：src/lib.rs、main.rs、cli.rs、formatter.rs、json.rs、test_runner.rs；写入时移除新增注释后的原字节严格还原比较均通过；未格式化、未编译/跑测试，统一交主调度。
+- 决策：无新增设计决策；仅注释维护。
+- 下一步：主调度统一检查。
+- 阻塞：无。
+## [2026-11-21 10:30:05] CLI 头部生命周期说明收口
+- 来源：team-lead 追加任务。
+- 完成：仅替换 cli.rs 顶部过时的最小CLI/只做两件事/本批范围说明，改为当前命令生命周期与职责边界，保留权威契约、后续裸调用、流协议、退出码说明。
+- 验证：从裸文件调用章节起原文本后缀严格比较未变；未编译、未测试。
+- 源码停止：2026-11-21 10:30:05 Asia/Shanghai。
+- 下一步：交主调度统一检查；无阻塞。
+
+## [2026-11-21 10:35:57] 库模块索引注释订正
+- 来源：team-lead 最终复读反馈。
+- 完成：仅改 src/lib.rs；移除 error 模块的旧尾注，用独立前置注释准确说明 LzError / R<T>，不保留易过时的变体计数；为 http_control、line_reader、formatter 各补一句职责。
+- 验证：逐项匹配原注释与模块声明；保留原换行，未编译/跑测试；只改注释。
+- 源码停止：2026-11-21 10:35:57 Asia/Shanghai；下一步交主调度统一验证，无阻塞。
+
+## [2026-12-01 11:44] Linux 兼容性测试门禁：两个 Windows 专属集成测试加 crate 级 cfg
+- 来源：team-lead 轻量启动任务，范围仅限 Linux 门禁修复，不做其他重构、不 git commit/push。
+- 完成：`tests/cli_t18a.rs`（6 项，Windows 受控子进程 + `Temp/toolchain/.../rustc.exe` 夹具）与 `tests/cli_t18b.rs`（3 项，Windows WinHTTP）文件首加 `#![cfg(windows)]`，并各加一行中文注释「Windows 专属能力测试，非 Windows 平台由产品返回 Unsupported」。断言与用例名一条未改。
+- 证据：Windows 本机 `cargo test --release` exit 0，**726 passed / 0 failed / 0 ignored**（t18a 6 项、t18b 3 项照常执行并 ok）；WSL2 Ubuntu 24.04（cargo 1.100.1）`cargo test --release --no-fail-fast` exit 0，**693 passed / 0 failed / 0 ignored**（差 33 = 24 个 Windows 专属单测 + 9 个跳过的集成测试）。原始日志 `Temp/2026-12-01/tooling/windows-cargo-test.txt`、`Temp/2026-12-01/tooling/linux-cargo-test.txt`。
+- 决策：平台门禁用 crate 级属性而非逐测试 `cfg_attr`，保证 Windows 侧零改动、Linux 侧整文件不参与；如需在 Linux 保留可测部分须另提方案，不在本轮范围。
+- 下一步：交主调度转达 verifier / 文档口径（Linux 计数改为 693）；WSL 侧复验 `lfz test` 与 build 结论沿用 facts.md。
+- 阻塞：无。

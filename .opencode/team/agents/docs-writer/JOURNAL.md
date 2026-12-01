@@ -1,5 +1,38 @@
 # docs-writer — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-01 15:05] R304 当前口径收口（3 处）
+
+- 来源: team-lead 追加指令，只改当前口径，不批量改功能页、不动历史报告。
+- 完成:
+  - `docs/guide/README.md` 第 31 行首句 → “当前版本为 1.4.0 候选；项目级 R304 效率门槛已由 T29 于 2026-11-21 通过（19/19 绝对门槛），但仍属候选交付、未打正式发布标签。”
+  - `docs/guide/README.md` §1 末尾新增 1 条提示（R304 OPEN 属 T14–T20 历史口径，当前以本页与根 README 顶部为准）。
+  - `docs/guide/ai/README.md` 第 75 行 → “当前为 1.4.0 候选；项目级 R304 已由 T29 通过（2026-11-21），仍未正式发版，不是整体提速声明。”；顶部方块补 “正文中 T14–T20 的 R304 OPEN 为历史口径”。
+- 产出/证据: `git diff --unified=1` 三处均为单行/单段替换；`Select-String` 复核后剩余 R304 OPEN 命中全在 T15–T20 历史章节（`docs/guide/README.md` §T15 与 ai 正文 840–1063 行）。
+- 决策: 保留原文“不是整体提速声明”语义，仅替换“R304 仍 OPEN”判断。
+- 下一步: 无。
+- 阻塞: 无。
+
+## [2026-12-01 14:10] 把“当前状态”类文档刷新到 T29 / Linux 实测事实
+
+- 来源: team-lead 任务书「更新当前状态类文档到 2026-12-01 实测事实，保留历史证据原文」；唯一数据源 `Temp/2026-12-01/facts.md`。
+- 完成: 只改现在时/当前口径，历史段落（T11–T28）逐字保留。
+  - `README.md`：T29 段后新增“Linux 兼容性实测（2026-12-01）”小节（WSL2 Ubuntu 24.04、构建成功、修复前 696/6、`#![cfg(windows)]` 后 693/726、`lfz test` 182/182、sortviz exit 0、exec/http Unsupported、链接 `docs/reports/linux-compatibility.md`）；交付物索引 `src/` 16→25 个 `.rs`、黑盒 182 用例、sortviz 362 行；快速开始 726（Windows）/693（Linux）、182 黑盒；验收与证据新增 Linux 与 T29 两行。
+  - `docs/guide/README.md`：77 内置（含 findIndex）、T28/T29 一句话、平台支持句（Windows 完整验收 / Linux 核心语言+黑盒）、导航 73→77、REPL 已实现表述。
+  - `docs/guide/reference.md`：§5 77 个；§5.1 22→23，新增 `findIndex` 行；§7 spec 索引 73→77。
+  - `docs/guide/testing.md`：当前基线 166→182，补 Windows/Linux 实测，“一个命令执行全部黑盒”。
+  - `docs/guide/tutorial.md`：Step 11 汇总行 166→182。
+  - `docs/guide/architecture.md`（未跟踪新文件）：新增「其余模块一览」表，覆盖当前 25 个 `.rs`（含 json/json_codec/formatter/modules/source/line_reader/process_control/http_control 及三个子模块文件）。
+  - `docs/guide/line-processing.md`、`subprocess.md`：当前口径 76/74→77（带 2026-12-01 标注）。
+  - `docs/guide/ai/README.md`：仅顶部加 2026-12-01 方块（77/13/726/693/182/T29），正文未动。
+- 产出/证据: `git diff --stat -- README.md docs/guide` → 8 files changed, 34 insertions(+), 17 deletions(-)；`docs/guide/architecture.md` 为未跟踪新文件。`Select-String` 复核后，README 与 guide 中残留的 166/7x 命中全部位于 T12–T21 历史段落与里程碑表。
+- 决策: `findIndex` 无匹配返回 **`nil`** 而非任务书所写 `-1`，回调为**单参数**而非 `(元素,下标)`；依据 `docs/spec/semantics.md` §28、`interface-contract.md` §28 与 `src/builtins.rs h_find_index`（`Ok(Value::Nil)`、`call(pred, from_ref(item))`）。按“spec 为唯一事实源”写 `nil` / 单参，并向 team-lead 报告任务书与实际不符。
+- 下一步: 待 `docs/reports/linux-compatibility.md` 生成后核对 README 链接可达；ai/README 正文 §10 的 76 计数属 ai-dx-engineer 领地，未改，已知会。
+- 阻塞: 无。
+
+## [2026-11-21 10:47] 项目结构与架构导读
+
+新增 `docs/guide/architecture.md`，沿 `run` 的源码处理、模块加载与求值解释各模块关系。文中 22 个相对链接逐条检查通过，已对照 `route`、`desugar_pipe` 和 `h_find_index`。以三条规则从标准输入运行 `dist/lfz.exe run app/jsonroute.lfz`，退出码 0，输出 `{"checked":2,"index":1,"matched":true,"target":"B"}`。
+
 ## [2026-09-27 23:40] T11-③ 人类向文档：D1–D7 同步 + 架构师裁定修正
 - 来源: team-lead 任务书「T11-③ P0：把 7 条盲测暴露缺口同步到人类向文档」（`docs/guide/**`；与 ai-dx-engineer 并行，只改人类向）
 - 完成: 依 `FEATURE-AUDIT.md` §6.2（D1–D7）/§7.1 与 `conformance-B` 的 obs-B-01/02，改 `docs/guide/` 5 文件：

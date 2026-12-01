@@ -1,3 +1,13 @@
+## 2026-12-01 文档刷新、Linux 实测与交付提交
+
+在 T29 候选基础上完成收口：源码/应用补充中文导读注释；README、人类/AI 指南、测试报告、性能报告、交付清单统一到 2026-12-01 实测口径（77 内置、13 错误类、Windows 726 / Linux 693、182 黑盒、sortviz 362 行）；答辩 PPT 由 14 页更新到 16 页并新增 T29 性能页与 Linux 页，演示脚本与问答预案同步。WSL2 Ubuntu 24.04 实测：构建成功、693/0 Rust、182/182 黑盒、sortviz 与应用自检通过；`exec`/`httpRequest` 保持 Windows 专属 Unsupported。Windows 复跑 726/0 与 182/182。本轮未打新发布标签，完整 Python 对照未在 T29 后重跑，均已在交付清单列为已知缺口。证据见 `docs/reports/linux-compatibility.md`、`docs/reports/delivery-checklist.md`。
+
+## 2026-11-21 源码阅读注释
+
+配套导读见 [LFZ 项目结构与架构](../../docs/guide/architecture.md)，从目录和脚本执行流程串起运行时模块。
+
+21 个 Rust 文件和 11 个 LFZ 应用及模块文件已补充或校正中文说明。新构建通过 726 项 Rust 测试、182 项 LFZ 黑盒测试和 10 套应用验证（202 项）。代码与词法对照结果见 `Temp/read-code-review/final/`。发布候选及性能结论仍对应下方的 T29 产物。
+
 ## T29 回调与性能验收（2026-11-21）
 
 T29 候选 `f0d483f7…a4ed9` 通过一次正式 R304 及独立复算。19/19 项达到原绝对门槛，684 个样本输出正确。结构体 8,000 项 15.2285 ms，较原基线降低 82.98%。数组管道与字符串映射定向对照各六轮全胜；同一候选通过 726 项 Rust、182 项 LFZ 黑盒、17 套既有回归及十组独立差分。T29 收录 T27 的 `findIndex`、T28 的数组追加优化。已选定这份实测产物作为交付候选，证据见 docs/reports/T29-callback-frames.md 和 docs/reports/T29-independent-verification.md。
@@ -258,6 +268,7 @@ T11-12/13/14/16 本批实现、黑盒与文档需求同步已完成；T11-15 的
 - **Git 与远程**：`origin` = https://github.com/NeitherTourRest/lfz-programing-language.git（Public）；默认分支 `main`；协议 **MIT**。⚠️ 认证账号 login = **`NeitherTourRest`**（display name = `MakeChase`），非字面账号 `MakeChase`。
 - **环境坑**：cargo 不在默认 PATH（`$env:Path += ";$env:USERPROFILE\.cargo\bin"`）；PowerShell 5.1 把无 BOM 的 `.ps1` 按 ANSI 解码 → **所有 `.ps1` 必须纯 ASCII**；`gh` 不读 git 的 `http.proxy`，须注入 `HTTPS_PROXY=http://127.0.0.1:7890`；`input()` 非交互下不可靠（EOF/阻塞），黑盒测试避免使用。
 - **临时工作区（用户 2026-09-27 指令，ADR 已记）**：所有 agent 的临时夹具/输出一律写入 **`<repo>/Temp/`**（项目内 D 盘，已 `.gitignore`，不入库）；**禁止**再写 C 盘 `%TEMP%`。每波任务收工后由 team-lead 盘点；一手证据须**先复制进 `docs/reports/**` 再清**临时件。
+- **⚠️ 崩溃转储（2026-09-27 事故，ADR 已记）**：本机 `LocalDumps` 配了 **`DumpType=1` / `DumpCount=10` / `DumpFolder=%LOCALAPPDATA%\CrashDumps`**，而解释器有 **256 MiB 大栈线程** → **每次进程 abort 产生 ≈256 MB dump**。同日压测因此占用 **2.5 GB**。**硬纪律：任何 abort/panic 压测后，测试方必须立即清 `CrashDumps` 新文件并在汇报中列明**；重大压测（≥5 次崩溃）须先报备 team-lead。本机 **无管理员权限**，无法改 HKLM。
 - **成本策略**：非高峰（DeepSeek 官方：高峰 = 周一至周五 01:00–04:00 & 06:00–10:00 UTC，其余 5 折）。`.opencode/plugin/offpeak.ts` 在高峰拦截 `task`/`call_omo_agent`；`scripts/offpeak.ps1` / `offpeak-runner.ps1` / `offpeak-task.cmd` 为配套（自启动已启用）。
 
 ## 6. 当前风险与开放决策

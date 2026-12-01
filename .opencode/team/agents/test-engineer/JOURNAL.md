@@ -1,5 +1,26 @@
 # test-engineer — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-01] 证据入库：Temp 日志复制到 tests/evidence/2026-12-01/
+- 来源: team-lead 追问（Temp/ 被 .gitignore 忽略，提交后证据丢失）。
+- 完成: 新建 `tests/evidence/2026-12-01/`；`Temp/lead-verify-blackbox.txt` → `windows-dist-blackbox.txt`、`Temp/lead-verify-blackbox-newbuild.txt` → `windows-target-blackbox.txt`；REPORT §0.1 三处证据引用改为仓库内相对路径（Linux 行改为 `docs/reports/linux-compatibility-evidence/`），新增节内 `Temp/` 引用归零；`Temp/2026-12-01/facts.md` 不再被引用。
+- 重要发现: 两份 Temp 日志是 **UTF-16LE + BOM**（PS 5.1 重定向），且**汇总行中文在生成时已按 GBK 解码而乱码且不可逆**；`PASS` 行 / 用例名 / 全部数字不受影响。入库文件为**逐字符忠实副本**（仅转 UTF-8 无 BOM，`-ceq` 比较 True），另写 `README.md` 记录来源、编码事实、SHA256 与复核计数。
+- 产出: `tests/evidence/2026-12-01/{windows-dist-blackbox.txt,windows-target-blackbox.txt,README.md}`；`tests/REPORT.md`（引用更新）。
+- 复核: 两文件各 182 行 `^PASS`、0 `^FAIL`、0 `^ERROR`；`git status --short tests/` → `M tests/REPORT.md` + `?? tests/evidence/2026-12-01/`（`cli_t18a/b.rs` 为他人并发改动）。
+- 下一步: 若需可读汇总行，建议下次用 `[Console]::OutputEncoding = [Text.Encoding]::UTF8` 重新捕获（我不擅自替换已有证据字节）。
+## [2026-12-01] tests/REPORT.md 顶部“当前状态”刷新为 182 实测
+- 来源: team-lead 子任务（轻量启动）——只更新 `tests/REPORT.md` 头部当前状态，保留全部历史段落；不 commit/push，不改其他交付物。
+- 完成:
+  - 顶部新增 `# LFZ 黑盒测试集 — 当前状态（2026-12-01）` + `## 0. 2026-12-01 当前实测`（0.1 结论表 / 0.2 一条命令 / 0.3 解释器候选 / 0.4 覆盖构成 / 0.5 与历史数字关系）。
+  - 原 `# T12 当前实测快照（2026-10-25）` 段落整体下移并标注 `# 【历史】…（原文保留）`，两段正文原样保留（只改标题行）。
+  - §1–§9 正文与 T11-13 / T14 / T15 / T16-B 历史段落**一字未改**；未改用例文件、未改 `tests/cases.json`、未改 `tests/coverage-matrix.md`。
+- 产出（实测证据）:
+  - `dist\lfz.exe test` → **182/182 PASS，0 FAIL，0 ERROR，exit 0**（`Temp/lead-verify-blackbox.txt`：182 行 PASS + 汇总行；`Temp/lead-verify-blackbox-newbuild.txt` 同结果；本轮我亦独立复跑，PASS 行 182 / FAIL 0 / ERROR 0，exit 0）。
+  - `./target/release/lfz test`（WSL2 Ubuntu 24.04.1，rustc 1.100.1）→ **182/182 PASS，exit 0**（来源 `Temp/2026-12-01/facts.md` §2，team-lead 实测）。
+  - `Get-FileHash dist\lfz.exe` → `F0D483F7…D29A4ED9`，1,137,664 B，与事实表候选一致。
+  - 构成核对：43 个自动发现正向 `.lfz` + 139 条 `tests/cases.json` 声明 = 182。
+- 决策: 无新 ADR（纯文档头部刷新，无跨角色决策）；沿用 facts.md §4 的“只写当前状态段、不重写历史”纪律。
+- 下一步: 若解释器候选再次变更，仅需替换 §0.1 表格与 §0.3 SHA256，历史段落继续不动。
+- 阻塞: 无。
 ## [2026-09-27 23:20] P5.8 解析期上限回归补测（§3.8 `PARSE_DEPTH_LIMIT` / §3.9 `AST_DEPTH_LIMIT`）
 - 来源: team-lead 任务书 **P5.8**（完整启动；为刚落地的两个解析期上限补「限内放行正例 + 超限负例」黑盒回归，并更新矩阵/报告计数）
 - 完成:

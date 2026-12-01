@@ -220,3 +220,12 @@ C快照后root GO；仅error.rs新增reason/variant/helper及映射，机械精�
 
 ### [2026-11-13] T21 格式化词法布局交接
 按冻结 §27.3 在 lexer.rs 实现 crate 内布局收集，复用扫描器和静态观察器。新增区间与诊断等值测试。diff 检查 exit0，SHA EB318A3D8458F667EC1917E289CD16932056A2BD62BCB8636440AF1B4AE6A914。停写并交 tooling 统一构建。
+
+### [2026-11-21] 核心阅读注释维护
+轻量启动读本人STATUS。source/modules/loader共新增19行普通独立中文行注释，补模块图与来源定位的关键联系。编辑脚本证明删去本轮注释后原始bytes完全一致，测试后缀原样，diff --check exit0。未执行cargo或计时，交team-lead汇总。
+
+### [2026-11-21] parser 过时阶段说明清理
+按root补充任务，将旧批次/未实现描述替换为当前解析入口与管道、模块声明的短导航。脚本证明首个use至末尾bytes一致，diff --check exit0；SHA 495a39a0bc2c69784828c38c885016387af84a871902bb900d98be89b85fcc29。
+
+### [2026-11-21] 错误模型与解析职责注释修正
+纠正 LzError/LfzError 名称与泛型 Result 大小推断，精简消息枚举计数注释。按验证反馈明确 parse_stmt_seq 的模块限制检查职责。两文件非注释字节一致且反向替换精确还原，diff检查通过。未编译。

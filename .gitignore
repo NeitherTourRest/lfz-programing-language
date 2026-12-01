@@ -42,3 +42,6 @@ Temp/
 
 # macOS
 .DS_Store
+
+# session
+docs/session.md

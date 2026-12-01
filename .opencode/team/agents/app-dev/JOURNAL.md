@@ -92,3 +92,18 @@
 ## [2026-11-18] T27 最终验证
 - 检查 lead 的九组实跑证据，重叠规则交换后各调用一次谓词，第二条命中调用两次，三组无效输入退出 2。候选及源码指纹核对一致。
 - 更新应用说明和记录。正式报告归档由 lead 处理。
+
+## [2026-11-21] 应用阅读注释
+- 在已有语句末追加中文 // 注释，说明共享模块、错误恢复、固定批量、短路以及输出副作用。逐行断言原代码字节前缀、行数和换行类型一致。
+- 文件修改清单与前后 SHA256
+- app/sortviz.lfz，5 处，362 行，f25f3ecf97cf0efd221adc55fa643ee43a8055a93e690760218c005093f95662 → a94dd240945c23bd4f584b3478196b11a7edccdb2203e215cf68138798007953
+- app/jsonroute.lfz，5 处，42 行，eb706d114f47d3534f497597f51ac39f73eba8ff29ce40e3baa9f2b7d815ccb4 → ee4d144090bb4e7473394132706095895378f315a3a561e3f9b06e878660104c
+- app/jsonlstream.lfz，9 处，36 行，2e209be7fd74c2e0a53bbcf6bc651da78fbbbf6faf7930db2ff879a20ce8210e → d8c1ad8dbbe954bcd558ab04173abf2e7e26d425596f4f634ae40eaaf30e6853
+- app/jsonbatch.lfz，3 处，31 行，adcc2a25dd3237082b043f0c1be99d66545a9cc2f47cb6e873c5756debafb0c7 → ba7ef7721497d105d35c3b00f8f2de936cba17b3c7d568354269953b83b1642e
+- app/jsonbatch_modules/common.lfz，2 处，11 行，11e6f5bf1649dc3ba227d4e6e1b8b0ffb667d1828e8ef6301ae4f38721fc7cfd → 2d3cacc3dd7641a0682358f14b4d11241dbf0d630619d07f0a2ef3e62f3eb53c
+- app/jsonbatch_modules/record.lfz，2 处，8 行，176fbdfcfab9aa590bdcb0627d644ed1b7b5359b45a1af61f5da6cf2e5f24d1e → e7073cf211ef86d6e2b1ed9c2078e62eeace5fa9858e9a0cf40a6d0a726370da
+- app/jsonbatch_modules/batch.lfz，3 处，14 行，6afaa5a157d4375c2c7388331c933c76746d0c728196c1d6b487c5b3f830d406 → 89e1460e9f772eda4e8e5c4f6a14caa1fbbcd301b5d97a2392a3b326247915e3
+- app/jsonbatch_modules/main.lfz，3 处，17 行，f8d5f441abe308ee9c1c97c6645601882fcf139acf8ee9b7352a0306d9f5a15f → 3b77d051f44d345ea4bd5c2e706397fa00c64ebc5638c2cd3f37d4a92f3e8579
+- app/toolplan.lfz，4 处，38 行，b06a9bc3c00dc0822b7a88f5477a9365144a7883b2f783c918f1944cb13a0d65 → c9166fd8eab179634c3f2a3d442e1f45ae319f7bf6d61eea7b6e8e01e2bec97c
+- app/httpplan.lfz，3 处，39 行，77187a030c515d08dfd948091c918c91f63a347161361f6e281f5da244b45fdc → d9806f987eb38971134d960114992123446d68b8a1163f30568436053cc7d2b2
+- app/jsonflow.lfz，2 处，73 行，3663a59f9563a7c7ab339c5b7389542eae107e94451aa6def86505604dbf89be → a96ceda3a620eeb43bce4493c0970cdcd81a049555b28fdd8cb4cd26f28530ee

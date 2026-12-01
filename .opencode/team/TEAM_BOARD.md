@@ -1,3 +1,13 @@
+## 2026-12-01 交付文档收口
+
+docs-writer、test-engineer、perf-engineer、release-manager、tooling-dev、ppt-presenter 与 team-lead 完成本轮刷新：README/指南/测试报告/性能报告/交付清单/PPT/演示稿统一到 T29 + Linux 口径；tooling 将 Windows 专属集成测试限定到 `cfg(windows)`；Linux 实测 693/0、黑盒 182/182、sortviz 通过。Windows 复跑 726/0、182/182。PPT 16 页。未打标签；Python 全套对照与独立复验仍列为后续。证据见 `docs/reports/linux-compatibility.md` 与 `docs/reports/delivery-checklist.md`。
+
+## 2026-11-21 源码阅读注释
+
+配套架构导读已验收，22 个相对链接有效，JSON 路由示例的短路结果已实跑核对。
+
+core-dev、runtime-dev、tooling-dev 和 app-dev 已补齐各自负责的代码注释。verifier 指出的五处表述已经修订，team-lead 已完成最终回归。证据在 `Temp/read-code-review/final/`。
+
 ## T29 回调与性能验收（2026-11-21）
 
 T29 候选 `f0d483f7…a4ed9` 通过一次正式 R304 及独立复算。19/19 项达到原绝对门槛，684 个样本输出正确。结构体 8,000 项 15.2285 ms，较原基线降低 82.98%。数组管道与字符串映射定向对照各六轮全胜；同一候选通过 726 项 Rust、182 项 LFZ 黑盒、17 套既有回归及十组独立差分。T29 收录 T27 的 `findIndex`、T28 的数组追加优化。已选定这份实测产物作为交付候选，证据见 docs/reports/T29-callback-frames.md 和 docs/reports/T29-independent-verification.md。
