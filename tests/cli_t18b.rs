@@ -1,3 +1,5 @@
+// Windows 专属能力测试，非 Windows 平台由产品返回 Unsupported
+#![cfg(windows)]
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command,Output,Stdio};
