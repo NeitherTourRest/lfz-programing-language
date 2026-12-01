@@ -1,4 +1,52 @@
-# T12 当前实测快照（2026-10-25）
+# LFZ 黑盒测试集 — 当前状态（2026-12-01）
+
+> 本文件结构：**顶部 = 2026-12-01 当前实测（当前状态）**；其下依次是各历史阶段的**原文段落**（T12 快照 → 报告正文 P5 → T11-13 → T14 → T15 → T16-B）。历史段落里的 90 / 130 / 166 / 178 等计数属于各自当时的语境，**按原日期原样保留，本轮不改写**。
+
+---
+
+## 0. 2026-12-01 当前实测（当前状态）
+
+### 0.1 结论
+
+| 平台 / 环境 | 命令 | 结果 | 证据 |
+|---|---|---|---|
+| Windows（win32，PowerShell） | `dist\lfz.exe test` | **182/182 PASS，0 FAIL，0 ERROR，exit 0** | `tests/evidence/2026-12-01/windows-dist-blackbox.txt`（182 行 `PASS` + 汇总行，逐行可核对） |
+| 同上（构建产物复跑） | `target\release\lfz.exe test` | **182/182 PASS，exit 0**（同源码重建产物，非冻结候选字节） | `tests/evidence/2026-12-01/windows-target-blackbox.txt` |
+| 同上（本轮 test-engineer 独立复跑） | `dist\lfz.exe test` | **182/182 PASS，0 FAIL，0 ERROR，exit 0** | 本轮终端输出：`PASS` 行 182 条、`FAIL` 0 条、`ERROR` 0 条 |
+| Linux（WSL2 Ubuntu 24.04.1，`rustc`/`cargo` 1.100.1 stable） | `./target/release/lfz test` | **182/182 PASS，0 FAIL，0 ERROR，exit 0** | `docs/reports/linux-compatibility-evidence/`（同一源码在 Linux 重新构建后实测；项目置于 WSL 家目录构建，避开 9p 文件系统误差） |
+
+汇总行（Windows，逐字符稳定）：
+
+```
+汇总：共 182 个用例，通过 182，失败 0，错误 0
+```
+
+> 一致性提示：Windows 控制台以 GBK 代码页回显该行时，中文汉字可能出现乱码（数字不受影响），但**判定无歧义**；以退出码与 `PASS/FAIL/ERROR` 行数为准。
+
+### 0.2 一个命令跑全部用例
+
+- 打包/发布形态：`lfz test`（本机为 `dist\lfz.exe test`）；源码树形态：`cargo run --quiet -- test` —— 两条命令**完全等价**。
+- 自动发现规则：默认发现根为 `tests/`，递归收集 `tests/**/*.lfz`（大小写不敏感，**排除 `tests/fixtures/`**），并执行 `tests/cases.json` 中声明 `expect.error` 的负例；用例稳定排序输出。
+- 每个用例一行 `PASS/FAIL/ERROR <name>`，末尾汇总行；退出码 `0` = 全 PASS，`1` = 有 FAIL，`2` = 有 ERROR / runner 环境错误。助教侧**只需一条命令**即可看到全部结果。
+
+### 0.3 解释器候选
+
+- 被测二进制：`dist/lfz.exe`，**1,137,664 B**，SHA256 `f0d483f7a0cbf2d9c45da5bd684327f8ac177ac4c2378e23230eba86d29a4ed9`（T29 冻结候选；本轮已用 `Get-FileHash` 复核，与事实表一致）。
+- 上文 **Windows 侧的 `dist\lfz.exe` 针对该冻结候选字节**；**Linux 侧（及 Windows 的 `target\release\lfz.exe` 重建产物）为同一源码重新构建的产物，功能结论一致但二进制字节不同**。T12→T27/T28 期间用例集**只增不删**，既有断言未被放宽。
+
+### 0.4 覆盖构成
+
+- **182 = 43 个自动发现正向 `.lfz` + 139 条 `tests/cases.json` 声明用例**（139 条中 138 条为 `.lfz` 负例、1 条为 `fixtures/plain_ok.txt` 非 `.lfz` 正例）。
+- **182 由 T12 的 166 扩展而来**：T12/旧阶段基数 166 之上，新增 **T14–T27 功能用例**——T15 受控错误恢复（`test_t15_{batch,errors,results,state}.lfz` + 8 条负例）、T27 `findIndex`（`test_find_index.lfz`、`test_find_index_shadow.lfz`、`test_find_index_shadow_noncallable.lfz`）、T28 数组 `push` 重绑定（`test_push_rebinding.lfz`）等；既有用例文件与既有断言**未删除、未放宽**。
+- **覆盖矩阵仍以 `tests/coverage-matrix.md` 为准**（特性 × 用例组 → 状态 → 证据）；其顶部 T12 快照同为当前口径，历史小节按原日期保留。本报告只陈述运行结果与构成，不替代矩阵。
+
+### 0.5 与历史数字的关系（重要）
+
+**本节的 182 是本轮（2026-12-01）在冻结候选二进制上的实跑结果**，**不是**对历史 90 / 130 / 166 / 178 任何一次记录的重写或替代叙述。历史阶段（P5.1–P5.8 的 29→51→82→85→87→90、T11-13 的 130、T12 的 166、T15 的 178、T16-B 基线 178）各自保留在其原段落与 §9 回归记录中，口径以当时命令与当时候选版本为准。
+
+---
+
+# 【历史】T12 当前实测快照（2026-10-25，原文保留）
 
 release 1.4.0正式黑盒 **166/166 PASS，0 FAIL/ERROR，exit 0**；原130项保留，新增4正例组64 assert及32负例。另 `tests/t12_cli_check.py --lfz target/release/lfz.exe --output Temp/T12/test-engineer/recheck.json --full-suite` 可执行91项进程验收（含一次正式全量），本轮91/91通过。
 

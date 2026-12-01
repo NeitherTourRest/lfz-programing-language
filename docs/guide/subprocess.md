@@ -25,7 +25,7 @@ $fixture = (Resolve-Path 'Temp/T18-A-tooling/fixture.exe').Path
 
 check不执行exec且不接受--allow-process。真实应用把示例fixture换成明确选择的绝对.exe及其argv；不会搜索PATH、补扩展名或隐式拼接shell。首参是非空array[string]，程序必须Windows非设备盘符绝对.exe或UNC.exe，拒绝相对/盘符相对/.bat/.cmd/NUL。参数中的空串、空格和Unicode保持，Windows遵循标准CRT命令行解码，不宣称内核存在argv数组。用户显式选择绝对shell仍可能执行shell，接口不把该选择自动变安全。
 
-exec恰三参：argv、timeoutMs整数1..600000、maxOutputBytes整数0..16777216。权限默认禁用，--allow-process仅当前运行session有效，不跨调用泄漏；所有模块共享该session权限，函数home不携带权限。exec不是新增一等函数值，原遮蔽规则保持。内置总数74，错误类仍13。
+exec恰三参：argv、timeoutMs整数1..600000、maxOutputBytes整数0..16777216。权限默认禁用，--allow-process仅当前运行session有效，不跨调用泄漏；所有模块共享该session权限，函数home不携带权限。exec不是新增一等函数值，原遮蔽规则保持。内置总数77（2026-12-01 核对），错误类仍13。
 
 成功结果四键按stdout/stderr/exitCode/signal插入；jsonStringify仍按自己的UTF8键序输出。Windows exitCode为u32无符号扩到i64、signal=nil；非零退出是正常结果，调用者自行决定是否失败。子进程stdout/stderr作为字符串返回，不直接转发父进程终端；stdin为EOF/null，继承host环境和cwd，无env/cwd/stdin参数及隐式重试。
 

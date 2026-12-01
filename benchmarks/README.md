@@ -3,6 +3,20 @@
 本目录是**交付物 4**（LFZ vs Python 性能基准与报告）的基准程序与一键运行器。
 正式报告见 [`../docs/reports/performance.md`](../docs/reports/performance.md)。
 
+## 当前性能结论（2026-12-01，T29）
+
+> 本目录仍是 2026-09-27 P6 的 6 对基准（`lfz/` 与 `python/` 一一对应），文件名与运行方式未变；下列结论描述当前解释器状态，完整数据见[报告顶部「2026-12-01 当前性能结论（T29）」](../docs/reports/performance.md)。
+
+- 冻结的 R304 正式窗口：**19/19 项绝对门槛 PASS，0 FAIL，0 环境不确定**（152 预热 + 532 正式样本）。
+- `struct_ops 8000`：**15.2285 ms**（原基线 89.4598 ms，−82.98%）。
+- 数组管道 10,000：**11.0637 ms**（原上限 22.7717 ms）；字符串映射 2,000：**10.0209 ms**（原上限 17.5219 ms）。
+- T28→T29 同机交替：完整数组管道 **92.85 → 49.52 ms（−46.7%）**；字符串映射 **37.43 → 28.91 ms（−22.8%）**。
+- 与 CPython 3.13：启动 11.7 vs 42.3 ms（LFZ 快约 3.6×）；中等计算慢 1.2×–3.9×（2026-09-27 口径）。**T29 后未重跑完整 Python 对照套件。**
+
+证据：[T29 回调帧验收](../docs/reports/T29-callback-frames.md) · [T29 独立验收](../docs/reports/T29-independent-verification.md) · [T28 数组追加（Python 对照）](../docs/reports/T28-array-append.md) · [R304 门槛复算](t29/results/gate-assessment.json)
+
+下文「目录结构」「运行」「期望输出」描述的是这 6 对基准本身，未因 T29 改变；原始 P6 数据仍见 `results/raw.json` 与报告 §0–§6。
+
 ## 目录结构
 
 ```

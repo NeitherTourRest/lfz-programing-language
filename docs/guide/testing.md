@@ -19,7 +19,7 @@ $ cargo run --quiet -- test
 - 每个用例一行 `PASS/FAIL/ERROR <name>`；末尾汇总行逐字符稳定：
 
 ```text
-汇总：共 166 个用例，通过 166，失败 0，错误 0
+汇总：共 182 个用例，通过 182，失败 0，错误 0
 ```
 
 其它用法：
@@ -206,14 +206,14 @@ PASS  mini/pass_basic.lfz
 
 2026-10-25 T12指南初测历史快照为517项Rust测试与166项黑盒，另有91项进程检查（其中包含一次全量黑盒，不与166相加）；最终独立结论见团队T12报告。下列数量指黑盒测试。`lfz test` 在有效且非空的测试集执行前自动准备进程 cwd 下的 Temp/，保留一命令测试约定；准备失败按环境错误退出 2，stdout 为空。直接 `lfz run` 不代建 IO 父目录，单独运行文件 IO 示例时自行准备父目录。读写采用 UTF-8；还应测非法 UTF-8、非 string 参数、缺失父目录，以及 cwd 不同于脚本目录的情形。
 
-当前基线（见 [`tests/REPORT.md`](../../tests/REPORT.md)）：`cargo run --quiet -- test` → **166 PASS / 0 FAIL / 0 ERROR**，退出码 `0`。
+当前基线（2026-12-01 实测，见 [`tests/REPORT.md`](../../tests/REPORT.md)）：`cargo run --quiet -- test` 一个命令执行全部黑盒用例 → **182 PASS / 0 FAIL / 0 ERROR**，退出码 `0`。Windows 本机用 `dist\lfz.exe test` 实测 182/182；Linux（WSL2 Ubuntu 24.04）用 `./target/release/lfz test` 实测同样 182/182。
 
 ### 7.1 运行全量并查看结果
 
 ```console
 $ cargo run --quiet -- test
 ...
-汇总：共 166 个用例，通过 166，失败 0，错误 0
+汇总：共 182 个用例，通过 182，失败 0，错误 0
 $ echo $LASTEXITCODE
 0
 ```

@@ -1,5 +1,7 @@
 # LFZ 开发指南（AI 向）
 
+> **当前状态（2026-12-01 实测）**：77 个内置（含 T27 `findIndex`）/ 13 类错误；Windows 726 项 Rust release 测试全绿；Linux（WSL2 Ubuntu 24.04）693/726 全绿（33 项 Windows 专属不参与）、182/182 黑盒通过，`exec`/`httpRequest` 返回 Unsupported；黑盒测试 182 用例；T29 冻结性能窗口 19/19 绝对门槛 PASS，`struct_ops 8000` 中位 15.2285 ms（相对原基线 -82.98%）。证据：[Linux 兼容性报告](../../reports/linux-compatibility.md)、[T29 独立验收](../../reports/T29-independent-verification.md)、[T29 回调帧实测](../../reports/T29-callback-frames.md)。正文中 T12–T21 各节的计数属当时轮次语境，保留原文；正文中 T14–T20 的 "R304 OPEN" 为历史口径，项目级 R304 已由 T29 于 2026-11-21 通过。
+
 > 本页同步自项目内 [LFZ 编程 skill](../../../.opencode/skills/lfz-programming/SKILL.md)，版本1.4.0；维护者 ai-dx-engineer。T12历史示例见 [原证据](../../reports/T12-skill-evidence.md)；新增check工作流见 [T14实跑证据](../../reports/T14-skill-evidence.md)。
 
 > 读者：**未接触过 LFZ 的编程 Agent**。目标：只凭本文件写出**正确、可运行**的 LFZ 程序。
@@ -70,7 +72,7 @@ lfz check --json -e 'print(1 / 0)'
 - `-e`紧随的一项原样作为CODE，包括空串、`--json`、`--`、`--help`。CODE外`--json`可前后重复；check拒绝CODE外任何`--`及脚本参数、缺源/多源/缺CODE/未知选项和`check --help`。帮助用`lfz --help`。
 - check通过只代表前端通过。`print(1 / 0)`检查成功，但run会ZeroDivisionError；先check成功，再按任务授权和预期副作用执行run并核对结果。执行阶段参数才放在`--`后。
 - CLI `lfz check`与源码内非致命断言`check(cond,msg)`不同；T14未新增内置；当前T15新增attempt后共73。旧run/test JSON不增加mode/executed键。
-- 本轮为1.4.0候选，R304仍OPEN，不是正式发布或整体提速声明。新增指南作者实跑另见`docs/reports/T14-skill-evidence.md`；旧v2的8/8、131/131属于原冻结输入，不重新计分。
+- 当前为 1.4.0 候选；项目级 R304 已由 T29 通过（2026-11-21），仍未正式发版，不是整体提速声明。新增指南作者实跑另见`docs/reports/T14-skill-evidence.md`；旧v2的8/8、131/131属于原冻结输入，不重新计分。
 
 ## 1. ⚠️ 铁律（第 1 条，最先看）：`.lfz` 文件首行必须是 `#42`
 

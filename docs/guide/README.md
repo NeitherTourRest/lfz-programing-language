@@ -20,15 +20,17 @@ LFZ（读作 "elf-zee"）是一门**动态类型、表达式导向**的通用脚
 - **无魔法**：条件必须是 `bool`；除了 `int → float` 加宽外无隐式转换；越界 / 缺字段 / 溢出 / 类型不符一律结构化报错。
 - **仪式感**：每个 `.lfz` 文件以第一行 `#42` 起手——"宇宙的答案"，缺失即报错。
 
-当前已实现 **75 个内置**，包括双参 range、字符串查找/补齐/子串、ord/chr、sin/cos/log/exp、contains、UTF-8 文件 IO，以及 `argv`、`jsonParse`、`jsonStringify`。签名和边界见参考 §5；相对文件路径基于进程当前工作目录。
+当前已实现 **77 个内置**（2026-12-01 实测），包括双参 range、字符串查找/补齐/子串、ord/chr、sin/cos/log/exp、contains、UTF-8 文件 IO，以及 `argv`、`jsonParse`、`jsonStringify`、`findIndex`。T27 新增 `findIndex(callback, xs)` 返回首个匹配的零基下标，未命中返回 `nil`（不是 `-1`）；T28 让独占数组的循环追加复用底层缓冲；T29 复用高阶函数回调的参数帧，减少每次调用的分配。签名和边界见参考 §5；相对文件路径基于进程当前工作目录。
 
 完整形式定义见 [`docs/spec/syntax.md`](../spec/syntax.md)；语义见 [`docs/spec/semantics.md`](../spec/semantics.md)。
+
+> **R304 口径（2026-12-01）**：本指南各功能页末尾的 "R304 OPEN / 仍开放" 属于该功能最后验证候选（T14–T20）的历史表述；项目级 R304 已由 T29 于 2026-11-21 通过，当前状态以本页与仓库根 `README.md` 顶部为准。
 
 ---
 
 ## 2. 准备环境（约 2 分钟）
 
-当前版本为 **1.4.0候选**，效率验收仍开放，尚未正式发布。仓库内已有 `dist/lfz.exe` 时，可直接使用它，不必先构建；不要误用尚未更新的全局安装。自行构建时，LFZ 解释器用 **Rust** 实现，**无第三方依赖**，需要 Rust 工具链。
+当前版本为 1.4.0 候选；项目级 R304 效率门槛已由 T29 于 2026-11-21 通过（19/19 绝对门槛），但仍属候选交付、未打正式发布标签。平台支持（2026-12-01 实测）：**Windows 完整支持并已验收**（726 项 Rust 测试、182 项黑盒）；**Linux（WSL2 Ubuntu 24.04）已实测核心语言与黑盒**（构建成功、693 项 Rust 测试、182/182 黑盒），`exec` / `httpRequest` 在 Linux 返回 Unsupported 诊断。仓库内已有 `dist/lfz.exe` 时，可直接使用它，不必先构建；不要误用尚未更新的全局安装。自行构建时，LFZ 解释器用 **Rust** 实现，**无第三方依赖**，需要 Rust 工具链。
 
 - 安装 Rust：见 <https://www.rust-lang.org/tools/install>（安装后重启终端，确保 `cargo` 在 PATH）。
 - 验证：`cargo --version` 能输出版本号即可。
@@ -148,7 +150,7 @@ $ cargo run --quiet -- run greeting.lfz
 | 想做的事 | 读 |
 |---|---|
 | 跟着例子从零写一个完整小程序 | [`tutorial.md`](tutorial.md) |
-| 查语法、运算符优先级、73 个内置函数 | [`reference.md`](reference.md) |
+| 查语法、运算符优先级、77 个内置函数 | [`reference.md`](reference.md) |
 | 搞懂 12 类错误、`Traceback`、退出码、`--json` | [`errors.md`](errors.md) |
 | 写测试、跑测试、覆盖矩阵 | [`testing.md`](testing.md) |
 | 权威语法 / 语义 / 接口契约 | [`../spec/`](../spec/) |
@@ -169,7 +171,7 @@ stdout：`["中文","--json",""]`。`--` 之后每项原样交给脚本，数字
 'print(1 + 2)' | ./dist/lfz.exe -
 ```
 
-stdout 为 `3`。stdin 源码先读到 EOF，再执行；此模式不能同时从同一 stdin 向 `input()` 提供数据。文件/`-e` 模式仍可使用 `input()`。REPL 尚未实现；无参数运行不会等待输入。
+stdout 为 `3`。stdin 源码先读到 EOF，再执行；此模式不能同时从同一 stdin 向 `input()` 提供数据。文件/`-e` 模式仍可使用 `input()`。REPL 需显式运行 `lfz repl`，见 [REPL 教程](repl.md)；无参数运行不会等待输入。
 
 普通模式的 `print(jsonStringify(value))` 用于输出业务 JSON；CLI 的 `--json` 输出执行状态，成功时 stdout 为 `{"ok":true}`，程序的 `print` 转到 stderr。把 `--json` 放在脚本参数 `--` 之后，只会传给 `argv()`。
 
@@ -206,7 +208,7 @@ check不接收脚本参数，CODE外的 `--`（即使空尾）会报参数错误
 
 ## T15：把可恢复错误变成结果
 
-当前为73内置候选，新增 `attempt(f)`，不新增try/catch文法。常用写法 `attempt(() => jsonParse(text))`；先用 `lfz check` 检查语法，再运行脚本。检查通过不保证回调可成功运行。[错误恢复教程](error-recovery.md)演示混合好坏JSON批处理，精确语义以[规范§18](../spec/semantics.md)为准。R304仍OPEN，不由新增功能推断性能提升。
+T15 时为 73 内置（当前总计 77），新增 `attempt(f)`，不新增try/catch文法。常用写法 `attempt(() => jsonParse(text))`；先用 `lfz check` 检查语法，再运行脚本。检查通过不保证回调可成功运行。[错误恢复教程](error-recovery.md)演示混合好坏JSON批处理，精确语义以[规范§18](../spec/semantics.md)为准。T15 时 R304 仍开放（项目级 R304 已由 T29 通过）；不由新增功能推断性能提升。
 
 ## T16-C 本地模块
 
@@ -218,14 +220,14 @@ Agent脚本可先check再用--max-steps N/--timeout-ms N运行，默认unlimited
 
 ## T18-A 受控子进程
 
-当前候选内置74，新增exec(argv,timeoutMs,maxOutputBytes)，默认禁用，需要run显式--allow-process；Windows已验，非WindowsUnsupported。先check再授权run，见[受控子进程](subprocess.md)。
+T18-A 时为 74 内置（当前总计 77），新增exec(argv,timeoutMs,maxOutputBytes)，默认禁用，需要run显式--allow-process；Windows已验，非WindowsUnsupported。先check再授权run，见[受控子进程](subprocess.md)。
 
 ## T18-B HTTP
 
-HTTP使用独立--allow-http显式授权，六参httpRequest返回status/headers/body三字段，75内置。先check再run，见[HTTP指南](http.md)，不继承--allow-process权限。
+HTTP使用独立--allow-http显式授权，六参httpRequest返回status/headers/body三字段，T18-B 时为 75 内置（当前总计 77）。先check再run，见[HTTP指南](http.md)，不继承--allow-process权限。
 ## T19 有界逐行与JSONL
 
-T19提供有界forEachLine(callback,maxLineBytes,path)，支持data-last管道与JSONL组合，76内置、13错误类。先check再run，见[逐行教程](line-processing.md)；新增示例已在最终候选实跑，旧readFile不变。
+T19提供有界forEachLine(callback,maxLineBytes,path)，支持data-last管道与JSONL组合，T19 时为 76 内置（当前总计 77）、13 错误类。先check再run，见[逐行教程](line-processing.md)；新增示例已在最终候选实跑，旧readFile不变。
 
 ## T20 持久 REPL
 

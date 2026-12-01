@@ -14,6 +14,14 @@ T29 通过 726 项 Rust release 测试、182 项 LFZ 黑盒、17 套既有回归
 
 本地 `dist/lfz.exe` 已切换为 1137664 字节的 T29 候选，SHA256 `f0d483f7a0cbf2d9c45da5bd684327f8ac177ac4c2378e23230eba86d29a4ed9`。候选源码与产物、基准原始输入均有精确字节归档。当前交付为候选，无正式发布或新标签。[候选 ZIP](benchmarks/t29/results/candidate-snapshot.zip) · [候选指纹](benchmarks/t29/results/candidate-snapshot.json) · [基准输入 ZIP](benchmarks/t29/results/benchmark-inputs.zip)
 
+### Linux 兼容性实测（2026-12-01）
+
+在 WSL2 Ubuntu 24.04.1（`Linux 6.6.87.2-microsoft-standard-WSL2`，rustc/cargo 1.100.1 stable）上，项目复制到 WSL 家目录后构建：`cargo build --release` 成功（5 条 Linux 侧 dead-code 警告，来自 Windows 专属分支）。修复前 `cargo test --release --no-fail-fast` 为 696 passed / 6 failed（总计 702），失败全部落在 Windows 专属集成测试 `tests/cli_t18a.rs`（5 项，依赖 `Temp/toolchain/.../rustc.exe` 与 Windows 子进程夹具）和 `tests/cli_t18b.rs`（1 项，断言 Windows 绝对路径权限优先级）。给这两个文件加 `#![cfg(windows)]` 后，Linux 为 **693 passed / 0 failed**——即 Windows 726 项中 33 项 Windows 专属测试不参与，Windows 侧仍 726/726、不减少任何断言。
+
+同环境 `lfz test` 为 **182/182 PASS（exit 0）**，`lfz run app/sortviz.lfz` exit 0 且 5 算法全部校验通过。`exec` 与 `httpRequest` 在 Linux 返回 Unsupported 诊断（`ValueError: 当前平台不支持受控子进程` 及 HTTP 对应消息），这是设计行为，**不代表** Linux 与 Windows 功能等价。详见 [Linux 兼容性报告](docs/reports/linux-compatibility.md)。
+
+以上结论限定于上述 WSL2 环境与 2026-12-01 实测；未实测的 Linux 发行版或原生内核不作断言。
+
 ## T26 历史回调优化候选（2026-11-17）
 
 T26 省去用户函数回调每次分配的临时参数向量，参数值仍逐个克隆至独立参数槽。Windows 候选 B 通过 715 项 Rust release 测试、37 项公开 REPL 测试、27 项公开格式化测试及旧版全量回归。[回调优化与验证](docs/reports/T26-R304-callback-experiments.md)
@@ -195,17 +203,19 @@ T13两项省分配生产优化因唯一性能窗口有回归而拒收，已恢�
 | # | 交付物 | 位置 | 评分项 |
 | -- | -- | -- | -- |
 | 1 | LFZ 语法规则文档 | `docs/spec/`（syntax / semantics / interface-contract） | — |
-| 2 | LFZ 解释器源程序 | `src/`（16 文件，Rust 仅 std） | 1（20 分） |
-| 3 | LFZ 完整黑盒测试集 | `tests/`（`lfz/` + `fixtures/` + `cases.json` + `coverage-matrix.md` + `REPORT.md`） | 2（20 分） |
+| 2 | LFZ 解释器源程序 | `src/`（25 个 `.rs` 文件，Rust 仅 std） | 1（20 分） |
+| 3 | LFZ 完整黑盒测试集 | `tests/`（182 用例；`lfz/` + `fixtures/` + `cases.json` + `coverage-matrix.md` + `REPORT.md`） | 2（20 分） |
 | 4 | LFZ 性能测试报告 | `benchmarks/` + `docs/reports/performance.md` | 3（10 分） |
 | 5 | 开发指南（人 + AI） | `docs/guide/` + `docs/guide/ai/` + `.opencode/skills/lfz-programming/` | 4（20 分） |
-| 6 | 应用源代码 + 开发记录 | `app/sortviz.lfz` + `app/jsonflow.lfz` + `app/DEV_RECORD.md` | 5（30 分） |
+| 6 | 应用源代码 + 开发记录 | `app/sortviz.lfz`（362 行，`wc -l` 实测；5 算法；2026-12-01）+ `app/jsonflow.lfz` + `app/DEV_RECORD.md` | 5（30 分） |
 | 7 | Git 历史记录 | `.git/`（仓库历史 + 版本标签） | — |
-| 8 | 系统介绍 PPT | `docs/slides/`（`LFZ-defense.pptx` 14 页 + `demo-script.md` + `qa-prep.md`） | — |
+| 8 | 系统介绍 PPT | `docs/slides/`（`LFZ-defense.pptx` 16 页，含 T29 性能页与 Linux 实测页 + `demo-script.md` + `qa-prep.md`） | — |
 
 ## 验收与证据
 | 证据 | 位置 |
 | -- | -- |
+| Linux 兼容性实测（WSL2 Ubuntu 24.04：构建成功、693/726 Rust、182 黑盒、sortviz、exec/http Unsupported） | [Linux 兼容性报告](docs/reports/linux-compatibility.md)（2026-12-01） |
+| T29 候选独立验收与性能证据 | [独立验收](docs/reports/T29-independent-verification.md)、[回调帧实现与实测](docs/reports/T29-callback-frames.md) |
 | T12 最终47ED独立功能验收（不含效率通过结论） | [独立报告](docs/reports/T12-independent-verification.md)、[最终原始材料](docs/reports/T12-independent-final/)；522/166/91、应用37+11、140witness、16旧新while差分 |
 | T12 应用、指南与构建 | [应用 37+11 项](docs/reports/T12-app.md)、[人类指南 35 代码块+10 探针](docs/reports/T12-guide-evidence.md)、[AI 30 探针](docs/reports/T12-skill-evidence.md)、[最终候选构建证据](docs/reports/T12-release-evidence/final-opt2/build-final.json) |
 | T12 性能（R-304 未过门槛）与待发布计划 | [性能报告](docs/reports/T12-performance.md)、[发布准备](docs/reports/T12-release-plan.md) |
@@ -274,10 +284,13 @@ powershell -File scripts\build-release.ps1
 # 安装到用户 PATH（scripts\install-lfz.ps1 默认 dry-run，带 PATH 备份与 -Uninstall）
 powershell -File scripts\install-lfz.ps1
 
-# 运行 Rust release 测试（最终候选522 passed）
+# 运行 Rust release 测试（Windows 实测 726 passed / 0 failed）
 cargo test --release
 
-# 运行黑盒测试集（一个命令跑全部，当前 166 用例）
+# Linux（WSL2 Ubuntu 24.04 实测）用同一条命令：693 passed / 0 failed
+# 726 项中的 33 项 Windows 专属测试不参与
+
+# 运行黑盒测试集（一个命令跑全部，2026-12-01 实测 182 用例）
 cargo run -- test
 
 # 运行示例应用（排序算法可视化）

@@ -1,0 +1,55 @@
+   Compiling lfz v1.4.0 (/root/lfz-verify)
+warning: fields `deadline` and `cancel` are never read
+ --> src/process_control.rs:6:69
+  |
+6 | ...ct Proce...ntrol {pub(crate) deadline:Option<Instant>,pub(crate) cancel:Op...
+  |       -----...-----             ^^^^^^^^                            ^^^^^^
+  |       |
+  |       fields in this struct
+  |
+  = note: `ProcessControl` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: variants `Cancelled`, `Deadline`, `Timeout`, and `OutputLimit` are never constructed
+ --> src/process_control.rs:8:50
+  |
+8 | ...um Proce...ilure {Cancelled,Deadline,Timeout,OutputLimit,Un...
+  |       -----...-----  ^^^^^^^^^ ^^^^^^^^ ^^^^^^^ ^^^^^^^^^^^
+  |       |
+  |       variants in this enum
+  |
+  = note: `ProcessFailure` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: fields `deadline` and `cancel` are never read
+ --> src/http_control.rs:5:65
+  |
+5 | ...ct HttpControl{pub(crate) deadline:Option<Instant>,pub(crate) cancel:Op...
+  |       -----------            ^^^^^^^^                            ^^^^^^
+  |       |
+  |       fields in this struct
+  |
+  = note: `HttpControl` has derived impls for the traits `Debug` and `Clone`, but these are intentionally ignored during dead code analysis
+
+warning: variants `Cancelled`, `Deadline`, `Timeout`, and `ResponseLimit` are never constructed
+ --> src/http_control.rs:7:46
+  |
+7 | ...um HttpFailure{Cancelled,Deadline,Timeout,ResponseLimit,Un...
+  |       ----------- ^^^^^^^^^ ^^^^^^^^ ^^^^^^^ ^^^^^^^^^^^^^
+  |       |
+  |       variants in this enum
+  |
+  = note: `HttpFailure` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: fields `operation` and `message` are never read
+ --> src/line_reader.rs:6:147
+  |
+6 | ...ar,Io{operation:String,message:St...
+  |       -- ^^^^^^^^^        ^^^^^^^
+  |       |
+  |       fields in this variant
+  |
+  = note: `LineReadError` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: `lfz` (lib) generated 5 warnings
+    Finished `release` profile [optimized] target(s) in 10.33s
+BUILD_EXIT=0

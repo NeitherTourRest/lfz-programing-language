@@ -1,0 +1,34 @@
+### version
+lfz 1.4.0
+exit=0
+### hello
+你好，LFZ Linux 🙂
+sum=55
+exit=0
+### io
+第一行
+第二行
+
+exit=0
+### module
+49
+exit=0
+### check
+{"ok":true,"mode":"check","executed":false}
+exit=0
+### repl(pipe)
+3
+10
+exit=0
+### exec-no-flag
+{"ok":false,"error":"ValueError","message":"子进程能力未启用","file":"exec.lfz","line":2,"col":1,"traceback":[{"file":"exec.lfz","line":2,"func":"<module>"}]}
+exit=2
+### exec-with-flag
+{"ok":false,"error":"ValueError","message":"当前平台不支持受控子进程","file":"exec.lfz","line":2,"col":1,"traceback":[{"file":"exec.lfz","line":2,"func":"<module>"}]}
+exit=2
+### http-no-flag
+{"ok":false,"error":"ValueError","message":"HTTP 能力未启用","file":"http.lfz","line":2,"col":1,"traceback":[{"file":"http.lfz","line":2,"func":"<module>"}]}
+exit=2
+### http-with-flag
+{"ok":false,"error":"ValueError","message":"当前平台不支持受控 HTTP","file":"http.lfz","line":2,"col":1,"traceback":[{"file":"http.lfz","line":2,"func":"<module>"}]}
+exit=2

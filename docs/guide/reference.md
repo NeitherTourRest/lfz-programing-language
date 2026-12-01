@@ -220,11 +220,11 @@ print()                           // 空行
 
 ---
 
-## 5. 内置函数速查（75 个，全部 **data-last**）
+## 5. 内置函数速查（77 个，全部 **data-last**）
 
 > 出处：IC §10.7。约定：**被操作数据恒为最后一个参数**；`xs |> f(...)` 把 `xs` 注入末参。**除赋值语法外一律"返回新值、不改原容器"**（A1，SE §4.5.2）。参数类型/数量不符 → `TypeError`。
 
-### 5.1 核心 / 数组（22）
+### 5.1 核心 / 数组（23）
 
 | 内置 | 签名 | 返回 | 说明 |
 |---|---|---|---|
@@ -243,6 +243,7 @@ print()                           // 空行
 | `sortBy` | `sortBy(keyFn, xs) -> array` | `array` | 按 key 升序（稳定） |
 | `map` | `map(f, xs) -> array` | `array` | 逐元素 `f` |
 | `filter` | `filter(pred, xs) -> array` | `array` | `pred` 须返回 `bool` |
+| `findIndex` | `findIndex(callback, xs) -> int \| nil` | `int`/`nil` | 从左到右对浅快照调用单参回调，首次返回 `true` 的元素给出零基下标；无匹配返回 `nil`（不是 `-1`）。回调须返回 `bool`；命中即停。见 [findIndex 指南](find-index.md)、规范 §28 |
 | `reduce` | `reduce(f, init, xs) -> value` | 任意 | `f(acc, x)` 左折叠 |
 | `take` `drop` | `take(n, xs)` / `drop(n, xs)` | `array` | 前 `n` 个 / 去前 `n` 个 |
 | `each` | `each(f, xs) -> nil` | `nil` | 仅副作用遍历 |
@@ -365,7 +366,7 @@ print()                           // 空行
 | 优先级、管道脱糖 | `syntax.md` §4 |
 | 27 条歧义消解（A1–A27） | `syntax.md` §5 |
 | `;;` 语义、值显示、求值语义、错误模型 | `semantics.md` §3.6、§3.7、§4.5、§8 |
-| 73 个内置函数表 | `interface-contract.md` §10.7、§16、§18 |
+| 77 个内置函数表 | `interface-contract.md` §10.7、§16、§18、§25、§28 |
 | 错误类实现映射、loader、`Span`、帧 | `interface-contract.md` §8.1、§10 |
 | 非执行check命令、JSON标记及限制 | 三spec §17 |
 | 下游硬性要求（含 docs / runner 契约） | `interface-contract.md` §11 |

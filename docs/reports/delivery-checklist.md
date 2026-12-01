@@ -6,6 +6,76 @@
 
 ---
 
+## 2026-12-01 最终交付复核（T29 + Linux）
+
+> 复核人：release-manager ｜ 日期：2026-12-01 ｜ 核对基线：HEAD **`1427ce4`**（2026-11-21），远端 `main` 与本地一致
+> 数据源：本节 A 的回验命令 + `README.md` 顶部、`tests/REPORT.md`、`docs/reports/performance.md`、`docs/reports/linux-compatibility.md`（verifier 生成中）。本节数字一律来自上述仓库内可追溯来源，不另造数；历史段落（下文 `2026-11-21 T29`、`2026-09-27` §0–§5）保留原文与当时口径，不改写。
+> 口径不变：本节只回答「**齐不齐 / 在哪 / 能否按命令复现**」；「**对不对**」以 verifier 独立验收为准（T29 见 `T29-independent-verification.md`）。
+
+### A. 本节回验（release-manager 本机，2026-12-01）
+
+```text
+git rev-list --count HEAD                              # 213
+git tag                                                # 9 个（最新 v1.3.0 / 2026-10-24）
+git rev-parse HEAD                                     # 1427ce4（main 与 origin 同步）
+(Get-Item dist\lfz.exe).Length                         # 1137664 B
+(Get-FileHash dist\lfz.exe -Algorithm SHA256).Hash     # f0d483f7…a4ed9
+(Get-ChildItem src -Filter *.rs -Recurse).Count        # 25
+wc -l docs/spec/{syntax,semantics,interface-contract}.md app/sortviz.lfz
+                                                       # 1049 / 506 / 1101 / 362
+```
+
+git / dist 命令在 PowerShell 直接执行；行数为 `wc -l` 口径，本机以等价的 `splitlines()` 逐文件复算，结果一致（另：`src/` 25 文件合计 24 279 行）。
+
+上述 7 项由本节命令直接取得、可复跑（提交计数、标签数、HEAD、实物字节数与 SHA256、`src/` 文件数、spec 与应用行数）。测试与性能计数不在本轮重跑，出处为仓库内报告：`README.md` 顶部（726 / 693 / 182 与 T29 摘要）、`tests/REPORT.md` §0（182/182 双平台，一个命令跑全部）、`docs/reports/performance.md` §「2026-12-01 当前性能结论」（19/19、15.2285 ms、-82.98%、-46.7%）、`docs/reports/linux-compatibility.md`（Linux 构建与 693 / 33 口径，verifier 生成中）；内置数与错误类以 `src/builtins.rs`（`BUILTIN_NAMES`）与 `src/error.rs`（`class_name()`）为源。
+
+> **行数口径**：本节行数一律为 `wc -l` / `splitlines()` 口径（**含空行**）。旧版 `Measure-Object -Line` 漏计空行，得到 583 / 246 / 538、323、21 750，已弃用，不作本节任何数字。
+
+### B. 8 项提交物（`task-info.md` §「作业提交的内容」）
+
+| # | 提交物 | 状态 | 要求位置 → 实际位置 | 2026-12-01 证据 | 缺口 |
+|---|---|---|---|---|---|
+| 1 | 语法规则文档 | ✅ 齐备 | `docs/spec/` → `docs/spec/` | `syntax.md` 1049 行 / `semantics.md` 506 行 / `interface-contract.md` 1101 行，为语法语义唯一事实源 | 无 |
+| 2 | 解释器源程序（评分项 1） | ✅ 齐备 | `src/` → `src/` | 25 个 `.rs` / **24 279 行**（含注释），仅 std、零第三方依赖；**77 内置**（T27 `findIndex`）/ **13 错误类**；Windows `cargo test --release` **726 passed / 0 failed**；Linux 构建成功、**693 passed / 0 failed** | Linux 侧 33 项 Windows 专属测试不参与（见 D-2） |
+| 3 | 完整黑盒测试集（评分项 2） | ✅ 齐备 | `tests/` → `tests/` | Windows `dist\lfz.exe test` → **182/182 PASS，exit 0**；Linux `./target/release/lfz test` → **182/182 PASS，exit 0** | 无 |
+| 4 | 性能测试报告（评分项 3） | 🟡 齐备（结论口径受限） | `benchmarks/` + 报告 → `benchmarks/` + `docs/reports/performance.md` | T29 正式窗 **19/19 绝对门槛 PASS / 0 FAIL / 0 环境不确定**（152 预热 + 532 正式）；`struct_ops 8000` 15.2285 ms（原 89.4598 ms，**-82.98%**） | T29 后未重跑完整 Python 对照套件（D-3） |
+| 5 | 开发指南 + 给 AI 的文档（评分项 4） | ✅ 齐备 | `docs/guide/` + AI skill → `docs/guide/` + `docs/guide/ai/` + `.opencode/skills/lfz-programming/` | 人类指南 **15 篇**；AI 指南 `docs/guide/ai/`；`SKILL.md` **82 122 B** | 无 |
+| 6 | Agent 应用源代码 + 开发记录（评分项 5） | ✅ 齐备 | `app/` + 开发记录 → `app/` | `app/sortviz.lfz` **362 行**（≥200）+ `app/DEV_RECORD.md`；`lfz run app\sortviz.lfz` **exit 0，5 算法全部校验通过**；`app/` 另有 9 个 LFZ 程序/模块（共 10 个） | 无 |
+| 7 | 所有工作的 Git 历史记录 | 🟡 齐备（待补发布标签） | `.git/` → 本地 + `origin/main` | **213 次提交、9 个标签**（最新 `v1.3.0` 2026-10-24）、main 与 origin 同步、HEAD `1427ce4` | T29 后无正式发布标签（D-1） |
+| 8 | 系统介绍 PPT | ✅ 已更新 | `docs/slides/` → `docs/slides/` | `LFZ-defense.pptx` **16 页**（2026-12-01 更新：T29 性能页、Linux 实测页）+ 演示脚本 + 答辩预案 | 无；页数与数据一致性见 release-manager 复核记录 |
+
+### C. 5 项评分项（20 / 20 / 10 / 20 / 30）
+
+| 评分项（分值） | 对应提交物 | 状态 | 证据（2026-12-01） | 缺口 / 限定 |
+|---|---|---|---|---|
+| 1. 解释器实现（20） | #2 | ✅ 齐备 | Windows 726 / Linux 693 Rust 测试全绿；77 内置、13 错误类；实物 `dist/lfz.exe` 1 137 664 B / SHA256 `f0d483f7…a4ed9`；`examples/hello.lfz` 冒烟 exit 0 | 无 |
+| 2. 自动测试脚本（20） | #3 | ✅ 齐备 | 单命令 `lfz test`：182/182 PASS，exit 0，Windows/Linux 双平台一致 | 无 |
+| 3. 性能测试（10） | #4 | 🟡 齐备（限定） | T29 19/19 通过；启动 11.7 ms vs CPython 3.13 42.3 ms（≈3.6×）；T28→T29 数组管道 92.85→49.52 ms（-46.7%） | 完整 Python 对照未在 T29 后重跑（D-3）；结论限本机 / 冻结协议 / 整体进程耗时 |
+| 4. 语法说明 + 人 & AI 指南（20） | #1 + #5 | ✅ 齐备 | spec 三件套（1049/506/1101 行）+ 15 篇人类指南 + AI 指南 + skill 82 122 B | 无 |
+| 5. Agent 应用（30） | #6 | ✅ 齐备 | `sortviz.lfz` 362 行、exit 0、5 算法自校验通过、`DEV_RECORD.md` 完整 | 无 |
+| 支撑：交付完整性（Git） | #7 | 🟡 213 提交 / 9 标签 / 远端同步 | 历史覆盖脚手架→冻结→实现→工具→测试→性能→文档→应用→T26–T29 | 无 T29 后发布标签（D-1） |
+| 支撑：交付完整性（PPT） | #8 | ✅ 16 页已更新 | pptx、演示脚本与预案齐备，含 T29 与 Linux 页 | 无 |
+
+### D. 明确缺口（3 项 + 1 项已关闭，均为「状态 / 口径」缺口，**非交付物缺失**）
+
+| 编号 | 缺口 | 影响 | 建议责任人 / 动作 |
+|---|---|---|---|
+| D-1 | **T29 后无正式发布标签**：最新 `v1.3.0` = 2026-10-24，早于 T26–T29 | 交付物 7 的里程碑锚点停在 T25 前；当前 `dist/` 实物为「候选冻结物」而非「发布物」 | release-manager 起草 tag 说明 → team-lead 授权后 `git tag -a v1.4.0 -m …`（附 T26–T29 摘要与通过条件） |
+| D-2 | **Linux 仅核心语言与黑盒实测**：构建 + 693 Rust + 182 黑盒 + `sortviz` 通过；726−693=**33 项 Windows 专属测试不参与**（修复前 696 passed / 6 failed，失败项全为 `tests/cli_t18a.rs`、`tests/cli_t18b.rs` 的 Windows 子进程与绝对路径夹具）；`exec` / `httpRequest` 在 Linux 返回 `Unsupported` 诊断（设计如此）。证据：`README.md` Linux 兼容性实测小节、`docs/reports/linux-compatibility.md`（verifier 生成中） | 跨平台结论只能声明「核心语言与黑盒可用」，**不得**声明全功能等价 | verifier / team-lead 统一对外表述口径；PPT 与 README 不宣传 Linux 全功能 |
+| D-3 | **完整 Python 对照套件未在 T29 后重跑** | 评分项 3 的 Python 对比数据仍为 P6 / T28 口径 | perf-engineer 补跑，或在 `performance.md` 显式标注「T29 后未重跑」的口径 |
+| D-4 | ~~PPT 仍为 2026-09-27 版 14 页~~ → **已关闭（2026-12-01）**：更新为 16 页，新增 T29 性能页与 Linux 实测页，修正旧计数（54→77 内置、82→182 黑盒、431→726/693 测试、341→362 行） | 已消除“讲解与实物不一致”风险 | release-manager 复核页数与数据一致性 |
+
+> **提交状态注**：截至本次复核，工作区含本轮文档刷新的未提交改动（`git status` 多个 docs / 团队文件为 ` M`）。按任务书要求，本节**未 commit / 未 tag / 未 push**，由主调度在建档完成后统一提交。
+
+### E. 本轮结论
+
+- **8 / 8 提交物实体存在、位置正确、命令可复现**；其中 #4、#7、#8 附状态缺口（D-1 / D-3 / D-4），#2 的跨平台结论见 D-2。
+- **5 / 5 评分项均有对应交付物与实测证据**；评分项 3 的 Python 对照口径待补（D-3）。
+- **完整性判定：齐备，发布动作未闭合**——源码、测试、文档、应用、Git 历史、性能数据、PPT 均已就位；剩余动作只是「打发布标签 + 补性能对照口径」，**不需要补做任何交付物**。
+- 结论只覆盖「齐备 / 在哪 / 能否复现」；「功能是否正确」以 verifier 独立验收为准。
+
+---
+
 > **2026-10-24 本轮补充核对（T11-12/13/14/16）**：8 项交付物位置保持齐备。当前 69 内置、494 Rust 测试（388+48+28+15+15）、130 黑盒；语言 witness 74/74，V01 干净 CWD 130/130 已独立闭环，详见 `T11-v11-reverification.md`。本地执行 `scripts/build-release.ps1` exit 0，`dist/lfz.exe` 766464 B、`lfz 1.0.1`，hello 冒烟输出 `Hello, LFZ!`；发布版 `dist/lfz.exe test --json` total/passed=130、failed/errored=0、exit 0。SHA256=`149B184E442FFBF250590431FA0AEFFAB401EAC526FAF60B4B435F620725D5AB`，原文见 `T11-v11-release-evidence/`。构建有本机 rustup canonicalize 提示，不声称零 warning。`dist/` 被忽略，仅本地刷新、不强制入库；版本仍 1.0.1，既有 8 个 tag 不变，本轮不打 v1.3.0。同题 8 盲测缺原题材料未重跑，历史 2/8 不变。下文 2026-09-27 原始计数、缺陷和历史标签信息保留其当时语境；当前状态以本补充及本轮独立报告为准。
 > **2026-10-24 v2 正式首轮补充核对**：新增[正式独立验收报告](agent-benchmark-v2/v2-20261024-r01/REVIEW.md)与[认证结果](agent-benchmark-v2/v2-20261024-r01/certified-results.json)，run-id `v2-20261024-r01`：8/8 整题、131/131 功能用例，8 份源码约束与协议审查均 PASS；学生共 9 次 LFZ 自调，各题首次自调均 exit 0（8/8），仅为自选测试辅指标。模型为会话日志确认的 `gpt-6.1-sol / medium`；隔离范围为分题无历史派发、指令约束及已记录工具审计，未声称 OS 隔离。新八题是独立 v2 基线，不以历史 2/8 计算提升。[原始字节 ZIP](agent-benchmark-v2/v2-20261024-r01/raw-inputs-submissions.zip)及其[哈希清单](agent-benchmark-v2/v2-20261024-r01/raw-archive.json)提供 Git 行尾归一化之外的原文留存。当前解释器仍为 Cargo 1.0.1 / 69 内置 / 494 Rust 测试 / 130 正式黑盒；dist 766464 B、SHA256 `149B184E442FFBF250590431FA0AEFFAB401EAC526FAF60B4B435F620725D5AB`，本轮不重编译或改 Cargo，保持冻结 pin。`v1.3.0` 交付里程碑包含已验收的 v1.1 实现、测试/指南及 v2 正式首轮认证与原始证据；Git 附注标签为发布凭据，不等同于解释器 1.0.1 的版本变更。上方“本轮不打 v1.3.0”仅描述前一批发布时点。
 ## 2026-11-21 T29 当前候选交付

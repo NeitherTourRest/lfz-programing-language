@@ -1,0 +1,7 @@
+    2 /mnt/d/XUE/2026fall/Program Design/lfz-programing language design/docs/reports/linux-compatibility-evidence/app-jsonflow.log
+  216 /mnt/d/XUE/2026fall/Program Design/lfz-programing language design/docs/reports/linux-compatibility-evidence/blackbox.log
+   55 /mnt/d/XUE/2026fall/Program Design/lfz-programing language design/docs/reports/linux-compatibility-evidence/build.log
+  874 /mnt/d/XUE/2026fall/Program Design/lfz-programing language design/docs/reports/linux-compatibility-evidence/cargo-test.log
+   34 /mnt/d/XUE/2026fall/Program Design/lfz-programing language design/docs/reports/linux-compatibility-evidence/probes.log
+   80 /mnt/d/XUE/2026fall/Program Design/lfz-programing language design/docs/reports/linux-compatibility-evidence/sortviz.log
+ 1261 total
