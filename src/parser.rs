@@ -1,76 +1,23 @@
-//! 语法分析器（递归下降）—— 第六批：管道脱糖 / `;;` dump / 富字符串插值 / i64 边界
-//! （前五批：语句、表达式、控制流、声明与函数字面量）。
+//! 语法分析器，将 lexer 的 Token 序列解析为带源码位置的 Program 语法树。
 //!
-//! 契约：`docs/spec/interface-contract.md` §10.6；语法：`docs/spec/syntax.md` §3.1 / §3.2 / §3.4 / §3.5 / §4.1 / §7。
+//! 阅读入口是 parse：解析顶层语句，再检查整棵 AST 的节点深度。
+//! REPL 使用 probe_repl_input 判断当前输入是否完整，复用相同的词法与语法规则。
 //!
-//! # 已实现（本批 + 前批；其余构造在后续批次实现，当前一律报 `UnexpectedToken`）
+//! Parser 保存记号游标、换行模式以及循环、函数和管道上下文。
+//! parse_stmt_seq 区分顶层和块内语句；表达式按优先级逐层解析，调用、下标和字段组成后缀链。
+//! 括号及成员表内的换行按 IGN 模式处理，语句层按 SIG 模式检查语句边界。
 //!
-//! - 换行模式栈（§3.2）：`(` / `[` / 字面量与声明成员表 `{` 内 `NEWLINE` 忽略（`IGN`），
-//!   语句层生效（`SIG`）。
-//! - 语句：`let` / `var` 声明、**赋值语句**（`assign_stmt`：`= += -= *= /= %=`，
-//!   目标为 `IDENT` / `self` + `. 字段` / `[ 下标 ]` 链，A21）、表达式语句
-//!   （语句首 `{` 按 A9 为匿名 struct 字面量，无裸块语句）、程序（`Program`）本身。
-//! - 控制流：`if` / `else` / `else if` 链（条件走 §3.4 NO_BRACE_LITERAL、
-//!   §3.5 块前 / else 前换行、A4 悬挂 else 绑定最近 if）、`while`（§7 `while_stmt`）、
-//!   `for IDENT in expr`（§7 `for_stmt`）、`break` / `continue`（循环外 →
-//!   `BreakContinueOutsideLoop`）、`return [expr]`（A19 行尾 = 返回 nil；函数外 →
-//!   `ReturnOutsideFunction`）。
-//! - **声明与函数字面量（本批）**：命名函数声明 `fn name(params) body`（§7 `fn_decl`；
-//!   头部与块间允许换行，§3.3 / §3.5）、结构体模板 `struct Name { … }`（§7
-//!   `struct_decl`；成员表 `{ … }` 内换行忽略；成员 = 字段 `IDENT : expr` 或方法
-//!   `fn …`，逗号必填、尾逗号可选）、函数字面量（§7 `lambda`）两种形式
-//!   `fn (params) body` 与 `(params) => (block | expression)`（A20 前瞻 `=>` 判定，
-//!   未命中回退为括号分组；M3 `=> {` 恒为块；A26 lambda 不作后缀基）、
-//!   表达式位置的 `self`（§7 `primary`）。函数体 / lambda 体解析期间 `fn_depth` +1，
-//!   `return` 由此合法。
-//! - 表达式：字面量（Int / Float / 纯字符串 / true / false / nil / self）、标识符、
-//!   括号分组 `( expr )`、一元 `-` / `!`（§4.1 级别 2）、
-//!   后缀链（调用 `f(a, …)` / 索引 `xs[i]` / 字段 `s.k`，可任意链式，§4.1 级别 1）、
-//!   数组字面量 `[a, b, c]`、struct 字面量 `{ k: v }` 与 `Name { k: v }`（§7）、
-//!   以及 §4.1 优先级表的二元层（全部左结合）：`* / %`（级别 3）→ `+ -`（级别 4）→
-//!   比较 `< <= > >=`（级别 6）→ 相等 `== !=`（级别 7）→ 短路逻辑 `&&`（级别 8）→
-//!   `||`（级别 9）。
-//! - 错误：`UnexpectedToken` / `IncompleteExpr` / `LoneSemicolon` / `InvalidAssignTarget` /
-//!   `BreakContinueOutsideLoop` / `ReturnOutsideFunction`；语句终结检查
-//!   （§3.2 同逻辑行两条语句）报 `TwoStatements`。
+//! parse_pipe 解析管道，desugar_pipe 将其改写为普通 Call 节点。
+//! 管道左值填入调用中的占位符；没有占位符时追加为末参，运行时直接消费改写后的 AST。
+//! 字符串记号在 parse_string 中组合为纯字符串或插值节点，数值原文在解析期转换为值。
 //!
-//! # 本批实现（第六批）
+//! parse_stmt_seq 先检查模块声明的顶层限制与导入顺序，再调用 parse_import / parse_export 构造节点。
+//! export 按语句上下文识别；模块路径解析、导出绑定校验和依赖图构建位于 modules.rs。
+//! 语法错误携带当前源码的 Span，跨文件来源由模块图与 source.rs 的元数据关联。
 //!
-//! - **管道脱糖**（§4.1 级别 5 / §4.3）：`cmp_expr` 层插入 `pipe_expr = add_expr { "|>" pipe_rhs }`。
-//!   `L |> F(a1,…,an)` 脱糖为 `Call`（data-last：无 `_` 时 `L` 追加为末参；恰一个 `_` 原位替换；
-//!   ≥2 个 `_` → `PipeMultiplePlaceholder`）；右侧非调用（函数名 / 方法 / lambda）→ `R(L)`。
-//!   `_` 仅合法于管道 RHS 的调用实参位（任意嵌套深度），其余位置（含 lambda 体、`let _ = …`）
-//!   → `PlaceholderPosition`（§4.3 规则 4/6，M4）。
-//! - **`;;` → `Dump` 节点**（§10.5 / §10.6）：`StmtKind::Dump { scope }`，`scope` 填哨兵
-//!   `ScopeId(0)`；evaluator 执行时**忽略**该字段、以运行时当前 scope 为准（见汇报的协调点）。
-//! - **富字符串插值**（§2.8）：`StrBegin / Text / InterpBegin / …表达式… / [FormatSpec] /
-//!   InterpEnd / … / StrEnd` → `ExprKind::Interp(InterpString)`，`format_spec: Option<String>`
-//!   （无 `:` 为 `None`，`:` 后可空）。纯文本无插值仍产出 `ExprKind::Str`。
-//! - **`i64::MIN` 字面量**（§10.8 B12）：`-` 紧邻 INT 且其正值为 `2^63` → `Int(i64::MIN)`
-//!   （不产生 `Unary`）；十进制超出 `i64` / radix 形式超出 `u64` → `IntegerOutOfRange`。
-//!
-//! # 本批已知简化
-//!
-//! 1. （已由 bug-07 修复）语句起始处的 `{ ... }` 按 §3.3 / A9 解析为**匿名
-//!    struct 字面量**（`expr_stmt` → `struct_lit`）；LFZ 无裸块语句，AST 的
-//!    `StmtKind` 无 Block 变体。原「裸块语句内联」特例分支已删除。
-//! 2. `if` 仅支持**语句形态**（`StmtKind::If` 包裹 `if_expr`）；表达式位置的
-//!    `if_expr`（§7 `unary` 层）属后续批次。
-//! 3. 循环 / 函数体深度由 `loop_depth` / `fn_depth` 计数（本批起 `fn` 声明、
-//!    lambda 体真正 +1）。
-//! 4. （已由第六批实现：`;;`→`Dump`、管道 `|>` 脱糖、富字符串插值、
-//!    `i64::MIN` / `IntegerOutOfRange` 特判，见上「本批实现」。）
-//! 5. `self` 与形参重名不作语法级限制（§7 无规则）；`self` 归属方法体的语义校验
-//!    在求值期。
-//!
-//! # 解析嵌套深度上限（v1.1 补钉）
-//!
-//! 依 `syntax.md` §3.8 / `interface-contract.md` §10.9 R-S1：递归下降中**同时活跃的嵌套
-//! 构造层数**（分组 / 调用实参 / 下标 / 数组 / struct 字面量 / 块 / 条件 / 可迭代表达式 /
-//! 一元前缀操作数 / 字符串插值）不得超过 [`PARSE_DEPTH_LIMIT`]（= 1000）；
-//! **同一层级的左结合链**（`a + b + c`、`f(a)(b)(c)`、`a[0][0]`）不计层。
-//! 达到 1001 层 → `SyntaxError`（`SyntaxMsg::NestingTooDeep`，**不新增错误类**），
-//! `span` = 第 1001 层开启记号首字符。栈契约（≥64 MiB）见 `interface-contract.md` §10.9 R-S2。
+//! 递归解析深度由 PARSE_DEPTH_LIMIT 限制，AST 节点深度由 check_ast_depth 迭代检查。
+//! 调用与析构的栈要求见 docs/spec/interface-contract.md §10.9。
+//! 完整语法见 docs/spec/syntax.md，模块声明与 REPL 契约见 interface-contract.md §20 / §26。
 
 use crate::ast::*;
 use crate::env::ScopeId;

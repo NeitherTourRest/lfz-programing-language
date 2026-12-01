@@ -4,7 +4,7 @@ fn require(ok, message) {
     if !ok { fail("toolplan: ${message}") }
 }
 fn runJob(job) {
-    let result = attempt(() => exec(job.argv, job.timeoutMs, job.maxOutputBytes))
+    let result = attempt(() => exec(job.argv, job.timeoutMs, job.maxOutputBytes)) // 参数数组直接传给工具，局部执行错误记录后继续
     if !result.ok {
         // A missing session capability is an application configuration failure.
         if result.error.message == "子进程能力未启用" { fail("toolplan: 需要 --allow-process") }
@@ -15,7 +15,7 @@ fn main(args) {
     require(len(args) == 2, "用法: toolplan CONFIG.json OUTPUT.json")
     for path in args { require(len(trim(path)) > 0, "路径不能为空") }
     require(args[0] != args[1], "配置与输出路径不能字面相同")
-    let jobs = jsonParse(readFile(args[0]))
+    let jobs = jsonParse(readFile(args[0])) // 配置列出每项工具的参数、超时和输出字节上限
     require(type(jobs) == "array", "配置必须是任务array")
     for job in jobs {
         require(type(job) == "struct", "任务必须是object")
@@ -27,12 +27,12 @@ fn main(args) {
         require(type(job.timeoutMs) == "int", "任务timeoutMs必须是int")
         require(type(job.maxOutputBytes) == "int", "任务maxOutputBytes必须是int")
     }
-    let rows = map((job) => runJob(job), jobs)
+    let rows = map((job) => runJob(job), jobs) // 先校验全部任务的字段和外层类型，再顺序执行
     let succeeded = len(filter((row) => row.ok, rows))
     let report = { total: len(rows), succeeded: succeeded, failed: len(rows) - succeeded, rows: rows }
     let encoded = jsonStringify(report) + "\n"
     let summary = jsonStringify({ total: len(rows), succeeded: succeeded, failed: len(rows) - succeeded, path: args[1] })
-    writeFile(args[1], encoded)
+    writeFile(args[1], encoded) // 任务完成后写报告，工具已产生的效果不会回滚
     print(summary)
 }
 main(argv())

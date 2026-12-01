@@ -274,15 +274,15 @@ fn isSorted(xs) {
 
 // 跑一个算法：统计 + 断言（assert 致命，失败即退出码 2）
 fn runSort(name, sorter, data, show) {
-    let work = data |> slice(0, len(data))
-    let st = Stats {}
+    let work = data |> slice(0, len(data)) // 复制输入，供各算法从相同数据起点运行
+    let st = Stats {} // 每次运行独立统计比较、交换与步数
     let mx = data |> max()
     let snap = (label, arr) => {
         if show { print(barLine("${name} ${label}", arr, mx, CELLW)) }
     }
     let sorted = sorter(work, st, snap)
-    let expected = data |> sort()
-    let good = isSorted(sorted) && sorted == expected
+    let expected = data |> sort() // 用内置排序交叉检查算法输出
+    let good = isSorted(sorted) && sorted == expected // 同时核对有序性和元素结果
     assert(good, "算法 ${name} 排序结果不正确（未有序或与 sort() 不一致）")
     print("  ${padRight(name, 10)} ${st.line()}  [校验通过]")
     sorted
@@ -290,7 +290,7 @@ fn runSort(name, sorter, data, show) {
 
 // 属性自测：随机数组 × 5 算法，check 非致命（失败不中断，仅 stderr 提示）
 fn selfTest(trials) {
-    let nosnap = (label, arr) => nil
+    let nosnap = (label, arr) => nil // 属性自测关闭逐帧打印
     var fails = 0
     var t = 0
     while t < trials {

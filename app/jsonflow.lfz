@@ -60,10 +60,10 @@ fn main(args) {
         }
         index += 1
     }
-    let selected = records |> filter((record) => {
+    let selected = records |> filter((record) => { // 完成全部校验后执行条件筛选
         if condition == nil { true } else { record[condition.field] == condition.equals }
     })
-    let output = selected |> map((record) => project(record, fields))
+    let output = selected |> map((record) => project(record, fields)) // 只输出配置选择的字段
     // 编码同样在写文件前完成，失败不产生部分结果。
     let encoded = jsonStringify(output) + "\n"
     let summary = jsonStringify({ input: len(records), output: len(output), path: outputPath })

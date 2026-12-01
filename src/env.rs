@@ -93,6 +93,7 @@ impl Env {
     }
 
     /// Start a fresh callback binding set while retaining compatible parameter names.
+    // 每次回调重新建立 Direct 参数槽，旧捕获 cell 独立存活，参数名相同才保留名称存储。
     pub(crate) fn prepare_call(&mut self, parent: &Rc<RefCell<Env>>, params: &[String]) {
         self.slots.clear();
         self.first_slot = { let parent = parent.borrow(); parent.first_slot + parent.slots.len() as u32 };
@@ -112,6 +113,7 @@ impl Env {
     }
 
     /// Discard every value and shared-cell reference before retaining a small empty frame.
+    // 立即释放参数和局部值，仅缓存容量受限的空帧，避免跨回调保留大对象。
     pub(crate) fn release_call(&mut self, parameter_count: usize) -> bool {
         self.slots.clear();
         self.names.truncate(parameter_count);
@@ -148,6 +150,7 @@ impl Env {
     }
 
     /// Resolve the latest named binding and its mutability in one search.
+    // 同一次反向查找同时得到槽位和可写性，匿名槽及重复声明仍按原槽号处理。
     pub(crate) fn local_binding(&self, name: &str) -> Option<(usize, bool)> {
         self.names
             .iter()

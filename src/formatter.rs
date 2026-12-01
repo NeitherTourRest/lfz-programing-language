@@ -11,6 +11,7 @@ pub enum FormatError {
 /// Formats the bytes of one valid source file according to its loader path.
 /// Use `evaluator::on_eval_stack` for deep input, as for the parser itself.
 pub fn format_source(path: &str, raw: &[u8]) -> Result<Vec<u8>, FormatError> {
+    // 保守策略：只处理可加载、可词法分析且可解析的源码，不尝试修复语法错误。
     let (loaded, tokens) = checked_tokens(path, raw)?;
     let (layout_tokens, layout) = lexer::lex_format_layout(&loaded.text, loaded.line_base)
         .map_err(|_| FormatError::InvariantViolation)?;
@@ -19,6 +20,7 @@ pub fn format_source(path: &str, raw: &[u8]) -> Result<Vec<u8>, FormatError> {
     }
     let offsets = raw_scalar_offsets(raw, &loaded).ok_or(FormatError::InvariantViolation)?;
     let output = apply_layout(raw, &offsets, &layout).ok_or(FormatError::InvariantViolation)?;
+    // 改写后重新走前端校验：token 内容、行号及有效 token 列号须一致，否则拒绝输出。
     let (_, output_tokens) = checked_tokens(path, &output).map_err(|_| FormatError::InvariantViolation)?;
     if tokens.len() != output_tokens.len() || !tokens.iter().zip(&output_tokens).all(|(original, formatted)| {
         original.kind == formatted.kind
@@ -47,6 +49,7 @@ fn checked_tokens(path: &str, raw: &[u8]) -> Result<(Loaded, Vec<Token>), Format
 /// A normalized scalar boundary maps to the start of its raw character, or
 /// the first byte of the original line terminator for a normalized newline.
 fn raw_scalar_offsets(raw: &[u8], loaded: &Loaded) -> Option<Vec<usize>> {
+    // 将规范化字符位置映回原始字节，避免重建文本时改动 BOM、#42 前导或混合换行。
     let text = std::str::from_utf8(raw).ok()?;
     let mut body_start = if text.starts_with('\u{feff}') { 3 } else { 0 };
     if loaded.line_base == 1 {
@@ -89,9 +92,11 @@ fn apply_layout(raw: &[u8], offsets: &[usize], layout: &[Range<usize>]) -> Optio
         let previous = start.checked_sub(1).and_then(|index| raw.get(index));
         let line_start = Some(&start) == offsets.first() || matches!(previous, Some(b'\r' | b'\n'));
         let line_end = matches!(raw.get(end), None | Some(b'\r' | b'\n'));
+        // 不能把 CR 与 LF 之间的空白删掉，否则两个原有换行会合并成一个 CRLF。
         let protects_bare_cr = previous == Some(&b'\r') && raw.get(end) == Some(&b'\n');
 
         output.extend_from_slice(&raw[copied..start]);
+        // 仅删行尾空白、将行首 tab 按原字节宽度换为空格；行内及词法保护区保持原样。
         if protects_bare_cr || (!line_end && !line_start) {
             output.extend_from_slice(&raw[start..end]);
         } else if !line_end {

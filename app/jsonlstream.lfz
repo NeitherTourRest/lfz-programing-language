@@ -12,25 +12,25 @@ fn main(args) {
     require(type(take) == "int" && take >= 0, "TAKE须为非负整数，0表示全部")
     require(type(cap) == "int" && cap >= 1 && cap <= 16777216, "行字节上限范围1..16777216")
     let state = { total: 0, passed: 0, failed: 0, pending: [] }
-    let currentLine = { text: "" }
-    let parseCurrent = () => jsonParse(currentLine.text)
-    writeFile(output, "")
+    let currentLine = { text: "" } // 用共享容器更新当前行内容
+    let parseCurrent = () => jsonParse(currentLine.text) // 只创建一次解析闭包，避免逐行增加函数诊断记录
+    writeFile(output, "") // 从这里开始有输出副作用，后续失败不会回滚
     let scan = forEachLine((line, lineNo) => {
         currentLine.text = line
-        let parsed = attempt(parseCurrent)
-        let row = { line: lineNo, ok: parsed.ok, value: parsed.value, error: parsed.error }
+        let parsed = attempt(parseCurrent) // 坏 JSON 记为失败行，随后继续读取
+        let row = { line: lineNo, ok: parsed.ok, value: parsed.value, error: parsed.error } // line 是输入物理行号，error 中的位置属于 LFZ 源码
         state.total = state.total + 1
         if parsed.ok { state.passed = state.passed + 1 } else { state.failed = state.failed + 1 }
         state.pending = push(jsonStringify(row), state.pending)
-        if len(state.pending) == 256 {
+        if len(state.pending) == 256 { // 固定批量限制暂存结果数量
             appendFile(output, join("\n", state.pending) + "\n")
             state.pending = []
         }
-        take == 0 || state.total < take
+        take == 0 || state.total < take // 返回 false 可提前停止，零表示处理全部记录
     }, cap, input)
-    if len(state.pending) > 0 { appendFile(output, join("\n", state.pending) + "\n") }
+    if len(state.pending) > 0 { appendFile(output, join("\n", state.pending) + "\n") } // 正常结束或早停后写出最后一批
     let result = { total: state.total, passed: state.passed, failed: state.failed, lines: scan.lines, stopped: scan.stopped }
-    writeFile(summary, jsonStringify(result) + "\n")
+    writeFile(summary, jsonStringify(result) + "\n") // 仅成功完成整次读取后覆盖汇总文件
     print(jsonStringify(result))
 }
 main(argv())

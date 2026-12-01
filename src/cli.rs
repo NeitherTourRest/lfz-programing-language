@@ -1,24 +1,18 @@
-//! 最小命令行界面（P3.10）：`lfz run <file>` + `--help` / `--version`。
+//! LFZ 命令行调度、输入适配与结果报告。
 //!
-//! 单一事实源（本模块**只读引用**，不偏离）：
-//! - `docs/spec/semantics.md` §8.2（用户可见输出格式）/ §8.3（逐字符精确示例）。
-//! - `docs/spec/interface-contract.md` §8.1（错误类 ↔ 退出码）。
+//! 单一事实源（本模块只读引用）：
+//! - `docs/spec/semantics.md` §8.2 / §8.3 / §8.4（诊断与 JSON 输出）。
+//! - `docs/spec/interface-contract.md` §8.1 / §10.6（错误类、退出码与 CLI 契约）。
 //! - `.opencode/team/DECISIONS.md` D-008（退出码 `0/1/2`）。
 //!
-//! # 职责边界（契约 §10.6）
+//! # 命令生命周期
 //!
-//! CLI **只做**两件事：**错误格式化**与**退出码映射**。它不定义语法 / 语义，
-//! 不改解释器核心，不复制任何词法 / 语法 / 求值逻辑——只按固定顺序调用稳定库入口：
-//! `loader::load_file` → `lexer::lex` → `parser::parse` → `evaluator::eval_module_traced`。
-//!
-//! # 本批范围
-//!
-//! **已做**：`lfz <file>`（裸文件调用，P4.4，等价 `lfz run <file>`）、`lfz run <file>`、
-//! `lfz run --json <file>`、`lfz <file> --json`、`lfz test [路径...]`
-//! （实现见 [`crate::test_runner`]）、`lfz test --json`、`--help` / `-h`、`--version` / `-V`、
-//! 错误格式化、退出码、`--json` 机器可读输出（`semantics.md` §8.3 示例 4 / §8.4）。
-//! **T14**：`check FILE` / `check -e CODE` / `check -` 仅加载与前端检查，不执行LFZ程序。
-//! **不做**：REPL。
+//! 先解析选项、源码入口与脚本参数，再分派 run、check、test、fmt 或 REPL；帮助与版本直接输出。
+//! run 接收文件、-e 代码或 stdin，调用 loader → lexer → parser，再按是否含模块声明选择
+//! 模块图或单文件求值；执行限额、能力与 argv 随入口传入，最终统一渲染状态与诊断。
+//! check 只加载和检查前端（含静态模块图），不执行程序；test 的发现、期望匹配与汇总委托 test_runner。
+//! fmt 调用保守格式化器并输出源码；REPL 持有会话，累积未完成 cell，支持多行输入与 :reset 恢复。
+//! CLI 负责调度和展示，不定义语言语法或求值语义；深层前端与求值工作在 evaluator 提供的大栈上完成。
 //!
 //! # 裸文件调用（P4.4，像 Python 那样直接跑）
 //!
@@ -70,7 +64,7 @@ pub const TRACEBACK_FOLD_THRESHOLD: usize = TRACEBACK_HEAD + TRACEBACK_TAIL;
 /// `lfz --help` 文本（写 stdout）。
 const HELP: &str = "\
 LFZ 解释器
-
+  
 用法:
   lfz <file>           运行 LFZ 脚本（裸调用；等价 lfz run <file>）
   lfz run <file>       运行 LFZ 脚本
@@ -170,6 +164,7 @@ enum Command {
 ///
 /// `--json` 仅在选项位置生效；CODE 与 `--` 后的脚本参数不参与选项解析。
 pub fn execute(args: &[String], out: &mut (dyn Write+Send), err: &mut (dyn Write+Send)) -> i32 {
+    // fmt 使用独立的精确命令形态；其输出是源码字节，不走运行状态 JSON 协议。
     if let [command, path] = args {
         if command == "fmt" && !path.is_empty() && !path.starts_with('-') {
             return evaluator::on_eval_stack(|| format_file(path, out, err));
@@ -178,6 +173,7 @@ pub fn execute(args: &[String], out: &mut (dyn Write+Send), err: &mut (dyn Write
     let (rest, script_args, json, limits) = match scan_options(args) { Ok(v)=>v,Err(msg)=>return usage_error(&msg,err) };
     if limits.is_set() && rest.first().is_some_and(|s| matches!(s.as_str(),"check"|"test"|"--help"|"-h"|"--version"|"-V")) { return usage_error(limits.applicability(),err); }
     let parsed=parse_command(&rest,script_args);
+    // REPL 在同一大栈中持有会话；终端检测只控制提示与交互错误恢复，重定向输入也可运行。
     if let Ok(Command::Repl{args})=&parsed {
         if json{return usage_error("repl 不支持 --json",err);}
         let config=evaluator::ReplConfig{context:evaluator::EvalContext{limits:evaluator::EvalLimits{max_steps:limits.max_steps,..Default::default()},capabilities:evaluator::EvalCapabilities{subprocess:limits.allow_process,http:limits.allow_http}},args:args.clone(),timeout_ms:limits.timeout_ms};
@@ -242,6 +238,7 @@ fn usage_error(message:&str,err:&mut dyn Write)->i32{
     EXIT_ERROR
 }
 fn is_execution(c:&Command)->bool {matches!(c,Command::Run{..}|Command::Script{..}|Command::RunArgs{..}|Command::ScriptArgs{..}|Command::Eval{..}|Command::Stdin{..})}
+// 先识别 CLI 选项边界，再解析子命令；-e 后的源码与 -- 后的 argv 必须保留原样。
 fn scan_options(args:&[String])->Result<(Vec<String>,Option<Vec<String>>,bool,CliLimits),String>{
     let mut rest=Vec::new();let mut json=false;let mut limits=CliLimits::default();let mut i=0;
     while i<args.len(){
@@ -590,6 +587,7 @@ fn eval_loaded_on_stack(loaded: lfz::error::R<loader::CountedLoaded>, args: &[St
     };
     // 运行期：用 `eval_module_traced` 取帧栈（§10.3 / D-008 影响段）；
     // 已在流水线大栈线程上，故用**当前线程**求值体（§10.9 R-S2 同栈），不再嵌套开线程。
+    // 有模块声明时先构建静态依赖图并保留各文件来源，否则沿单文件求值路径执行。
     let traced = if lfz::modules::module_declaration_span(&program).is_some() {
         let cwd = match cwd { Ok(p) => p, Err(e) => return CaseEval::HostFailure(e.to_string()) };
         let identity = if file_input { std::fs::canonicalize(path).ok() } else { None };
@@ -650,6 +648,7 @@ fn check_input(input: &CheckInput, json_mode: bool, out: &mut dyn Write, err: &m
         };
         check_loaded_on_stack(loaded, path, matches!(input, CheckInput::File(_)), cwd)
     });
+    // check 的状态对象显式标记 executed:false，语法通过不会被描述成程序已经运行成功。
     let passed = matches!(checked, CaseEval::Passed);
     if json_mode {
         let mut fields = vec![
@@ -727,6 +726,7 @@ fn run_file_with_args(path: &str, args: &[String], json: bool, out: &mut dyn Wri
     report_eval(path, &eval, json, out, err)
 }
 
+// -e 与 stdin 源码共享执行链；stdin 源码须先读到 EOF，因此随后 input() 无剩余输入。
 fn run_source(code: Option<&str>, args: &[String], json: bool, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     lfz::builtins::set_stdout_to_stderr(json);
     let path = if code.is_some() { "<command>" } else { "<stdin>" };
@@ -795,6 +795,7 @@ fn report_eval(
     out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> i32 {
+    // 资源回收异常优先阻断成功报告，避免把求值成功但宿主资源未收妥的执行标成成功。
     if eval.passed() && eval.has_diagnostics(){let _=writeln!(err,"{}",eval.cleanup_title());eval.write_diagnostics(err);return EXIT_ERROR;}
     eval.write_diagnostics(err);
     if let Some(detail) = eval.host_failure() { let _=writeln!(err,"lfz: 模块执行上下文无效：{detail}"); return EXIT_ERROR; }
@@ -1362,8 +1363,10 @@ mod tests {
 
 const REPL_HELP:&str="命令: :help :reset :quit\n多行未完成时继续读取；完整输入立即执行。if 的 } 与 else 须在同一物理行。\ninput() 消费同一stdin下一物理行；限额按cell重新计，能力和argv按session固定。\n";
 const REPL_CELL_CAP:usize=1048576;
+// 每次仅消费一条物理行，让 REPL 与语言内置 input() 共享 stdin 时不提前吞掉后续输入。
 fn read_repl_line(remaining:usize)->Result<Option<Vec<u8>>,String>{let stdin=std::io::stdin();let mut input=stdin.lock();read_repl_physical(&mut input,remaining)}
 fn read_repl_physical(input:&mut impl std::io::BufRead,remaining:usize)->Result<Option<Vec<u8>>,String>{let mut line=Vec::new();loop{let block=input.fill_buf().map_err(|e|format!("读取stdin失败：{e}"))?;if block.is_empty(){return Ok(if line.is_empty(){None}else{Some(line)});}let take=block.iter().position(|b|*b==b'\n').map_or(block.len(),|n|n+1);if take>remaining-line.len(){return Err("REPL 会话容量超限：cell bytes（上限 1048576）".into());}if line.len()+take>line.capacity(){line.reserve_exact(take);}line.extend_from_slice(&block[..take]);let done=block[take-1]==b'\n';input.consume(take);if done{return Ok(Some(line));}}}
+// pending 累积未完成的 cell；完整后交给持久会话，限额或宿主故障可要求 :reset 恢复。
 fn repl_loop(config:evaluator::ReplConfig,interactive:bool,out:&mut dyn Write,err:&mut dyn Write,mut read:impl FnMut(usize)->Result<Option<Vec<u8>>,String>)->i32{
  let mut session=match evaluator::ReplSession::new(config){Ok(s)=>s,Err(e)=>{let _=writeln!(err,"repl: {e}");return EXIT_ERROR;}};let mut pending=String::new();let mut failed=false;let mut poisoned=false;
  loop{
@@ -1404,6 +1407,7 @@ fn repl_run_result(traced:TracedRun)->CaseEval{
  }else{graph_run_result(traced)}
 }
 
+// 格式化先在内存完成保真校验，再把源码写到 stdout；不覆盖输入文件，诊断只写 stderr。
 fn format_file(path: &str, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     use lfz::formatter::{format_source, FormatError};
 

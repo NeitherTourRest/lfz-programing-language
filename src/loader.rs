@@ -69,6 +69,7 @@ pub fn load_file(path: &str) -> R<Loaded> {
 }
 
 #[derive(Clone, Debug)]
+// raw_bytes 保留归一化及前导消费前的长度，供模块图执行源码预算检查。
 pub struct CountedLoaded { pub loaded: Loaded, pub raw_bytes: usize }
 
 pub fn load_file_counted(path: &str) -> R<CountedLoaded> {

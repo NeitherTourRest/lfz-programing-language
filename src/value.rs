@@ -69,6 +69,7 @@ impl Value {
     }
 
     /// 构造 `array`。
+    // 数组浅克隆共享容器；构造新数组时为元素向量建立独立 Rc 身份。
     pub fn array(items: Vec<Value>) -> Self {
         Value::Array(Rc::new(RefCell::new(items)))
     }
@@ -429,6 +430,7 @@ pub enum OrderKind {
 pub(crate) const TWO_POW_63: f64 = 9_223_372_036_854_775_808.0;
 
 /// 两侧是否**同一 `Rc` 分配**（A6 步骤 3a「身份优先」）。
+// 容器身份用于环检测和快捷比较，不能把两个内容相同的独立对象混为同一对象。
 fn same_identity(a: &Value, b: &Value) -> bool {
     match (a, b) {
         (Value::Str(x), Value::Str(y)) => Rc::ptr_eq(x, y),
@@ -444,6 +446,7 @@ fn same_identity(a: &Value, b: &Value) -> bool {
 ///
 /// 重访一对 ⇒ 视为相等（**环安全**，A6 步骤 3b/3d）；容器递归逐层 `depth + 1`，
 /// `depth > limit` → `Err(depth)`（§4.5.5 深结构上限）。
+// 记录当前比较过的容器配对以处理环，深度限制由调用方选定。
 fn eq_rec(
     a: &Value,
     b: &Value,
@@ -680,6 +683,7 @@ impl StructObj {
 /// （函数值；A5 数据面**不含**，但 `s.m` 仍可取到并调用，`self` 绑定）。
 #[derive(Clone, Debug)]
 pub struct StructDef {
+    // Some 保存定义处上下文；None 的普通脚本模板沿实例化调用位置的作用域求默认值。
     pub default_context: Option<TemplateContext>,
     /// 模板名（`;;` 可见绑定，§3.6）。
     pub name: Rc<str>,
@@ -696,6 +700,7 @@ pub struct StructDef {
 pub type CapturedVar = (Rc<str>, Cell, bool);
 
 #[derive(Clone, Debug)]
+// 图与 REPL 模板在创建实例时，使用定义处环境求默认值，并保留捕获、自引用和诊断函数编号。
 pub struct TemplateContext {
  pub home_module: crate::source::ModuleId,
  pub captured: Rc<Vec<CapturedVar>>,
@@ -707,6 +712,7 @@ pub struct TemplateContext {
 ///
 /// 只读 AST（`params` / `body`）+ A2 **captured cell 列表** + traceback 用的 `func_id`。
 #[derive(Clone, Debug)]
+// 函数拥有定义时克隆的函数体和捕获 cell，home 仅保存编号，避免持有完整模块环境。
 pub struct UserFn {
     /// 定义模块身份（T16-A仅ENTRY；不持有模块Env）。
     pub home_module: crate::source::ModuleId,

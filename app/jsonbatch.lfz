@@ -4,7 +4,7 @@ fn require(ok, message) {
     if !ok { fail("jsonbatch: ${message}") }
 }
 fn parseLine(text, lineNumber) {
-    let result = attempt(() => jsonParse(text))
+    let result = attempt(() => jsonParse(text)) // 把单行解析错误保留为数据，继续处理后续行
     ({ line: lineNumber, ok: result.ok, value: result.value, error: result.error })
 }
 fn main(args) {
@@ -17,9 +17,9 @@ fn main(args) {
     let text = replace("\r\n", "\n", readFile(inputPath))
     let pieces = split("\n", text)
     let count = if len(text) == 0 { 0 } else {
-        if endsWith("\n", text) { len(pieces) - 1 } else { len(pieces) }
+        if endsWith("\n", text) { len(pieces) - 1 } else { len(pieces) } // 仅去掉尾换行产生的虚拟分段，真实空行仍参与解析
     }
-    let rows = range(count) |> map((i) => parseLine(pieces[i], i + 1))
+    let rows = range(count) |> map((i) => parseLine(pieces[i], i + 1)) // 结果行号从一开始，整批结果驻内存
     let passed = len(filter((row) => row.ok, rows))
     let output = { total: count, passed: passed, failed: count - passed, rows: rows }
     // Complete parsing, recovery and encoding before touching the output file.

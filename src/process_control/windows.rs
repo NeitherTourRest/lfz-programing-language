@@ -1,6 +1,7 @@
 //! Win32 handles are single-owner RAII; no shell/PATH lookup or unsupervised fallback.
 use super::*;
 use std::{ffi::c_void,ptr::{null,null_mut},mem::{size_of,zeroed},sync::atomic::Ordering,time::Duration};
+// 以下原生结构和句柄仅在 Windows 后端使用，释放责任由 Handles 集中管理。
 type H=*mut c_void;
 #[cfg(test)] std::thread_local! { static FAULT:std::cell::Cell<Option<&'static str>>=const{std::cell::Cell::new(None)}; }
 fn injected(op:&str)->bool { #[cfg(test)] {return FAULT.with(|f|f.get().is_some_and(|points|points.split(',').any(|point|point==op)));} #[cfg(not(test))] {let _=op;false} }
@@ -26,6 +27,7 @@ fn injection(op:&str)->ProcessFailure{ProcessFailure::Io{operation:op.into(),mes
 // Each run owns the registry. Explicit close_all runs after execute on every Result
 // path; Drop only covers unwinding/unexpected abandonment. Slots are consumed before
 // closing, so neither a reported OS failure nor an injected failure can double-close.
+// Handle 保存登记索引，关闭时先清空槽位，避免失败路径再次消费同一原生句柄。
 struct Handle(H,usize);
 #[derive(Default)]struct Handles{slots:std::cell::RefCell<Vec<H>>,diagnostics:std::cell::RefCell<Vec<String>>}
 impl Handles{
@@ -43,12 +45,16 @@ impl Drop for Handles{fn drop(&mut self){self.close_all();}}
 struct Attributes{_storage:Vec<usize>,list:H}impl Drop for Attributes{fn drop(&mut self){unsafe{DeleteProcThreadAttributeList(self.list);}}}
 fn os(op:&str)->ProcessFailure{ProcessFailure::Io{operation:op.into(),message:std::io::Error::last_os_error().to_string()}}
 fn wide(s:&str)->Vec<u16>{s.encode_utf16().chain(Some(0)).collect()}
+// 按 Windows 标准命令行参数约定处理引号与反斜线，程序路径单独传给 CreateProcessW。
 fn quote(s:&str)->String{let mut o=String::from("\"");let mut slashes=0;for c in s.chars(){if c=='\\'{slashes+=1;continue;}if c=='"'{o.push_str(&"\\".repeat(slashes*2+1));}else{o.push_str(&"\\".repeat(slashes));}slashes=0;o.push(c);}o.push_str(&"\\".repeat(slashes*2));o.push('"');o}
+// 同轮观测先处理全局取消，再处理全局截止和本地超时。
 fn poll(c:&ProcessControl,local:Option<Instant>)->Option<ProcessFailure>{if c.cancel.as_ref().is_some_and(|t|t.load(Ordering::Acquire)){Some(ProcessFailure::Cancelled)}else if c.deadline.is_some_and(|d|Instant::now()>=d){Some(ProcessFailure::Deadline)}else if local.is_some_and(|d|Instant::now()>=d){Some(ProcessFailure::Timeout)}else{None}}
 fn pipe(sa:&Sa,handles:&Handles)->Result<(Handle,Handle),ProcessFailure>{if injected("pipe"){return Err(injection("管道创建"));}unsafe{let(mut r,mut w)=(null_mut(),null_mut());if CreatePipe(&mut r,&mut w,sa,8192)==0{return Err(os("管道创建"));}let pair=(handles.add(r),handles.add(w));if SetHandleInformation(r,1,0)==0{return Err(os("句柄继承设置"));}Ok(pair)}}
 fn attrs(handles:&mut[H])->Result<Attributes,ProcessFailure>{unsafe{let mut bytes=0;InitializeProcThreadAttributeList(null_mut(),1,0,&mut bytes);if bytes==0{return Err(os("继承列表准备"));}let mut storage=vec![0usize;bytes.div_ceil(size_of::<usize>())];let list=storage.as_mut_ptr() as H;if InitializeProcThreadAttributeList(list,1,0,&mut bytes)==0{return Err(os("继承列表创建"));}let a=Attributes{_storage:storage,list};if UpdateProcThreadAttribute(list,0,0x20002,handles.as_mut_ptr() as H,std::mem::size_of_val(handles),null_mut(),null_mut())==0{return Err(os("继承列表设置"));}Ok(a)}}
 // Peek + a single owner reader means ReadFile never asks for unavailable bytes.
+// 每次最多读取 8KiB，两个输出流合用字节上限，只保留允许范围内的前缀。
 fn drain(pipe:H,out:&mut Vec<u8>,other_len:usize,max:usize)->Result<(bool,bool),ProcessFailure>{if injected("read"){return Err(injection("管道读取"));}unsafe{let mut available=0;if PeekNamedPipe(pipe,null_mut(),0,null_mut(),&mut available,null_mut())==0{let e=std::io::Error::last_os_error();if e.raw_os_error()==Some(109){return Ok((true,false));}return Err(ProcessFailure::Io{operation:"管道读取".into(),message:e.to_string()});}if available==0{return Ok((false,false));}let mut scratch=[0u8;8192];let mut read=0;let n=available.min(8192);if ReadFile(pipe,scratch.as_mut_ptr() as H,n,&mut read,null_mut())==0{return Err(os("管道读取"));}let allowed=max.saturating_sub(out.len()+other_len);let keep=(read as usize).min(allowed);out.reserve_exact(keep.saturating_sub(out.capacity()-out.len()));out.extend_from_slice(&scratch[..keep]);if read as usize>allowed{return Err(ProcessFailure::OutputLimit);}Ok((false,read>0))}}
+// 终止受控 Job 或尚未纳管的挂起进程，再确认直系退出与 Job 活动进程状态。
 fn cleanup(job:H,process:H,assigned:bool,diagnostics:&mut Vec<String>){unsafe{
  if injected("kill"){diagnostics.push("终止Job失败：故障注入，执行可靠回退终止".into());}
  if injected("cleanup_wait"){diagnostics.push("等待失败：故障注入，继续实际回收确认".into());}
@@ -59,6 +65,7 @@ fn cleanup(job:H,process:H,assigned:bool,diagnostics:&mut Vec<String>){unsafe{
  if direct==0&&empty{break;}if Instant::now()>=until{diagnostics.push("等待子进程回收失败：回收等待超时".into());break;}std::thread::sleep(Duration::from_millis(5));
  }
 }}
+// 主结果确定后显式逆序关闭句柄，回收诊断独立保留并参与宿主成功门禁。
 pub(super)fn run(r:ProcessRequest,c:ProcessControl)->ProcessReport{
  let handles=Handles::default();let mut diagnostics=vec![];
  let mut result=unsafe{execute(r,c,&mut diagnostics,&handles)};
@@ -66,6 +73,7 @@ pub(super)fn run(r:ProcessRequest,c:ProcessControl)->ProcessReport{
  if result.is_ok()&&!diagnostics.is_empty(){result=Err(ProcessFailure::Io{operation:"回收".into(),message:"子进程资源回收未确认".into()});}
  ProcessReport{result,diagnostics}
 }
+// 先创建带关闭终止策略的 Job 和白名单继承管道，进程保持挂起直至纳管成功。
 unsafe fn execute(r:ProcessRequest,c:ProcessControl,diagnostics:&mut Vec<String>,handles:&Handles)->Result<ProcessOutput,ProcessFailure>{
  if let Some(e)=poll(&c,None){return Err(e);}
  if injected("job"){return Err(injection("Job创建"));}
@@ -82,6 +90,7 @@ unsafe fn execute(r:ProcessRequest,c:ProcessControl,diagnostics:&mut Vec<String>
  let mut assigned=false;let initial=if let Some(e)=poll(&c,local){Err(e)}else if injected("assign"){Err(injection("Job纳管"))}else if AssignProcessToJobObject(job.0,process.0)==0{Err(os("Job纳管"))}else{assigned=true;if let Some(e)=poll(&c,local){Err(e)}else if ResumeThread(thread.0)==u32::MAX{Err(os("恢复"))}else{Ok(())}};
  if let Err(e)=initial{cleanup(job.0,process.0,assigned,diagnostics);return Err(e);}handles.close(thread);
  let(mut stdout,mut stderr)=(Vec::new(),Vec::new());let(mut oe,mut ee)=(false,false);let mut next_error=None;let mut terminated=false;let mut exit_code=0;let mut turn=false;
+ // 轮换读取两条管道；主进程退出后仍需结束后代并读完尾部输出。
  let result=loop{
   if let Some(e)=poll(&c,local){break Err(e);}if let Some(e)=next_error.take(){break Err(e);}
   if injected("wait"){break Err(injection("等待"));}

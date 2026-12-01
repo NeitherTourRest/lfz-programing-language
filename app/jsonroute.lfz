@@ -15,7 +15,7 @@ fn route(plan) {
     require(type(event.severity) == "int" && event.severity >= 0, "event.severity 必须是非负整数")
     require(type(rules) == "array", "rules 必须是数组")
     var ruleIndex = 0
-    for rule in rules {
+    for rule in rules { // 先校验全部规则，包括可能被短路跳过的后续规则
         let label = "rules[${ruleIndex}]"
         requireFields(rule, ["kind", "minSeverity", "target"], label)
         require(type(rule.kind) == "string" && len(trim(rule.kind)) > 0, "${label}.kind 必须是非空字符串")
@@ -24,11 +24,11 @@ fn route(plan) {
         ruleIndex = ruleIndex + 1
     }
     let scan = { checked: 0 }
-    let index = rules |> findIndex((rule) => {
-        scan.checked = scan.checked + 1
+    let index = rules |> findIndex((rule) => { // 按数组顺序选择首条匹配规则，索引从零开始
+        scan.checked = scan.checked + 1 // 记录实际调用次数，便于观察首次命中后的短路
         (rule.kind == "*" || rule.kind == event.kind) && event.severity >= rule.minSeverity
     })
-    if index == nil {
+    if index == nil { // 先区分未命中，再用整数索引取目标
         return { matched: false, index: nil, target: nil, checked: scan.checked }
     }
     ({ matched: true, index: index, target: rules[index].target, checked: scan.checked })
@@ -36,7 +36,7 @@ fn route(plan) {
 fn main(args) {
     require(len(args) <= 1, "用法: jsonroute [JSON]，省略参数则读 stdin 一行")
     var source = ""
-    if len(args) == 1 { source = args[0] } else { source = input() }
+    if len(args) == 1 { source = args[0] } else { source = input() } // 省略参数时只读取标准输入的一行 JSON
     print(jsonStringify(route(jsonParse(source))))
 }
 main(argv())

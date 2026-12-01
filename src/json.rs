@@ -14,6 +14,7 @@ use std::fmt;
 
 /// JSON 值。
 #[derive(Clone, Debug, PartialEq)]
+// 这里的 JSON 值服务 CLI 状态和测试清单；LFZ 程序的业务 JSON 编解码另见库模块 json_codec。
 pub enum Json {
     /// `null`。
     Null,

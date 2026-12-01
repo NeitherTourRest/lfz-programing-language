@@ -1,4 +1,5 @@
 //! Bounded local file reader. File ownership cannot escape into LFZ values.
+// 文件和固定输入缓冲由 LineReader 独占，LFZ 回调接收解码后的行文本与从 1 开始的物理行号。
 use std::{fs::{self,File},io::{self,BufRead,BufReader},sync::{Arc,atomic::{AtomicBool,Ordering}},time::Instant};
 #[derive(Clone,Debug)]pub(crate) struct LineControl{pub(crate) deadline:Option<Instant>,pub(crate) cancel:Option<Arc<AtomicBool>>}
 #[derive(Debug)]pub(crate) struct ReadLine{pub(crate) number:i64,pub(crate) text:String}
@@ -7,27 +8,33 @@ use std::{fs::{self,File},io::{self,BufRead,BufReader},sync::{Arc,atomic::{Atomi
 fn injected(operation:&str)->Result<(),LineReadError>{#[cfg(test)]if FAULT.with(|f|f.get()==Some(operation)){return Err(LineReadError::Io{operation:operation.into(),message:"测试故障注入".into()});}let _=operation;Ok(())}
 pub(crate) struct LineReader{reader:BufReader<File>,max:usize,last:i64}
 fn os(operation:&str,error:io::Error)->LineReadError{LineReadError::Io{operation:operation.into(),message:error.to_string()}}
+// native 读取只协作检查取消和绝对截止，系统同步 open/read 本身仍可能阻塞。
 fn poll(c:&LineControl)->Result<(),LineReadError>{if c.cancel.as_ref().is_some_and(|t|t.load(Ordering::Acquire)){Err(LineReadError::Cancelled)}else if c.deadline.is_some_and(|d|Instant::now()>=d){Err(LineReadError::Deadline)}else{Ok(())}}
 impl LineReader{
+ // 打开前后都检查普通文件属性；这些检查保留 OS 竞态边界，不能替代权限沙箱。
  pub(crate) fn open(path:&str,max_line_bytes:usize,control:&LineControl)->Result<Self,LineReadError>{
   if !(1..=16777216).contains(&max_line_bytes)||path.contains('\0'){return Err(LineReadError::Io{operation:"请求校验".into(),message:"无效逐行读取请求".into()});}
   poll(control)?;injected("metadata")?;if !fs::metadata(path).map_err(|e|os("metadata",e))?.is_file(){return Err(LineReadError::NotRegular);}
   poll(control)?;injected("open")?;let file=File::open(path).map_err(|e|os("open",e))?;injected("handle_metadata")?;if !file.metadata().map_err(|e|os("metadata",e))?.is_file(){return Err(LineReadError::NotRegular);}
   Ok(Self{reader:BufReader::with_capacity(8192,file),max:max_line_bytes,last:0})
  }
+ // 只在当前有界行内累积字节，LF 分隔；CR 仅在紧邻终止 LF 时剥离。
  pub(crate) fn next_line(&mut self,control:&LineControl)->Result<Option<ReadLine>,LineReadError>{
   let mut bytes=Vec::new();loop{
    poll(control)?;injected("read")?;let block=self.reader.fill_buf().map_err(|e|os("read",e))?;
    if block.is_empty(){if bytes.is_empty(){poll(control)?;return Ok(None);}break;}
    if self.last==i64::MAX{return Err(LineReadError::NumberOverflow);}
    let newline=block.iter().position(|b|*b==b'\n');let take=newline.unwrap_or(block.len());
+   // 长度按 LF 前原始字节计算，先检查上限再复制，超长行不会交给回调。
    if take>self.max-bytes.len(){return Err(LineReadError::TooLong{line:self.last+1,limit:self.max});}
    if bytes.len()+take>bytes.capacity(){bytes.reserve_exact(take);}bytes.extend_from_slice(&block[..take]);#[cfg(test)]assert!(bytes.capacity()<=self.max);self.reader.consume(take+usize::from(newline.is_some()));
    if newline.is_some(){if bytes.last()==Some(&b'\r'){bytes.pop();}break;}
   }
+  // 整行拼接完成后严格解码 UTF-8，跨缓冲区的多字节字符在这里统一判断。
   let number=self.last.checked_add(1).ok_or(LineReadError::NumberOverflow)?;let text=String::from_utf8(bytes).map_err(|_|LineReadError::InvalidUtf8{line:number})?;
   poll(control)?;self.last=number;Ok(Some(ReadLine{number,text}))
  }
+ // 消费 owner 并走标准库析构关闭文件；该接口没有 OS close 错误回传值。
  pub(crate) fn finish(self){drop(self);}
 }
 #[cfg(test)]mod tests{

@@ -1,11 +1,11 @@
 #42
 let label = "jsonbatch-modules"
-let state = { calls: 0 }
+let state = { calls: 0 } // 多个导入者共享此模块的同一个计数容器
 fn require(ok, message) {
     if !ok { fail("${label}: ${message}") }
 }
 fn mark() {
-    state.calls += 1
+    state.calls += 1 // 每条记录标记一次，用于核对模块共享状态
     state.calls
 }
 export require, mark, state

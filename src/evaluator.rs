@@ -11,13 +11,13 @@
 //!
 //! # 名字解析策略：**运行时查名**（本实现的显式选择与理由）
 //!
-//! 契约推荐「编译期解析为 `(scope_depth, slot)`」——它契合 P3.6a 的槽位式 [`Env`]，
-//! 且热路径零哈希。但**本批的 AST（`ast.rs`）只承载 `String` 名字**，节点上没有任何
-//! `(depth, slot)`；且 `parser.rs`（P3.4b）由 core-dev **并行**开发，不能依赖它做一次
-//! 名字决议 pass。若自行在求值器里先做一遍决议，等价于在运行时模块里塞进一个编译器，
-//! 既越界又脆弱。
+//! AST 保留标识符文本，求值时沿作用域链解析名字，再访问所属环境中的槽位。
+//! 普通作用域、闭包捕获和模块顶层采用下面统一的查找优先级。
+//! 槽号属于各自环境，环境之间通过显式父链或捕获 cell 关联。
+//! 这使函数体在不同调用帧中仍按相同的词法规则解析局部与自由变量。
+//! 模块与 REPL 的定义来源由 home 编号和来源侧表关联。
 //!
-//! 故本实现采用**运行时查名**，在 `env.rs` 的 [`Env`] 上实现如下（A2 不被破坏）：
+//! [`Env`] 提供下列槽位操作和查找规则：
 //!
 //! - 每个作用域多一张 `名字 → 槽位下标` 表（`define_named` / `local_index` /
 //!   `get_local` / `set_local` / `capture_local`）；求值器**沿词法链内→外**按名字查
@@ -108,6 +108,7 @@ struct RunOrigins {
     error_source: Option<crate::source::SourceId>,
 }
 
+// 运行结果和来源、回收诊断一起交宿主处理，成功值也需要通过资源诊断门禁。
 pub struct TracedRun {
     origins: Option<RunOrigins>,
     host_diagnostics: Vec<String>,
@@ -183,6 +184,7 @@ impl std::fmt::Display for GraphExecutionError {
 }
 impl std::error::Error for GraphExecutionError {}
 fn invalid_graph(reason:&str)->GraphExecutionError{GraphExecutionError::InvalidGraph{reason:reason.into()}}
+// 执行前验证宿主提供的整张图，避免初始化产生副作用后才发现元数据不一致。
 fn validate_execution_graph(g:&crate::modules::ModuleGraph)->Result<(),GraphExecutionError>{
  use std::collections::HashSet;
  let n=g.units.len();if n==0||g.entry.0 as usize>=n||g.initialization_order.len()!=n{return Err(invalid_graph("模块集合或初始化顺序无效"));}
@@ -231,6 +233,7 @@ pub fn eval_graph_traced_on_thread_with_args(g:&crate::modules::ModuleGraph,args
 pub fn eval_graph_traced_on_thread_with_args_and_limits(g:&crate::modules::ModuleGraph,args:&[String],limits:EvalLimits)->Result<TracedRun,GraphExecutionError>{
  eval_graph_traced_on_thread_with_args_and_context(g,args,EvalContext{limits,..Default::default()})
 }
+// 依赖按既定顺序在同一解释器初始化，模块环境隔离，权限和预算共享。
 pub fn eval_graph_traced_on_thread_with_args_and_context(g:&crate::modules::ModuleGraph,args:&[String],context:EvalContext)->Result<TracedRun,GraphExecutionError> {
  validate_execution_graph(g)?;
  let mut i=Interp::new();i.limits=context.limits;i.capabilities=context.capabilities;i.script_args=args.iter().map(|s|Value::string(s.clone())).collect();
@@ -277,6 +280,7 @@ impl std::fmt::Display for ReplHostError {
  }}
 }
 impl std::error::Error for ReplHostError{}
+// 会话保留 globals、函数编号和历史来源；每个 cell 只执行本次解析的程序。
 pub struct ReplSession {
  config:ReplConfig,interp:Interp,sources:Rc<crate::source::SourceMap>,raw_bytes:usize,cells:usize,poisoned:bool,
 }
@@ -296,6 +300,7 @@ impl ReplSession {
  pub fn reset(&mut self){
   self.interp=Interp::new();self.sources=Rc::new(crate::source::SourceMap::new());self.raw_bytes=0;self.cells=0;self.poisoned=false;self.configure();
  }
+ // 先做容量准入，再建立 cell 来源；保存故障快照后清执行栈，已产生的用户效果继续保留。
  pub fn eval_cell(&mut self,text:&str)->Result<Option<TracedRun>,ReplHostError>{
   use crate::source::{ModuleId,SourceRecord};
   if self.poisoned{return Err(ReplHostError::Poisoned);}
@@ -476,6 +481,7 @@ pub fn eval_module_traced_with_args(program: &Program, args: &[String]) -> Trace
 pub fn eval_module_traced_with_args_and_limits(program:&Program,args:&[String],limits:EvalLimits)->TracedRun {
  eval_module_traced_with_args_and_context(program,args,EvalContext{limits,..Default::default()})
 }
+// 此入口负责大栈线程；已在大栈中的调用者使用 on_thread 入口以共享生命周期。
 pub fn eval_module_traced_with_args_and_context(program:&Program,args:&[String],context:EvalContext)->TracedRun {
  on_eval_stack(move || eval_module_traced_on_thread_with_args_and_context(program,args,context))
 }
@@ -489,6 +495,7 @@ pub fn eval_module_traced_with_args_and_context(program:&Program,args:&[String],
 ///
 /// **用途**：CLI 把 `load → lex → parse → eval`（含 `Program` 的**析构**）整条流水线放到**同一**
 /// 大栈，使 `PARSE_DEPTH_LIMIT` 层可达、深左偏 AST 的递归析构不溢出。
+// 解析、求值和深层 AST 析构需在同一大栈作用域完成，返回值移交沿内部 Transfer 约定。
 pub fn on_eval_stack<T, F>(f: F) -> T
 where
     F: FnOnce() -> T + Send,
@@ -656,6 +663,7 @@ enum AssignOutcome {
 // ===========================================================================
 
 // Direct calls transfer their argument vector. Callbacks borrow the caller's slice.
+// 直接调用移交已有实参向量，回调借用切片并在绑定参数时逐个克隆 Value。
 enum UserCallArgs<'a> {
     Owned(Vec<Value>),
     Borrowed(&'a [Value]),
@@ -670,12 +678,14 @@ impl UserCallArgs<'_> {
     }
 }
 
+// 把可复用的纯 push 结果延迟到目标可写性和引用检查之后提交。
 enum PendingAssignment {
     Ready(Value),
     Push { element: Value, array: Rc<RefCell<Vec<Value>>> },
 }
 
 impl PendingAssignment {
+    // 只有目标绑定、待赋值实参和位置读取这三个引用且无 Weak 时，才能搬走旧 Vec。
     fn store(self, read: impl FnOnce() -> Option<Value>, write: impl FnOnce(Value)) {
         match self {
             Self::Ready(value) => write(value),
@@ -745,15 +755,7 @@ impl Interp {
         }
     }
 
-    /// 把当前帧 `span` 覆盖为错误的 `span`（§10.3 N1：「该帧当前正在求值的最小 AST 节点」）。
-    ///
-    /// 在 [`Interp::eval_expr`] / [`Interp::exec_stmt`] 的**错误冒泡处**调用：非 `Call` 节点
-    /// （字段 / 下标 / 一元 / 二元 / 语句级错误等）不经过 [`Interp::call_user`] 的「进入 Call
-    /// 先把当前帧 `span` 更新为调用点」路径，若不覆盖则会停留在帧初始 `span`，使 traceback
-    /// 位置过期（P3 验收 bug-20260924-04）。`Io` 等 `span = None` 的错误不改变帧 `span`。
-    ///
-    /// 错误最深处的 `span` 即「引发错误的最小 AST 节点」；错误沿调用链冒泡时该 `span` 不变，
-    /// 故重复覆盖到同一值是无害的（`call_user` 出错时不弹帧，当前帧恒为最内层帧）。
+    // 每个实际 AST 节点入口检查取消、截止和剩余步数，按此优先级锁定终止原因。
     fn poll(&mut self,span:Span)->R<()> {
         use crate::error::ExecutionLimitReason as Reason;
         let reason = if self.limits.cancel.as_ref().is_some_and(|c|c.load(std::sync::atomic::Ordering::Acquire)) { Some(Reason::Cancelled) }
@@ -767,6 +769,15 @@ impl Interp {
         Ok(())
     }
 
+    /// 把当前帧 `span` 覆盖为错误的 `span`（§10.3 N1：「该帧当前正在求值的最小 AST 节点」）。
+    ///
+    /// 在 [`Interp::eval_expr`] / [`Interp::exec_stmt`] 的**错误冒泡处**调用：非 `Call` 节点
+    /// （字段 / 下标 / 一元 / 二元 / 语句级错误等）不经过 [`Interp::call_user`] 的「进入 Call
+    /// 先把当前帧 `span` 更新为调用点」路径，若不覆盖则会停留在帧初始 `span`，使 traceback
+    /// 位置过期（P3 验收 bug-20260924-04）。`Io` 等 `span = None` 的错误不改变帧 `span`。
+    ///
+    /// 错误最深处的 `span` 即「引发错误的最小 AST 节点」；错误沿调用链冒泡时该 `span` 不变，
+    /// 故重复覆盖到同一值是无害的（`call_user` 出错时不弹帧，当前帧恒为最内层帧）。
     fn note_error_span(&mut self, e: &LzError) {
         if self.modules.is_some() && self.fault_source.is_none() { self.fault_source = self.trace_sources.last().copied(); }
         if let Some(span) = e.span() {
@@ -1182,6 +1193,7 @@ impl Interp {
     // 赋值（含复合；A1 原地修改）
     // -----------------------------------------------------------------------
 
+    // 先按语言顺序求目标和右值；纯 push 的缓冲复用仍通过统一名字写入路径提交。
     fn exec_assign(
         &mut self,
         target: &Lvalue,
@@ -1289,6 +1301,7 @@ impl Interp {
         Ok(Flow::Value(Value::Nil))
     }
 
+    // 保留正常调用的预算、遮蔽和实参求值顺序，坏数组先产生内置参数诊断。
     fn eval_push_assignment(&mut self, expr: &Expr, scope: &Scope) -> R<Step<PendingAssignment>> {
         self.poll(expr.span)?;
         let result = (|| {
@@ -1588,6 +1601,7 @@ impl Interp {
     }
 
     /// 调用表达式（管道已由 parser 脱糖为 `Call`，§10.6）。
+    // 绑定名字优先于内置回落；实参求值中的控制流与错误直接向外传播。
     fn eval_call(
         &mut self,
         expr: &Expr,
@@ -1646,6 +1660,7 @@ impl Interp {
                     // P3.9b：高阶内置（map/filter/reduce/sortBy/minBy/maxBy/each）需要「调用用户函数」
                     // 的能力——注入一个经 [`Interp::call_value`] 调用回调的闭包（窄 ABI，见 builtins
                     // 的 `Invoke`）。
+                    // 缓存仅属于这一次高阶调用，嵌套调用拥有自己的缓存，活跃帧在执行前已取走。
                     let mut reusable_frame = None;
                     let mut invoke = |f: &Value, a: &[Value], s: Span| -> R<Value> {
                         match f {
@@ -1772,12 +1787,14 @@ impl Interp {
             E::NotRegular|E::Io{..}=>Box::new(LzError::Io{msg:format!("无法逐行读取：{path}"),span:Some(span)}),
         };self.note_error_span(&e);e
     }
+    // 文件读取循环只检查宿主取消和截止，真实回调 AST 才消耗语言步数。
     fn line_native_poll(&mut self,span:Span)->R<()>{
         use crate::error::ExecutionLimitReason as R;
         let reason=if self.limits.cancel.as_ref().is_some_and(|c|c.load(std::sync::atomic::Ordering::Acquire)){Some(R::Cancelled)}
             else if self.limits.deadline.is_some_and(|d|std::time::Instant::now()>=d){Some(R::Deadline)}else{None};
         if let Some(reason)=reason{let e=crate::error::execution_limit(reason,span);self.note_error_span(&e);return Err(e);}Ok(())
     }
+    // reader 的所有循环结果先汇总为 outcome，再统一 finish 释放文件所有权。
     fn for_each_line(&mut self,args:&[Value],span:Span)->R<Value>{
         use crate::line_reader::{LineReader,LineControl};
         if args.len()!=3{return Err(type_error(TypeMsg::ArgCount{name:"forEachLine".into(),n:3,m:args.len()},span));}
@@ -1818,6 +1835,7 @@ impl Interp {
         let report=run(request,HttpControl{deadline:self.limits.deadline,cancel:self.limits.cancel.clone()});
         self.consume_http_report(report,span)
     }
+    // 先保留独立回收诊断，再转换主结果，避免 attempt 捕获业务错误后丢失宿主完整性信息。
     fn consume_http_report(&mut self,report:crate::http_control::HttpReport,span:Span)->R<Value>{
         use crate::http_control::HttpFailure as F;
         use crate::error::{ValueMsg as V,ExecutionLimitReason as E};
@@ -1840,6 +1858,7 @@ impl Interp {
         let report=run(request,ProcessControl{deadline:self.limits.deadline,cancel:self.limits.cancel.clone()});
         self.consume_process_report(report,span)
     }
+    // 保留后端主错误；输出完成回收后才严格解码 UTF-8 并包装四字段结果。
     fn consume_process_report(&mut self,report:crate::process_control::ProcessReport,span:Span)->R<Value>{
         use crate::process_control::ProcessFailure as F;
         use crate::error::{ValueMsg as V,ExecutionLimitReason as E};
@@ -1855,6 +1874,7 @@ impl Interp {
         Ok(Value::object(vec![("stdout".into(),Value::string(stdout)),("stderr".into(),Value::string(stderr)),("exitCode".into(),output.exit_code.map_or(Value::Nil,Value::Int)),("signal".into(),output.signal.map_or(Value::Nil,Value::Int))]))
     }
 
+    // 恢复调用栈和来源状态，预算、函数编号、用户副作用及回收诊断都继续累计。
     fn attempt_call(&mut self, args: &[Value], span: Span) -> R<Value> {
         if args.len() != 1 {
             return Err(type_error(TypeMsg::ArgCount { name: "attempt".into(), n: 1, m: args.len() }, span));
@@ -1913,6 +1933,7 @@ impl Interp {
     }
 
     /// 用户函数调用：新调用帧 + 参数绑定 +（A2 捕获链）+ 函数体求值。
+    // 先校验可调用性和参数数目，再进入定义 home；成功清栈，失败保留故障帧供诊断。
     fn call_user(
         &mut self,
         cl: &Rc<Closure>,

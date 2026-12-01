@@ -4,7 +4,7 @@ fn require(ok, message) {
     if !ok { fail("httpplan: ${message}") }
 }
 fn runJob(job) {
-    let result = attempt(() => httpRequest(job.method, job.url, job.headers, job.body, job.timeoutMs, job.maxResponseBytes))
+    let result = attempt(() => httpRequest(job.method, job.url, job.headers, job.body, job.timeoutMs, job.maxResponseBytes)) // 局部请求失败形成结果，HTTP 状态码保留在成功响应中
     if !result.ok {
         if result.error.message == "HTTP 能力未启用" { fail("httpplan: 需要 --allow-http") }
     }
@@ -28,12 +28,12 @@ fn main(args) {
         require(type(job.timeoutMs) == "int", "任务timeoutMs必须是int")
         require(type(job.maxResponseBytes) == "int", "任务maxResponseBytes必须是int")
     }
-    let rows = map((job) => runJob(job), jobs)
+    let rows = map((job) => runJob(job), jobs) // 依次发出请求，全局执行限额仍会终止整个计划
     let succeeded = len(filter((row) => row.ok, rows))
     let report = { total: len(rows), succeeded: succeeded, failed: len(rows) - succeeded, rows: rows }
     let encoded = jsonStringify(report) + "\n"
     let summary = jsonStringify({ total: len(rows), succeeded: succeeded, failed: len(rows) - succeeded, path: args[1] })
-    writeFile(args[1], encoded)
+    writeFile(args[1], encoded) // 写入汇总报告，已发送请求的服务端效果不回滚
     print(summary)
 }
 main(argv())

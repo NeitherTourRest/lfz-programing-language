@@ -1,6 +1,7 @@
 //! Async WinHTTP. Only the calling thread issues APIs; callbacks publish one bounded completion.
 use super::*;
 use std::{ffi::c_void,ptr::{null,null_mut},sync::{Mutex,Condvar,atomic::{AtomicUsize,Ordering}},time::Duration};
+// 所有请求 API 由调用线程发出，异步回调只更新有界完成槽和关闭状态。
 type H=*mut c_void;
 #[cfg(test)]std::thread_local!{static CLOSE_FAULT:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};static OBSERVED:std::cell::RefCell<Option<(String,Vec<u16>)>>=const{std::cell::RefCell::new(None)};}
 #[link(name="winhttp")]unsafe extern "system"{
@@ -17,9 +18,11 @@ type H=*mut c_void;
  fn WinHttpCloseHandle(handle:H)->i32;
 }
 #[derive(Default)]struct State{event:Option<(u32,u32)>,closing:bool}
+// Box 持有的稳定上下文持续存活，直到最后关闭通知和所有已进入回调结束。
 struct Context{state:Mutex<State>,wake:Condvar,active:AtomicUsize}
 impl Context{fn new()->Self{Self{state:Mutex::new(State::default()),wake:Condvar::new(),active:AtomicUsize::new(0)}}}
 #[repr(C)]struct AsyncError{operation:usize,error:u32}
+// FFI 回调只发布状态；锁内处理完成槽，活动计数用于安全关闭确认。
 unsafe extern "system" fn callback(_:H,context:usize,status:u32,info:*mut c_void,len:u32){
  if context==0{return;}let c=&*(context as *const Context);c.active.fetch_add(1,Ordering::AcqRel);
  // No user code or fallible allocation is executed across this FFI boundary.
@@ -29,15 +32,18 @@ fn wide(s:&str)->Vec<u16>{s.encode_utf16().chain(Some(0)).collect()}
 fn io(operation:&str)->HttpFailure{HttpFailure::Io{operation:operation.into(),message:std::io::Error::last_os_error().to_string()}}
 fn protocol(s:&str)->HttpFailure{HttpFailure::Io{operation:"协议".into(),message:s.into()}}
 fn poll(c:&HttpControl,local:Instant)->Option<HttpFailure>{if c.cancel.as_ref().is_some_and(|t|t.load(Ordering::Acquire)){Some(HttpFailure::Cancelled)}else if c.deadline.is_some_and(|d|Instant::now()>=d){Some(HttpFailure::Deadline)}else if Instant::now()>=local{Some(HttpFailure::Timeout)}else{None}}
+// 等待目标完成事件时重复检查取消和总截止，本地超时不会随每次读取刷新。
 fn wait(ctx:&Context,c:&HttpControl,local:Instant,wanted:u32)->Result<u32,HttpFailure>{let mut s=ctx.state.lock().unwrap_or_else(|e|e.into_inner());loop{if let Some(e)=poll(c,local){return Err(e);}if let Some((status,n))=s.event.take(){if status==0x200000{return Err(HttpFailure::Io{operation:"异步请求".into(),message:format!("WinHTTP error {n}")});}if status==wanted{return Ok(n);}return Err(protocol("意外完成状态"));}s=ctx.wake.wait_timeout(s,Duration::from_millis(5)).unwrap_or_else(|e|e.into_inner()).0;}}
 struct Handles{session:H,connect:H,request:H,registered:bool}
 impl Handles{
+ // 先关闭请求触发取消，等待 HANDLE_CLOSING 且活动回调为零后再关闭连接和会话。
  fn close(&mut self,ctx:&Context,diag:&mut Vec<String>){unsafe{
   if !self.request.is_null(){let h=std::mem::replace(&mut self.request,null_mut());if WinHttpCloseHandle(h)==0{diag.push(format!("关闭HTTP请求失败：{}",std::io::Error::last_os_error()));}#[cfg(test)]if CLOSE_FAULT.with(|f|f.get()){diag.push("关闭HTTP请求失败：故障注入，实际关闭仍执行".into());}
    if self.registered{let mut s=ctx.state.lock().unwrap_or_else(|e|e.into_inner());while !s.closing||ctx.active.load(Ordering::Acquire)!=0{s=ctx.wake.wait_timeout(s,Duration::from_millis(5)).unwrap_or_else(|e|e.into_inner()).0;}}}
   for h in [&mut self.connect,&mut self.session]{if !h.is_null(){let raw=std::mem::replace(h,null_mut());if WinHttpCloseHandle(raw)==0{diag.push(format!("关闭HTTP父句柄失败：{}",std::io::Error::last_os_error()));}}}
  }}
 }
+// 请求体、读缓冲与上下文跨越整个关闭阶段存活，清理完成后才传播结果或 panic。
 pub(super)fn run(r:HttpRequest,c:HttpControl)->HttpReport{
  let Some(local)=Instant::now().checked_add(Duration::from_millis(r.timeout_ms))else{return HttpReport{result:Err(protocol("截止时间溢出")),diagnostics:vec![]};};
  let ctx=Box::new(Context::new());let mut handles=Handles{session:null_mut(),connect:null_mut(),request:null_mut(),registered:false};let mut diagnostics=vec![];
@@ -51,6 +57,7 @@ pub(super)fn run(r:HttpRequest,c:HttpControl)->HttpReport{
  HttpReport{result,diagnostics}
 }
 unsafe fn option(h:H,n:u32,v:u32)->Result<(),HttpFailure>{if WinHttpSetOption(h,n,&v as *const _ as *const c_void,4)==0{Err(io("设置选项"))}else{Ok(())}}
+// 每次独立创建直连会话，关闭自动 cookie、重定向和认证，TLS 采用系统验证。
 unsafe fn execute(r:&HttpRequest,c:&HttpControl,local:Instant,ctx:&Context,h:&mut Handles,scratch:&mut [u8;8192])->Result<HttpResponse,HttpFailure>{
  if let Some(e)=poll(c,local){return Err(e);}
  let (_,rest)=r.url.split_once("://").ok_or_else(||protocol("URL"))?;let split=rest.find(['/', '?']).unwrap_or(rest.len());let authority=&rest[..split];let suffix=&rest[split..];let path=if suffix.is_empty(){"/".into()}else if suffix.starts_with('?'){format!("/{suffix}")}else{suffix.to_string()};let tls=r.url[..5].eq_ignore_ascii_case("https");

@@ -16,6 +16,7 @@ pub struct ResolvedImport { pub alias:String,pub alias_span:Span,pub path_span:S
 #[derive(Clone,Debug)]
 pub struct ExportBinding { pub name:String,pub span:Span }
 #[derive(Debug)]
+// 每个模块保存自己的语法树，并通过 source_id 关联诊断所需源码。
 pub struct ModuleUnit { pub id:ModuleId,pub source_id:SourceId,pub program:Program,pub imports:Vec<ResolvedImport>,pub exports:Vec<ExportBinding> }
 #[derive(Debug)]
 pub struct ModuleGraph { pub sources:Rc<SourceMap>,pub units:Vec<ModuleUnit>,pub entry:ModuleId,pub initialization_order:Vec<ModuleId> }
@@ -31,10 +32,12 @@ pub fn valid_module_path(path:&str)->bool {
         && !path.starts_with(['/', '\\']) && !path.contains(':') && loader::is_lfz(path)
 }
 fn limit(kind:&str,n:usize,span:Span)->Box<LzError>{error::syntax(SyntaxMsg::ModuleLimit{kind:kind.into(),limit:n},span)}
+// 字节预算按实际读到的原始字节检查，先检查单文件，再累计全图。
 fn admit(raw:usize,total:usize,span:Span)->Result<usize,Box<LzError>> {
     if raw>MAX_SOURCE_BYTES {return Err(limit("单文件字节",MAX_SOURCE_BYTES,span));}
     total.checked_add(raw).filter(|n|*n<=MAX_GRAPH_BYTES).ok_or_else(||limit("源码总字节",MAX_GRAPH_BYTES,span))
 }
+// 先收集全部顶层声明，使 export 可以引用后文声明，再按源码顺序检查冲突。
 fn local(program:&Program)->Result<Vec<ExportBinding>,Box<LzError>> {
     let mut all=HashSet::new(); let mut imported=HashSet::new();
     for s in &program.stmts { match &s.node {
@@ -60,7 +63,9 @@ fn local(program:&Program)->Result<Vec<ExportBinding>,Box<LzError>> {
     }
     Ok(out)
 }
+// 显式栈帧保存当前模块及下一条导入的位置，驱动迭代深度优先遍历。
 struct Frame { id:ModuleId,next:usize }
+// pending、bases、ready 与 units 共用模块下标；cache 按规范路径记录已发现模块。
 struct Builder { sources:SourceMap,units:Vec<ModuleUnit>,pending:Vec<Vec<(Span,ImportDecl)>>,bases:Vec<PathBuf>,ready:Vec<bool>,cache:HashMap<PathBuf,ModuleId>,order:Vec<ModuleId>,total:usize }
 impl Builder {
     fn source(&mut self,record:SourceRecord)->SourceId { self.sources.insert(record).expect("图节点上限保证SourceId可表示") }
@@ -71,12 +76,14 @@ impl Builder {
         self.pending.push(imports);self.bases.push(base);self.ready.push(false);
         self.units.push(ModuleUnit{id,source_id,program,imports:vec![],exports});id
     }
+    // 读取失败定位到目标来源，导入者的文件与行列保存在错误消息中。
     fn io(&mut self,target:String,importer:SourceId,span:Span)->(SourceId,Box<LzError>) {
         let from=&self.sources.get(importer).expect("内部来源").display_path;
         let msg=format!("无法读取模块：{target}（导入于 {from}:{}:{}）",span.line,span.col);
         let sid=self.source(SourceRecord{identity:None,display_path:target,loaded:None});(sid,error::io(msg,None))
     }
 }
+// 入口语法树由调用者提供；依赖逐一加载、解析并校验后形成静态图。
 pub fn build_graph(entry:ParsedEntry)->Result<ModuleGraph,GraphFailure> {
     let ParsedEntry{program,loaded,display_path,identity,base_dir,raw_bytes}=entry;
     let mut b=Builder{sources:SourceMap::new(),units:vec![],pending:vec![],bases:vec![],ready:vec![],cache:HashMap::new(),order:vec![],total:0};
@@ -87,6 +94,7 @@ pub fn build_graph(entry:ParsedEntry)->Result<ModuleGraph,GraphFailure> {
     let mut stack=vec![Frame{id:root,next:0}];
     while let Some(frame)=stack.last_mut() {
         let idx=frame.id.0 as usize;
+        // 所有依赖处理完成后追加当前模块，得到依赖优先的后序初始化顺序。
         if frame.next==b.pending[idx].len(){b.ready[idx]=true;b.order.push(frame.id);stack.pop();continue;}
         let (span,import)=b.pending[idx][frame.next].clone();frame.next+=1;
         let source=b.units[idx].source_id;
@@ -95,8 +103,10 @@ pub fn build_graph(entry:ParsedEntry)->Result<ModuleGraph,GraphFailure> {
         let Some(lexical_text)=lexical.to_str() else {return Err(b.failure(source,error::syntax(SyntaxMsg::ModulePath,import.path_span)));};
         let identity=match std::fs::canonicalize(&lexical){Ok(p)=>p,Err(_)=>{let (id,e)=b.io(lexical_text.into(),source,span);return Err(b.failure(id,e));}};
         let Some(path)=identity.to_str().map(str::to_owned) else{return Err(b.failure(source,error::syntax(SyntaxMsg::ModulePath,import.path_span)));};
+        // 复用同一规范路径的模块；已发现但尚未完成的目标仍在当前遍历栈中。
         let target=if let Some(&target)=b.cache.get(&identity) {
             if !b.ready[target.0 as usize] {
+                // 从重复目标开始截取栈路径，组成循环依赖的诊断链。
                 let pos=stack.iter().position(|f|f.id==target).expect("visiting在DFS栈中");
                 let mut chain:Vec<String>=stack[pos..].iter().map(|f|b.sources.get(b.units[f.id.0 as usize].source_id).unwrap().display_path.clone()).collect();
                 chain.push(b.sources.get(b.units[target.0 as usize].source_id).unwrap().display_path.clone());
@@ -105,18 +115,21 @@ pub fn build_graph(entry:ParsedEntry)->Result<ModuleGraph,GraphFailure> {
         }else{
             if b.units.len()>=MAX_MODULES{return Err(b.failure(source,limit("节点数",MAX_MODULES,span)));}
             if stack.len()>=MAX_MODULE_DEPTH{return Err(b.failure(source,limit("依赖深度",MAX_MODULE_DEPTH,span)));}
+            // 最多读取剩余额度加一个字节，用额外字节判定超限并限制临时缓冲大小。
             let max=MAX_SOURCE_BYTES.min(MAX_GRAPH_BYTES-b.total);
             let mut bytes=Vec::new();
             let read=std::fs::File::open(&identity).and_then(|f|f.take((max+1) as u64).read_to_end(&mut bytes));
             if read.is_err(){let(id,e)=b.io(path,source,span);return Err(b.failure(id,e));}
             let total=match admit(bytes.len(),b.total,span){Ok(n)=>n,Err(e)=>return Err(b.failure(source,e))};
             let loaded=match loader::load_bytes(&path,bytes){Ok(x)=>x,Err(e)=>{let id=b.source(SourceRecord{identity:Some(identity),display_path:path,loaded:None});return Err(b.failure(id,e));}};
+            // 先保存依赖源码，再运行词法和语法分析，使解析失败也能携带真实来源。
             let sid=b.source(SourceRecord{identity:Some(identity.clone()),display_path:path,loaded:Some(loaded.clone())});
             let program=match crate::lexer::lex(&loaded.text,loaded.line_base).and_then(|t|crate::parser::parse(&t)){Ok(p)=>p,Err(e)=>return Err(b.failure(sid,e))};
             let exports=match local(&program){Ok(x)=>x,Err(e)=>return Err(b.failure(sid,e))};
             b.total=total;let base=identity.parent().unwrap_or(Path::new("")).to_path_buf();
             let target=b.push(program,sid,base,exports);b.cache.insert(identity,target);stack.push(Frame{id:target,next:0});target
         };
+        // 导入边保留别名及声明位置，供后续运行时绑定和诊断使用。
         b.units[idx].imports.push(ResolvedImport{alias:import.alias,alias_span:import.alias_span,path_span:import.path_span,target,span});
     }
     Ok(ModuleGraph{sources:Rc::new(b.sources),units:b.units,entry:root,initialization_order:b.order})

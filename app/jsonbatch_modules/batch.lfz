@@ -2,12 +2,12 @@
 import common from "common.lfz"
 import record from "record.lfz"
 fn process(text) {
-    let normalized = replace("\r\n", "\n", text)
+    let normalized = replace("\r\n", "\n", text) // 整文件模式先统一 CRLF，再按 LF 分行
     let pieces = split("\n", normalized)
     let count = if len(normalized) == 0 { 0 } else {
-        if endsWith("\n", normalized) { len(pieces) - 1 } else { len(pieces) }
+        if endsWith("\n", normalized) { len(pieces) - 1 } else { len(pieces) } // 尾换行不额外制造一条空记录
     }
-    let rows = range(count) |> map((i) => record.parseLine(pieces[i], i + 1))
+    let rows = range(count) |> map((i) => record.parseLine(pieces[i], i + 1)) // 逐条调用独立模块的解析函数，保留物理行号
     let passed = len(filter((row) => row.ok, rows))
     ({ total: count, passed: passed, failed: count - passed, rows: rows, moduleCalls: common.state.calls })
 }

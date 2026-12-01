@@ -110,6 +110,7 @@ pub fn run(args: &[String], json: bool, out: &mut dyn Write, err: &mut dyn Write
     let mut docs: Vec<Json> = Vec::with_capacity(cases.len());
     for case in &cases {
         let eval = cli::eval_case(&case.path);
+        // 宿主回收故障与执行上下文失效属于 runner 错误，不能按清单期望伪装成负例通过。
         if eval.has_diagnostics(){
             if eval.passed(){let _=writeln!(err,"{}",eval.cleanup_title());eval.write_diagnostics(err);return cli::EXIT_ERROR;}
             eval.write_diagnostics(err);

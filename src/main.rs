@@ -14,11 +14,12 @@ mod test_runner;
 use std::io::Write;
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args: Vec<String> = std::env::args().skip(1).collect();//收集命令行参数
     let mut out = std::io::stdout();
     let mut err = std::io::stderr();
     let code = cli::execute(&args, &mut out, &mut err);
     let _ = out.flush();
     let _ = err.flush();
+    // exit 不执行正常作用域析构，因此先显式刷新两条输出流，再交还 CLI 判定的退出码。
     std::process::exit(code);
 }

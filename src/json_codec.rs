@@ -10,6 +10,7 @@ pub const JSON_DEPTH_LIMIT: usize = 128;
 const INVALID: &str = "不是合法的 JSON";
 
 /// 输入必须是一个完整JSON值；错误偏移按UTF-8字节计算。
+// 完整消费一个 JSON 值后只接受尾部空白，错误偏移属于输入数据，LFZ span 仍是调用位置。
 pub fn parse(text: &str, span: Span) -> R<Value> {
     let mut p = Parser { text, pos: 0, span };
     p.ws();
@@ -61,6 +62,7 @@ impl Parser<'_> {
         }
         Ok(Value::array(items))
     }
+    // 先解码键再检查重复，因此不同转义写法不能绕过同名键检测。
     fn object(&mut self, depth: usize) -> R<Value> {
         self.pos += 1;
         self.ws();
@@ -82,6 +84,7 @@ impl Parser<'_> {
         }
         Ok(Value::object(fields))
     }
+    // 逐段处理字符串转义和 Unicode 代理对，非法序列在数据偏移处产生错误。
     fn string(&mut self) -> R<String> {
         self.expect(b'"')?;
         let mut s = String::new();
@@ -143,6 +146,7 @@ impl Parser<'_> {
         if self.pos == start { return Err(self.error(INVALID)); }
         Ok(())
     }
+    // 按 JSON 数字文法扫描，再区分整数与浮点，保留 LFZ 的数值类型与范围边界。
     fn number(&mut self) -> R<Value> {
         let start = self.pos;
         if self.peek() == Some(b'-') { self.pos += 1; }
@@ -170,6 +174,7 @@ impl Parser<'_> {
 }
 
 /// 编码整个值后才返回；失败不泄漏部分结果。不调用用户方法。
+// 编码器在一次调用内保留当前递归路径的容器身份，用于区分循环和共享子树。
 pub fn stringify(value: &Value, span: Span) -> R<String> {
     let mut e = Encoder { out: String::new(), active: HashSet::new(), span };
     e.value(value, 0)?;
@@ -180,11 +185,13 @@ impl Encoder {
     fn error(&self, reason: &str) -> Box<crate::error::LzError> {
         value_error(ValueMsg::JsonStringify { reason: reason.into() }, self.span)
     }
+    // 先检查嵌套深度，再登记当前路径；完成容器编码后移除身份，允许共享对象重复输出。
     fn enter(&mut self, identity: (u8, usize), depth: usize) -> R<()> {
         if depth >= JSON_DEPTH_LIMIT { return Err(self.error("嵌套深度超过 128 层")); }
         if !self.active.insert(identity) { return Err(self.error("循环引用")); }
         Ok(())
     }
+    // 按 Value 类型输出，结构体数据字段使用确定性键序，浮点和不支持类型在此校验。
     fn value(&mut self, value: &Value, depth: usize) -> R<()> {
         match value {
             Value::Nil => self.out.push_str("null"),

@@ -1,30 +1,28 @@
-//! 错误模型 `LfzError`（13 变体 + 1 基类）+ 子消息枚举 + 结果别名 `R<T>` + traceback 帧。
+//! Rust 错误类型 `LzError`、子消息枚举、结果别名 `R<T>` 与 traceback 帧。
 //!
 //! 单一事实源（本模块**只读消费**，不得偏离）：
 //! - `docs/spec/interface-contract.md` §8.1（类名 ↔ 变体映射）、§10.3（`TraceFrame`）、
-//!   §10.4（`LfzError` 旧12变体）、§22.1（第13类与映射）、§10.8（`R<T>` / `#[cold]`）。
+//!   §10.4 / §22.1（`LzError` 变体与用户侧错误类映射）、§10.8（`R<T>` / `#[cold]`）。
 //! - `docs/spec/semantics.md` §8.1（各错误类**触发条件**与**中文消息细分表**）、§8.2（Traceback 头规则）。
 //!
 //! 设计口径：
 //! - **无 `E-xxx` 编号**：用户可见输出一律「类名 + 中文消息」。
 //! - `class_name()` 返回**类名**（如 `"SyntaxError"`），**不**返回任何错误码。
-//! - 子消息枚举（`SyntaxMsg` / `TypeMsg` / `OverflowMsg` / `ValueMsg`）以 `semantics.md` §8.1
-//!   细分表的**每一条消息**为最小完备集，逐条对应一个变体；`message()` 据此产出中文消息。
+//! - 子消息枚举承载各类错误的细分场景，`message()` 按基础规范及后续功能契约生成中文消息。
 //! - `Display` 仅产出 `<类名>: <中文消息>`（供 CLI 组装）；**Traceback 由显示层拼装**，不在此打印。
 
 use crate::span::Span;
 use std::fmt;
 
-/// 解释器统一结果类型：`Err` 侧为 `Box<LzError>`，使 `R<Value>` 保持寄存器友好（§10.8）。
-///
-/// 例：`Result<Value, Box<LzError>>` 仍为**指针大小**（`Box` 的非空 niche 被 `Result` 复用）。
+/// 解释器统一结果类型，错误值经 `Box<LzError>` 间接存放（§10.8）。
+/// 整个 `Result` 的大小取决于成功类型 `T`、对齐与枚举布局。
 pub type R<T> = Result<T, Box<LzError>>;
 
 // ===========================================================================
 // 子消息枚举
 // ===========================================================================
 
-/// `SyntaxError` 细分消息 —— `semantics.md` §8.1「`SyntaxError` 细分消息」表，**19 条**。
+/// `SyntaxError` 的细分消息，涵盖基础语法、模块和 REPL 契约。
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum SyntaxMsg {
     ModuleDeclTopLevel,
@@ -140,7 +138,7 @@ impl SyntaxMsg {
     }
 }
 
-/// `TypeError` 细分消息 —— `semantics.md` §8.1「`TypeError` 细分消息」表，**7 条**。
+/// `TypeError` 的细分消息，见 `semantics.md` §8.1。
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum TypeMsg {
     /// `运算符 '{op}' 不支持 {lt} 与 {rt}`
@@ -186,7 +184,7 @@ impl TypeMsg {
     }
 }
 
-/// `OverflowError` 子消息 —— `semantics.md` §8.1 给出**两条**消息模板（v1.1 补钉起）。
+/// `OverflowError` 的细分消息，区分整数溢出与容量溢出。
 ///
 /// 保留枚举形态以对齐契约 §10.4 `Overflow { span, msg: OverflowMsg }`。
 ///
@@ -346,7 +344,8 @@ pub enum ExecutionLimitReason {
     ReplCapacity,
 }
 
-/// LFZ 错误（**13 个具体变体 + 1 个基类概念**；基类 `LfzError` **不直接抛出**）。
+/// Rust 错误枚举，各变体通过 `class_name()` 映射为用户可见的具体错误类。
+/// 用户侧基类名为 `LfzError`，具体错误类见下方映射。
 ///
 /// 变体 ↔ 类名映射见 `interface-contract.md` §8.1 / `semantics.md` §8.1。
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -1381,7 +1380,7 @@ mod tests {
 
     #[test]
     fn r_is_pointer_sized() {
-        // R<()> = Result<(), Box<LzError>>：Box 的非空 niche 被 Result 复用 → 指针大小。
+        // 此处检查当前目标上 R<()> 的大小，成功类型为零大小的 ()。
         assert_eq!(
             std::mem::size_of::<R<()>>(),
             std::mem::size_of::<usize>()

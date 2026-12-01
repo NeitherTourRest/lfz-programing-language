@@ -5,6 +5,7 @@ use crate::loader::Loaded;
 use std::path::PathBuf;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+// SourceId 索引源码记录；ModuleId 索引模块实例，两者分别分配。
 pub struct SourceId(pub u32);
 impl SourceId { pub const ENTRY: Self = Self(0); }
 
@@ -13,9 +14,11 @@ pub struct ModuleId(pub u32);
 impl ModuleId { pub const ENTRY: Self = Self(0); }
 
 #[derive(Clone, Debug)]
+// identity 用于文件身份去重，display_path 用于诊断，loaded 保存加载后的源码与行号基线。
 pub struct SourceRecord {
     pub identity: Option<PathBuf>,
     pub display_path: String,
+    // 加载失败时仍保留目标来源，此时没有可供绘制诊断的源码文本。
     pub loaded: Option<Loaded>,
 }
 
@@ -32,6 +35,7 @@ pub enum SourceMetadataError {
 }
 
 #[derive(Debug)]
+// 文件归属由外层 source_id 承载；内部错误的 Span 继续表示该源码中的行列。
 pub struct LocatedFailure {
     pub source_id: SourceId,
     pub error: Box<LzError>,
@@ -45,6 +49,7 @@ impl SourceMap {
     pub fn new() -> Self { Self::default() }
     pub fn len(&self) -> usize { self.records.len() }
     pub fn is_empty(&self) -> bool { self.records.is_empty() }
+    // 未知编号返回 None，交由调用者处理元数据缺失。
     pub fn get(&self, id: SourceId) -> Option<&SourceRecord> {
         usize::try_from(id.0).ok().and_then(|index| self.records.get(index))
     }

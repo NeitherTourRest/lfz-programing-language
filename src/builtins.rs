@@ -11,15 +11,15 @@
 //! # 调用约定（稳定 ABI，供 P3.7 求值器调用）
 //!
 //! ```text
-//! pub type BuiltinFn = fn(&[Value], Span) -> R<Value>;                      // 非高阶（47，TABLE）
+//! pub type BuiltinFn = fn(&[Value], Span) -> R<Value>;                      // TABLE 中的普通内置
 //! pub type Invoke<'a> = &'a mut dyn FnMut(&Value, &[Value], Span) -> R<Value>;
-//! pub type HofFn = fn(&[Value], Span, Invoke<'_>) -> R<Value>;              // 高阶（7，HOF_TABLE）
+//! pub type HofFn = fn(&[Value], Span, Invoke<'_>) -> R<Value>;              // HOF_TABLE 中的高阶内置
 //! pub fn lookup(name: &str) -> Option<Builtin>;   // 非高阶表；名字不在其中 → None
 //! pub fn lookup_hof(name: &str) -> Option<Hof>;   // 高阶表；名字不在其中 → None
-//! pub fn is_builtin(name: &str) -> bool;          // 两表并集（54）
-//! pub fn call(name: &str, args: &[Value], span: Span) -> R<Value>;                        // 仅非高阶
-//! pub fn call_with(name, args, span, invoke) -> R<Value>;                                 // 全部 54（求值器入口）
-//! pub const BUILTIN_NAMES: &[&str];               // 全表 54 个名字（字母序）
+//! pub fn is_builtin(name: &str) -> bool;          // 两表及求值器专用内置的名字集合
+//! pub fn call(name: &str, args: &[Value], span: Span) -> R<Value>;                        // 普通内置及专用内置的上下文拒绝路径
+//! pub fn call_with(name, args, span, invoke) -> R<Value>;                                 // 高阶经 Invoke，余者回落 call
+//! pub const BUILTIN_NAMES: &[&str];               // 公开内置名字全集，按字母序排列
 //! ```
 //!
 //! - **高阶内置的「调用能力」注入（P3.9b 关键 ABI）**：`map` / `filter` / `reduce` / `sortBy` /
@@ -40,10 +40,10 @@
 //!
 //! # 范围
 //!
-//! §10.7 全表 **54 个**内置齐备：非高阶 **47 个**（[`TABLE`]，P3.9a）+ 高阶 **7 个**
-//! （[`HOF_TABLE`]，P3.9b）：
+//! 普通内置由 [`TABLE`] 注册，高阶内置由 [`HOF_TABLE`] 注册，求值器专用内置由调用上下文处理。
+//! 高阶调用的行为与边界见各 `h_*` 实现。
 //!
-//! `map` `filter` `reduce` `sortBy` `minBy` `maxBy` `each`
+//! `map` `filter` `findIndex` `reduce` `sortBy` `minBy` `maxBy` `each`
 //!
 //! （`sort` 本身**非**高阶，在 [`TABLE`] 中。高阶的语义 / 边界见各 `h_*` 实现与 §10.7。）
 
@@ -119,7 +119,7 @@ pub const BUILTIN_NAMES: &[&str] = &[
 /// 变参内置的「无上界」哨兵。
 const VARIADIC: usize = usize::MAX;
 
-/// **非高阶**内置函数表（字母序；与 [`HOF_TABLE`] 的并集逐项对应 [`BUILTIN_NAMES`]，由测试锁定一致性）。
+/// 普通内置函数表，按字母序注册；公开全集还包括高阶表和求值器专用内置。
 static TABLE: [Builtin; 65] = [
     Builtin { name: "abs", min_args: 1, max_args: 1, func: b_abs },
     Builtin { name: "appendFile", min_args: 2, max_args: 2, func: b_append_file },
@@ -256,28 +256,28 @@ static HOF_TABLE: [Hof; 8] = [
     Hof { name: "sortBy", min_args: 2, max_args: 2, func: h_sort_by },
 ];
 
-/// 按名字查**非高阶**内置（线性扫描，47 项；字母序便于短路）。名字不在非高阶表 → `None`
+/// 线性查找普通内置表，名字不在表中时返回 `None`。
 /// （高阶内置见 [`lookup_hof`]）。
 #[must_use]
 pub fn lookup(name: &str) -> Option<Builtin> {
     TABLE.iter().copied().find(|b| b.name == name)
 }
 
-/// 按名字查**高阶**内置（线性扫描，7 项）。
+/// 线性查找高阶内置表。
 #[must_use]
 pub fn lookup_hof(name: &str) -> Option<Hof> {
     HOF_TABLE.iter().copied().find(|h| h.name == name)
 }
 
-/// 是否为已实现的内置（非高阶 + 高阶**并集**，共 54）。
+/// 判断名字是否属于普通表、高阶表或求值器专用内置。
 #[must_use]
 pub fn is_builtin(name: &str) -> bool {
     name == "forEachLine" || name == "httpRequest" || name == "exec" || name == "attempt" || lookup(name).is_some() || lookup_hof(name).is_some()
 }
 
-/// 按名字调用**非高阶**内置（含参数个数校验）。名字不在非高阶表 → `NameError`。
+/// 调用普通内置并校验参数数目，或对需要求值器上下文的专用名字返回相应拒绝错误。
 ///
-/// 注：本入口**不覆盖** 7 个高阶内置（它们需要调用能力注入）；求值器与需要高阶的调用方请用
+/// 高阶内置由调用方通过 Invoke 注入回调能力，使用
 /// [`call_with`]。
 pub fn call(name: &str, args: &[Value], span: Span) -> R<Value> {
     if name=="forEachLine" {return Err(type_error(TypeMsg::BadOperands{op:"forEachLine".into(),lt:"function".into(),rt:"evaluator context".into()},span));}
@@ -289,12 +289,13 @@ pub fn call(name: &str, args: &[Value], span: Span) -> R<Value> {
     }
 }
 
-/// 按名字调用内置（**非高阶 + 高阶**，共 54）—— 求值器的统一入口（`evaluator::eval_call`）。
+/// 高阶内置分派入口，由求值器提供用户函数调用能力。
 ///
 /// - 名字属高阶表 → 交 [`Hof::call`]（含参数个数校验），并把 `invoke` 传给 HOF 调用回调；
-/// - 否则 → 回落 [`call`]（非高阶表；名字完全未知则 `NameError`）。
+/// - 其余名字回落 [`call`]，沿普通表调用、专用上下文拒绝或 `NameError` 路径处理。
 ///
 /// `invoke` 为求值器提供的**调用能力**（见 [`Invoke`]）：调用一个函数值 `f`、实参 `args`、位置 `span`。
+// 高阶内置通过 Invoke 调用户函数，普通内置仍走统一参数数目校验。
 pub fn call_with(name: &str, args: &[Value], span: Span, invoke: Invoke<'_>) -> R<Value> {
     match lookup_hof(name) {
         Some(h) => h.call(args, span, invoke),
@@ -405,6 +406,7 @@ fn need_func<'a>(name: &str, args: &'a [Value], i: usize, span: Span) -> R<&'a V
 
 /// 取 `array` 实参的**元素克隆**（浅拷贝；嵌套容器仍共享 `Rc`）——所有「返回新数组」的内置从此起步，
 /// 从而**绝不修改原容器**（A1）。
+// 回调期间允许修改原数组，因此进入高阶遍历前先固定浅快照并结束数组借用。
 fn array_snapshot(name: &str, args: &[Value], i: usize, span: Span) -> R<Vec<Value>> {
     let xs = need_array(name, args, i, span)?;
     let snapshot = xs.borrow().to_vec();
@@ -626,6 +628,7 @@ fn b_log(args: &[Value], span: Span) -> R<Value> { Ok(Value::Float(need_number("
 fn b_exp(args: &[Value], span: Span) -> R<Value> { Ok(Value::Float(need_number("exp", args, 0, span)?.exp())) }
 
 /// `push(v, xs) -> array`：追加 `v` 的**新**数组（不改 `xs`，A1）。
+// 纯 push 总是产生新数组；赋值上下文的唯一引用缓冲复用由 evaluator 单独证明安全。
 fn b_push(args: &[Value], span: Span) -> R<Value> {
     let v = args[0].clone();
     let mut items = array_snapshot("push", args, 1, span)?;
@@ -826,6 +829,7 @@ fn h_filter(args: &[Value], span: Span, call: Invoke<'_>) -> R<Value> {
 }
 
 /// `findIndex(pred, xs) -> int | nil`：首次匹配的浅快照索引。
+// 首个严格布尔 true 立即返回快照下标，后续元素不会再触发用户回调。
 fn h_find_index(args: &[Value], span: Span, call: Invoke<'_>) -> R<Value> {
     let pred = need_func("findIndex", args, 0, span)?;
     let snapshot = array_snapshot("findIndex", args, 1, span)?;
@@ -1027,6 +1031,7 @@ fn b_split(args: &[Value], span: Span) -> R<Value> {
 }
 
 /// `join(sep, xs) -> string`：元素须为 string，否则 `TypeError`。
+// 拼接期间没有用户回调，可持原数组只读借用取得字符串引用并完成拼接。
 fn b_join(args: &[Value], span: Span) -> R<Value> {
     let sep = need_str("join", args, 0, span)?;
     let xs = need_array("join", args, 1, span)?;
@@ -1288,6 +1293,7 @@ fn b_type(args: &[Value], span: Span) -> R<Value> {
 // ===========================================================================
 
 /// UTF-8 整文件读取，路径原样交给 OS，O(文件大小)。
+// 既有 readFile 按整文件读取并严格检查 UTF-8，大文件逐行任务使用独立 reader。
 fn b_read_file(args: &[Value], span: Span) -> R<Value> {
     let path = need_str("readFile", args, 0, span)?;
     let bytes = std::fs::read(path)
@@ -2265,7 +2271,7 @@ mod tests {
         let mut dedup = sorted.clone();
         dedup.dedup();
         assert_eq!(dedup.len(), 77);
-        // 两表（非高阶 + 高阶）名字并集与全表名单逐项一致。
+        // 两张表加求值器专用名字，与公开全集逐项一致。
         let mut table_names: Vec<&str> = TABLE.iter().map(|b| b.name).collect();
         table_names.extend(HOF_TABLE.iter().map(|h| h.name));
         table_names.push("forEachLine");

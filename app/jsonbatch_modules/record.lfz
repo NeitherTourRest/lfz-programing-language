@@ -1,8 +1,8 @@
 #42
-import common from "common.lfz"
+import common from "common.lfz" // 与批处理模块复用同一个公共模块实例
 fn parseLine(text, lineNumber) {
     common.mark()
-    let result = attempt(() => jsonParse(text))
+    let result = attempt(() => jsonParse(text)) // 仅恢复当前记录的解析错误
     ({ line: lineNumber, ok: result.ok, value: result.value, error: result.error })
 }
 export parseLine
