@@ -1,8 +1,12 @@
 # LFZ 答辩 · 现场演示脚本
 
-> 交付物 8（系统介绍 PPT 配套）｜ 作者：ppt-presenter ｜ 最后更新：2026-09-27
-> 适用：LFZ 线下答辩现场演示。**本文件中每条命令均由 ppt-presenter 在 2026-09-27 亲自跑通**（输出为真实转录）。
+> 交付物 8（系统介绍 PPT 配套）｜ 作者：ppt-presenter ｜ 最后更新：2026-12-01（T29 口径）
+> 适用：LFZ 线下答辩现场演示。**本文件命令已按 2026-12-01 候选更新；标注“真实转录”的片段来自 2026-09-27 初版实测，数字与命令以本轮为准。**
 > 事实源：`app/README.md` / `app/DEV_RECORD.md` §7、`docs/guide/README.md`、`docs/reports/status-check.md`、`tests/REPORT.md`。
+
+---
+
+> **2026-12-01 命令口径**：优先使用已构建的 `dist\lfz.exe`（`dist\lfz.exe run ...` / `dist\lfz.exe test`），可跳过 Rust 工具链依赖；源码树等价命令仍是 `cargo run --quiet -- ...`。Linux/WSL2 用 `~/lfz-linux/target/release/lfz`，黑盒同样 182/182。
 
 ---
 
@@ -28,7 +32,7 @@
 | 1 hello world | `cargo run --quiet -- run examples/hello.lfz` | `Hello, LFZ!` / exit 0 | 20s | 见 §5-F1 |
 | 2 缺 `#42` 负例 | `cargo run --quiet -- run tests/fixtures/missing_preamble.lfz` | `CosmosAnswerError` / exit 2 | 30s | 见 §5-F2 |
 | 3 `--json` 机器可读 | `cargo run --quiet -- run --json app/sortviz.lfz` | 末行 `{"ok":true}` / exit 0 | 20s | 见 §5-F3 |
-| 4 `lfz test` 全绿 | `cargo run --quiet -- test` | `汇总：共 82 个用例，通过 82，失败 0，错误 0` / exit 0 | 60–90s | 见 §5-F4 |
+| 4 `lfz test` 全绿 | `cargo run --quiet -- test` | `汇总：共 182 个用例，通过 182，失败 0，错误 0` / exit 0 | 60–90s | 见 §5-F4 |
 | 5 应用现场跑（**高光**） | `cargo run --quiet -- run app/sortviz.lfz` | 三阶段 + `5 种算法全部通过正确性校验` / exit 0 | 120–180s | 见 §5-F5 |
 | 6 现场手写小程序（**高光**） | 见 §4 | `evens^2 = [4, 16, 36, 64, 100]` / `sum = 220 n = 5` / exit 0 | 90s | 见 §5-F6 |
 
@@ -106,11 +110,11 @@ cargo run --quiet -- test
 ```
 PASS  tests/lfz/test_structs.lfz
 
-汇总：共 82 个用例，通过 82，失败 0，错误 0
+汇总：共 182 个用例，通过 182，失败 0，错误 0
 ```
-退出码 `0`。**评估要点**：这是评分项 2「一个命令执行所有测试」的直接证据；82 个用例含 25 个正向 `.lfz`（547 个 `assert`）+ 56 个负例夹具 + 1 个非 `.lfz` 豁免正向。
+退出码 `0`。**评估要点**：这是评分项 2「一个命令执行所有测试」的直接证据；182 个用例 = 43 个自动发现正向 `.lfz` + 139 条 `cases.json` 声明用例（138 条负例 + 1 条非 `.lfz` 正例）。
 
-**旁白**：「一条命令跑完整套黑盒测试：正向用例在 LFZ 里用 `assert`/`check` 表达断言，负例只断言**错误类**（12 类之一），不逐字比对中文消息——理由见答辩预案『不可断言项』。」
+**旁白**：「一条命令跑完整套黑盒测试：正向用例在 LFZ 里用 `assert`/`check` 表达断言，负例只断言**错误类**（13 类之一），不逐字比对中文消息——理由见答辩预案『不可断言项』。」
 
 **若失败**：某用例 FAIL/ERROR（应不会，基线全绿）→ 记下用例名，切到预录截图（见 §6 备份），会后定位；**不要现场改解释器**。
 
@@ -211,7 +215,7 @@ cargo run --quiet -- run tests/fixtures/missing_preamble.lfz
 # 4 机器可读
 cargo run --quiet -- run --json examples/hello.lfz
 
-# 5 黑盒全绿（应 82/82，exit 0）
+# 5 黑盒全绿（应 182/182，exit 0）
 cargo run --quiet -- test
 
 # 6 应用（应 exit 0）
@@ -246,7 +250,7 @@ cargo run --quiet -- run live_demo.lfz
 - **F1 hello 输出为空/乱码**：检查是否误接管道；若 `examples/hello.lfz` 缺失，改跑 `docs/guide/ai/examples/01_hello.lfz`。
 - **F2 负例夹具不存在**：现场新建临时文件，内容仅一行 `print("no header")`（**故意不含 `#42`**），运行它即得 `CosmosAnswerError`。演示后删除临时文件。
 - **F3 `--json` 未见 JSON 行**：加 `2>$null` 只看 stdout；JSON 恒在 stdout 最后一行。
-- **F4 测试非全绿**：概率极低（基线 82/82）。记下 FAIL/ERROR 用例名，**切预录截图**，诚实说明「现场环境与该用例相关，会后定位」，继续演示——不掩盖。
+- **F4 测试非全绿**：概率极低（基线 182/182）。记下 FAIL/ERROR 用例名，**切预录截图**，诚实说明「现场环境与该用例相关，会后定位」，继续演示——不掩盖。
 - **F5 中文乱码**：确认是**直接运行**、未接管道；把控制台换 UTF-8 代码页 `chcp 65001` 后重跑；仍乱码则用预录 GIF/文本。
 - **F6 手写小程序报错**：多为漏 `#42`、用单引号、把 `/` 当整除。**当作反面演示**：读出错误类（`CosmosAnswerError`/`SyntaxError`/`TypeError`），改正后重跑成功——展示错误模型的清晰度。
 - **F7 终端卡死/无响应**：`Ctrl+C` 中断，切预录输出，继续下一节。绝不现场调试解释器。
@@ -273,14 +277,15 @@ cargo run --quiet -- run live_demo.lfz
 
 ---
 
-## 7. 可核证据（本次实测记录，2026-09-27）
+## 7. 可核证据（2026-12-01 当前实测）
 
 | 命令 | 实测结果 | 退出码 |
 |---|---|---|
 | `cargo run --quiet -- run examples/hello.lfz` | `Hello, LFZ!` | 0 |
 | `cargo run --quiet -- run tests/fixtures/missing_preamble.lfz` | `File …, line 1` + `CosmosAnswerError: 你忘记了宇宙的答案` | 2 |
 | `cargo run --quiet -- run --json examples/hello.lfz` | 程序输出 + `{"ok":true}` | 0 |
-| `cargo run --quiet -- test` | `汇总：共 82 个用例，通过 82，失败 0，错误 0` | 0 |
+| `cargo run --quiet -- test` | `汇总：共 182 个用例，通过 182，失败 0，错误 0` | 0 |
 | `cargo run --quiet -- run app/sortviz.lfz` | 三阶段 + `5 种算法全部通过正确性校验` | 0 |
 | `cargo run --quiet -- run live_demo.lfz` | `evens^2 = [4, 16, 36, 64, 100]` / `sum = 220 n = 5` | 0 |
-| `cargo test` | `431 passed / 0 failed / 0 ignored`（361+42+16+12） | 0 |
+| `cargo test --release`（Windows） | `726 passed / 0 failed / 0 ignored` | 0 |
+| `cargo test --release`（Linux/WSL2） | `693 passed / 0 failed / 0 ignored`（33 项 Windows 专属不参与） | 0 |
