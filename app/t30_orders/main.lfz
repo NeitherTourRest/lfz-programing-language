@@ -1,0 +1,155 @@
+#42
+// T30 CSV order report.
+// Filter rows where <whereField> == <equals>, group by <groupField>, sum <sumField>
+// as i64, then write compact deterministic JSON (UTF-8, no trailing LF).
+//
+// Two modes share the same CSV reader but show the two intended use cases:
+//   * default: csvGroupSum does a single-pass, memory-bounded aggregation.
+//   * --explain: csvRead materialises rows and record destructuring inspects the
+//     first order, showing that CSV fields are strings (small-data inspection).
+
+fn usageText() {
+    print("lfz t30_orders - CSV order report")
+    print("")
+    print("Filter rows where <whereField> equals <equals>, group by <groupField>,")
+    print("sum <sumField> as i64, then write compact deterministic JSON.")
+    print("")
+    print("usage:")
+    print("  lfz run app/t30_orders/main.lfz -- --input <orders.csv> --output <totals.json>")
+    print("  lfz run app/t30_orders/main.lfz -- --input <orders.csv> --explain")
+    print("  lfz run app/t30_orders/main.lfz -- --help")
+    print("")
+    print("options:")
+    print("  -i, --input <path>    input CSV path (required)")
+    print("  -o, --output <path>   output JSON path (required unless --explain/--help)")
+    print("      --where <name>    filter column (default: status)")
+    print("      --equals <value>  filter value (default: paid)")
+    print("      --group <name>    group column (default: region)")
+    print("      --sum <name>      sum column, i64 decimal (default: amount)")
+    print("      --explain         read rows and describe the first order (small data)")
+    print("  -h, --help            show this help")
+    print("")
+    print("example:")
+    print("  lfz run app/t30_orders/main.lfz -- --input app/t30_orders/sample_orders.csv --output Temp/totals.json")
+}
+
+fn die(message) {
+    eprint("t30_orders: ${message}")
+    eprint("try --help for usage")
+    fail(message)
+}
+
+// Parse argv() into a plain struct. Any malformed argument stops immediately
+// into cfg.error; the caller reports it and fails with exit code 2.
+fn parseArgs(args) {
+    var cfg = {
+        help: false,
+        explain: false,
+        input: "",
+        output: "",
+        whereField: "status",
+        equals: "paid",
+        groupField: "region",
+        sumField: "amount",
+        error: "",
+    }
+    var i = 0
+    while i < len(args) {
+        let a = args[i]
+        if a == "--help" || a == "-h" {
+            cfg.help = true
+            i += 1
+        } else if a == "--explain" {
+            cfg.explain = true
+            i += 1
+        } else if a == "--input" || a == "-i" {
+            if i + 1 >= len(args) {
+                cfg.error = "missing value for ${a}"
+                break
+            }
+            cfg.input = args[i + 1]
+            i += 2
+        } else if a == "--output" || a == "-o" {
+            if i + 1 >= len(args) {
+                cfg.error = "missing value for ${a}"
+                break
+            }
+            cfg.output = args[i + 1]
+            i += 2
+        } else if a == "--where" {
+            if i + 1 >= len(args) {
+                cfg.error = "missing value for ${a}"
+                break
+            }
+            cfg.whereField = args[i + 1]
+            i += 2
+        } else if a == "--equals" {
+            if i + 1 >= len(args) {
+                cfg.error = "missing value for ${a}"
+                break
+            }
+            cfg.equals = args[i + 1]
+            i += 2
+        } else if a == "--group" {
+            if i + 1 >= len(args) {
+                cfg.error = "missing value for ${a}"
+                break
+            }
+            cfg.groupField = args[i + 1]
+            i += 2
+        } else if a == "--sum" {
+            if i + 1 >= len(args) {
+                cfg.error = "missing value for ${a}"
+                break
+            }
+            cfg.sumField = args[i + 1]
+            i += 2
+        } else {
+            cfg.error = "unknown argument: ${a}"
+            break
+        }
+    }
+    cfg
+}
+
+// The CSV builtin takes a struct config with these exact camelCase keys.
+fn reportConfig(cfg) {
+    ({
+        whereField: cfg.whereField,
+        equals: cfg.equals,
+        groupField: cfg.groupField,
+        sumField: cfg.sumField,
+    })
+}
+
+// Single-pass aggregation path: never materialises all rows in LFZ.
+fn runReport(cfg) {
+    if cfg.input == "" { die("missing --input") }
+    if cfg.output == "" { die("missing --output") }
+    let totals = csvGroupSum(reportConfig(cfg), cfg.input)
+    let text = jsonStringify(totals)
+    writeFile(cfg.output, text)
+    print("wrote ${cfg.output} (${len(keys(totals))} region(s))")
+}
+
+// Small-data path: show record destructuring and the fact that CSV values are
+// strings, so arithmetic needs an explicit int() conversion.
+fn explainFirst(cfg) {
+    if cfg.input == "" { die("--explain requires --input") }
+    let rows = csvRead(cfg.input)
+    if len(rows) == 0 {
+        print("${cfg.input}: header only, no data rows")
+        return nil
+    }
+    let {region: string, amount: string, status: string} = rows[0]
+    print("${cfg.input}: first order (record destructuring; CSV values are strings)")
+    print("  region=<${region}> amount=<${amount}> status=<${status}>")
+    print("  type(region)=${type(region)} type(amount)=${type(amount)} type(status)=${type(status)}")
+    print("  hint: call int(amount) explicitly; CSV never converts for you")
+}
+
+let cfg = parseArgs(argv())
+if cfg.error != "" { die(cfg.error) }
+else if cfg.help { usageText() }
+else if cfg.explain { explainFirst(cfg) }
+else { runReport(cfg) }

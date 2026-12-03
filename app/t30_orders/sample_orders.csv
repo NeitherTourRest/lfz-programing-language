@@ -1,0 +1,6 @@
+region,amount,status
+东,12,paid
+西,5,paid
+东,-2,paid
+北,7,void
+南,3,paid
