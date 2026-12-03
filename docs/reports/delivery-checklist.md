@@ -10,7 +10,7 @@
 
 > 复核人：release-manager ｜ 日期：2026-12-03 ｜ 分支 **`t30-csv-agent-guard`**（base `e09dfef`，T29 收口）
 > 发布物：`dist/lfz.exe` = `Temp/T30/functional-candidate-02/lfz.exe`，**1,209,344 B**，SHA-256 **`E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`**
-> 版本锚点：annotated tag **`v1.4.0`** 指向含本节的提交；本节之前共 **12 个逻辑提交**（`344ae65`…`9ed981b`），清单提交为第 13 个。
+> 版本锚点：annotated tag **`v1.4.0`** 指向包含本节与收工记录的最终提交；T30 逻辑提交序列见 §D。
 > 口径不变：本节只回答「**齐不齐 / 在哪 / 能否按命令复现**」；「**对不对**」以 verifier 报告为准（`T30-performance-audit.md`、`T30-R304-audit.md`、`T30-migration-review.md`、`T30-agent-eval-audit.md`、`T30-orders-review.md`、`T30-resource-witness.md`）。本轮未 push、未 merge `main`、未改主工作区。
 
 ### A. 本机复跑（发布物可执行性，2026-12-03 23:47 +08:00）
@@ -38,7 +38,7 @@ python -B app\t30_orders\verify.py --binary dist\lfz.exe
 | 4 | 性能测试报告（评分项 3） | `benchmarks/t30/` + `results/` 窗口 + `docs/reports/T30-performance.md`、`T30-R304-revalidation.md` | 正式窗 54 正式+6 预热+114 流；三档整进程中位 LFZ/Python = **14.632/92.120、57.483/250.512、498.906/1844.824 ms**；R304 **19/19**、struct 8k **17.9315 ms（-79.9558%）** | ✅ 齐备（限本机/冻结协议/native 融合 API） |
 | 5 | 开发指南 + AI 文档（评分项 4） | `docs/guide/records-csv.md` + `README/errors/reference/line-processing`；`.opencode/skills/lfz-programming/` | 候选 02 上人类指南 **36 run + 4 check + 1 REPL** 全符合；AI 技能 18 例（check 17/18、run 11/18、7 例预期失败）；证据 `T30-human-guide-evidence.md`、`T30-skill-evidence.md` | ✅ 齐备 |
 | 6 | Agent 应用源代码 + 开发记录（评分项 5） | `app/t30_orders/`（`main.lfz` 155 行、README、DEV_RECORD、sample、`verify.py`）；既有 `app/sortviz.lfz` 362 行 | `python -B app\t30_orders\verify.py --binary dist\lfz.exe` → **15/15、exit 0**；成功例与候选 01 逐字节相同，8 类错误 exit 2 | ✅ 齐备 |
-| 7 | 所有工作的 Git 历史记录 | 本地 `.git/`，分支 `t30-csv-agent-guard` | `git log --oneline e09dfef..v1.4.0`：**13 个提交**（12 逻辑 + 本清单）；annotated tag **`v1.4.0`**；`git tag -n` 共 10 个标签；工作区干净（仅忽略项） | ✅ 齐备（本地；未 push） |
+| 7 | 所有工作的 Git 历史记录 | 本地 `.git/`，分支 `t30-csv-agent-guard` | `git log --oneline e09dfef..v1.4.0`：按关注点拆分的原子提交序列（含本清单与收工记录）；annotated tag **`v1.4.0`**；`git tag -n` 共 10 个标签；工作区干净（仅忽略项） | ✅ 齐备（本地；未 push） |
 | 8 | 系统介绍 PPT | `docs/slides/LFZ-defense.pptx`（**25 页**，21 页含 T30/CSV 内容）+ `demo-script.md` + `qa-prep.md` | 文件 127,424 B（原 90,758 B）；XML 关键词检查命中 T30/CSV/csvGroupSum；演示稿/预案同步负结论与限制 | ✅ 齐备（未逐页目检、未导出 PDF） |
 
 ### C. 测试 / 性能 / R304 / Agent 结论（引用报告，不重下验收）
@@ -63,7 +63,7 @@ caa86e2 feat(app): add T30 orders CSV reporting application
 ecc966e docs(reports): add T30 design, implementation and review records
 7b48781 chore(team): record T30 execution state and review trail
 9ed981b chore(repo): pin candidate source bytes for reproducible manifests
-(+ 本清单提交 docs(release): update T30 delivery checklist)
+(+ 本清单提交与 release closeout 记录)
 ```
 
 - 所有提交均为原子逻辑提交，提交信息统一 `type(scope): subject`；`git status` 干净，仅 `Temp/`、`dist/`、`benchmarks/t30/results/inputs/`、`__pycache__/` 为忽略项。
