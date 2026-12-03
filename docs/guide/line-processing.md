@@ -1,6 +1,6 @@
 # 有界逐行读取与 JSONL
 
-T19 新增 `forEachLine(callback, maxLineBytes, path)`，适合计数、过滤和逐条 JSONL 处理。它不先把整个文件读进字符串。正式语义见三份规范 §25；原 `readFile` 的整文件读取、编码和错误行为不变。当前共77个内置名字、13类错误（2026-12-01 核对）；没有新文法、权限开关或 Rust context 字段。普通内置仍不能直接取一等函数值，名称仍可被用户绑定遮蔽。
+T19 新增 `forEachLine(callback, maxLineBytes, path)`，适合计数、过滤和逐条 JSONL 处理。它不先把整个文件读进字符串。正式语义见三份规范 §25；原 `readFile` 的整文件读取、编码和错误行为不变。T30 起共 79 个内置名字、13 类错误（T19 时为 76；T30 新增两个 CSV 内置，见 [记录解构与 CSV 指南](records-csv.md)）；没有新文法、权限开关或 Rust context 字段。普通内置仍不能直接取一等函数值，名称仍可被用户绑定遮蔽。
 
 ## 先检查，再处理
 

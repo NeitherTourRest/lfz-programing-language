@@ -6,6 +6,17 @@
 
 LFZ 是一个解释型通用脚本语言及其解释器，配套黑盒测试、性能对比、人/AI 开发指南与 Agent 开发应用。项目由 14 名 opencode AI 开发团队协作完成。
 
+## T30 记录解构与 CSV 内置（固定候选 02，未发布）
+
+本轮在隔离工作区加入两项面向脚本的能力，用于编写更防错的 CSV→JSON 脚本：
+
+- **检查型记录解构**：`let {name: int|float|string|bool} = structExpr`。右值单次求值，按字段书写序精确检查四种类型，不做隐式转换；缺字段报 `FieldError`、类型不符报 `TypeError`（位置都在字段名）；全部通过才一次发布，失败不半发布。
+- **CSV 内置**：`csvRead(path)` 全量返回 struct 数组，字段值全为 `string`；`csvGroupSum(config, path)` 在配置预检（四键 + 路径，先于 IO）后按 `whereField/equals` 精确筛选，只解析匹配行的 `i64` 金额并按 `groupField` 分组求和，返回分组 struct；`jsonStringify` 按 UTF-8 字节键序输出确定性 JSON。
+
+示例、边界与常见错误见 [记录解构与 CSV 指南](docs/guide/records-csv.md)，实跑证据见 [T30 人类指南证据](docs/reports/T30-human-guide-evidence.md)，权威细则见 [T30 契约](docs/spec/T30-contract.md)，订单示范见 [t30_orders](app/t30_orders/README.md)。
+
+> 上述示例在固定功能候选 `Temp/T30/functional-candidate-02/lfz.exe`（1,209,344 bytes，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`）上实跑。该候选**不是正式发布**，本轮**未测量** LFZ 性能或 Agent 收益；本节不声明任何性能优势或硬实时保证。
+
 ## 当前候选 T29（2026-11-21）
 
 当前候选包含 T27 的 `findIndex(predicate, array)` 首次匹配查找、T28 的独占数组追加缓冲复用和 T29 的高阶函数回调参数帧复用。`findIndex` 返回零基索引，未命中返回 `nil`。循环中的 `xs = push(item, xs)` 可复用独占数组的底层缓冲，已有别名的数组仍保留浅复制行为。回调返回的闭包保有各次调用独立的参数绑定。[findIndex 与 JSON 路由](docs/reports/T27-find-index.md) · [数组追加](docs/reports/T28-array-append.md) · [回调帧实现与实测](docs/reports/T29-callback-frames.md)
@@ -214,6 +225,7 @@ T13两项省分配生产优化因唯一性能窗口有回归而拒收，已恢�
 ## 验收与证据
 | 证据 | 位置 |
 | -- | -- |
+| T30 记录解构与 CSV 人类指南示例（候选 02，命令/stdout/exit/SHA） | [T30 人类指南证据](docs/reports/T30-human-guide-evidence.md)（2026-12-03） |
 | Linux 兼容性实测（WSL2 Ubuntu 24.04：构建成功、693/726 Rust、182 黑盒、sortviz、exec/http Unsupported） | [Linux 兼容性报告](docs/reports/linux-compatibility.md)（2026-12-01） |
 | T29 候选独立验收与性能证据 | [独立验收](docs/reports/T29-independent-verification.md)、[回调帧实现与实测](docs/reports/T29-callback-frames.md) |
 | T12 最终47ED独立功能验收（不含效率通过结论） | [独立报告](docs/reports/T12-independent-verification.md)、[最终原始材料](docs/reports/T12-independent-final/)；522/166/91、应用37+11、140witness、16旧新while差分 |

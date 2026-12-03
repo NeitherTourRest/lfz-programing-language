@@ -11,6 +11,8 @@
 
 基类 `LfzError` **不直接抛出**；用户可见输出只有**类名**，**没有** `E-xxx` 编号（`SE §8.1`）。
 
+> 注：T17 起新增第 13 类 `ExecutionLimitError`（执行限额、取消、截止），本表下方未逐条展开；T30 CSV 的取消/截止也归此类。
+
 | 错误类 | 什么时候出现 | 中文消息模板 | 阶段 |
 |---|---|---|---|
 | `CosmosAnswerError` | `.lfz` 文件缺少合法 `#42` 前导 | `你忘记了宇宙的答案` | 加载 |
@@ -393,3 +395,28 @@ HTTP局部timeout/大小/UTF8等ValueError可attempt，全局取消/deadline不�
 ## T20 持久 REPL
 
 `lfz repl` 的多行、错误恢复、真实 cell 来源、共享 stdin、命令/限额与容量边界见 [REPL 教程](repl.md)。本轮 formatter 有依据暂缓，check 不新增未冻结规则；最终候选验证见 [T20 人类指南证据](../reports/T20-guide-evidence.md)。
+
+## T30 记录解构与 CSV
+
+T30 **不新增错误类**，复用既有类；`attempt` 白名单仅为整数越界并列增加 `CsvSum`。
+
+| 场景 | 错误类 | 真实消息（候选 02 实跑） |
+|---|---|---|
+| 解构 RHS 不是 struct 实例 | `TypeError` | `记录解构需要 struct 实例，得到 array`（位置=语句 `let`） |
+| 解构缺字段 | `FieldError` | `结构体没有字段 'note'`（位置=字段名） |
+| 解构字段类型不符 | `TypeError` | `记录解构字段 'f' 期待 int，得到 float`（位置=字段名；无 int/float 加宽、无 string 转换） |
+| 模式重复字段名 | `SyntaxError` | `记录解构重复绑定：x`（第二个名字处） |
+| 不支持的标签 | `SyntaxError` | `记录解构不支持类型标签：array`（标签处） |
+| 空模式 | `SyntaxError` | `这里期待 记录字段，但得到 '}'` |
+| CSV 配置缺/多键 | `ValueError` | `CSV 配置缺少字段：whereField` / `CSV 配置含多余字段：debug` |
+| CSV 配置值非 string | `TypeError` | `CSV 配置字段 'whereField' 必须是 string，得到 int` |
+| CSV 格式/标题/列数/UTF-8/金额 | `ValueError` | `CSV 错误（记录 2，行 2，字节列 1，字段 1，字节偏移 4）：字段数不匹配：期待 2，得到 1` |
+| 求和中间溢出 | `OverflowError` | `CSV 求和超出 i64 范围（记录 3，行 3，字节列 3，字段 2，字节偏移 50）` |
+| 路径含 NUL | `ValueError` | `CSV 路径不能包含 NUL` |
+| CSV 文件不可读（不存在等） | `IOError` | `无法读取 CSV：<path>` |
+
+- 取消 / 截止仍是 `ExecutionLimitError`，不可被 `attempt` 捕获（契约行为，本轮未在指南示例中触发）。
+- CSV 数据位置（record/line/字节列/field/字节偏移）**只嵌入 message**；脚本错误的 `source`/`span`/`traceback` 仍是 LFZ 调用点，不把 CSV 文件当脚本 source，也不新增 attempt 数据位置字段。
+- 配置预检在打开文件**之前**完成，所以 `csvGroupSum({}, "missing.csv")` 报 `CSV 配置缺少字段：whereField`，而不是 IO 错误。
+- 解构失败**不半发布**：目标环境不新增槽、不改旧绑定/旧 cell；右值已发生的副作用不回滚（绑定发布原子性，不是事务）。
+- 普通 CSV/解构错误可被 `attempt` 捕获；取消/截止不可。`check` 完整解析模式，但不验证 RHS 值、不执行 CSV/IO。完整边界见 [记录解构与 CSV 指南](records-csv.md) 与 [T30 契约](../spec/T30-contract.md)。

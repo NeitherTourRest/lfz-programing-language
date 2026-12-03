@@ -18,7 +18,7 @@
 
 | 文件 | 作用 |
 |---|---|
-| `SKILL.md` | **核心**：`#42` 铁律 + **Agent 工作流（6 步）** + 12 错误类 + 语法速查 + 24 陷阱 + **错误→修法对照表** + **§4.6 O(n) 构建性能红线** + 72 内置（含参数/JSON、双参 range、UTF-8 文件 IO） + 分级示例 L1–L5 + 自检清单 + 提示模板 |
+| `SKILL.md` | **核心**：`#42` 铁律 + **Agent 工作流（6 步）** + 13 错误类 + 语法速查 + 24 陷阱 + **错误→修法对照表** + **§4.6 O(n) 构建性能红线** + 79 内置（含参数/JSON、双参 range、UTF-8 文件 IO、记录解构与 CSV） + 分级示例 L1–L5 + 自检清单 + 提示模板 |
 | `README.md` | 本文件 —— **安装与使用（最后一公里）** |
 | `prompt-template.md` | 复制即用的 prompt 骨架（新写 / 审查两类）+ 最小任务基线 |
 | `VERIFICATION.md` | **实测证据**：交付要求对照表（任务要求 + spec §11.1 五条）+ 4 个实跑程序（含输出与退出码） |
@@ -193,3 +193,11 @@ raw pending/cell最多1MiB，累计源码16MiB，4096非空提交（含失败）
 Rust ReplSession/ReplConfig整个生命周期及析构必须在on_eval_stack，!Send/!Sync；eval_cell返回Result<Option<TracedRun>,ReplHostError>，None为空cell。host错误不伪LFZ错误；配置/来源/poison均按§26。无新UserFn公开字段。formatter暂缓因comments/trivia丢失、管道脱糖/数字原拼写丢失，不能用AST打印冒充保真格式化。
 
 作者准备与实际运行证据见docs/reports/T20-ai-repl-evidence.md；v3协议trace缺失为UNKNOWN，wrapper不证明无旁路。R304OPEN，仅T20交付收口，不恢复自动化。
+
+## T30 记录解构与 CSV（2026-12-03，候选02 实跑）
+
+SKILL 新增 §6.9：`let {a: int, b: string} = row` 四个精确类型标签、单次 RHS、全部字段通过才原子发布；`csvRead(path)` 的数据值全为 string，金额必须显式 `int(amount)`；`csvGroupSum(config, path)` 要求 config 恰四键 `whereField`/`equals`/`groupField`/`sumField` 且值全 string，先预检配置再读文件，`jsonStringify` 按 UTF-8 字节键序输出。
+
+常见坑：`r.error.class` 非法（用 `["class"]`）；方法字段不能当 string 解构；模板 `P` 不能解构（先 `P {}`）；`lfz check` 不执行 CSV/文件 IO；普通 CSV/配置错误可 `attempt`，`ExecutionLimitError` 不可吞。
+
+示例在固定候选02（1,209,344 B，SHA-256 `E7C2CD40…CEA8194`）实跑，18 例（16 主 + 2 探针）命令/stdout/退出码见 `docs/reports/T30-skill-evidence.md`。未派学生/新 Agent，不宣称防错率或性能收益。

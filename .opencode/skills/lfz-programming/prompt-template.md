@@ -26,7 +26,7 @@
    确认**退出码为 `0`** 再交付；若报错，按指南 §4.5「错误类 → 原因 → 修法」修正后重跑。
 8. **字符串处理纪律**：不要对 `string` 取下标（`s[i]` 非法 → 先 `split("", s)`，见指南 §4-22）；
    **大 n 时不要在循环里用 `s = s + …` 或 `push` 累积**（O(n²)，用指南 §4.6 的 O(n) 写法）。
-9. 当前1.4.0已实现 73 内置及 range(n)/range(lo,hi)，使用指南 §6 已列签名。字符串按 Unicode 标量计数；indexOf 最坏 O(n·m)，contains 线性扫描。文件 IO 为 UTF-8，相对路径基于进程 CWD；本项目只在项目内读写，临时件放 Temp/，父目录需存在。
+9. 当前1.4.0候选已实现 79 内置及 range(n)/range(lo,hi)，使用指南 §6 已列签名。字符串按 Unicode 标量计数；indexOf 最坏 O(n·m)，contains 线性扫描。文件 IO 为 UTF-8，相对路径基于进程 CWD；本项目只在项目内读写，临时件放 Temp/，父目录需存在。T30 记录解构/CSV 见指南 §6.9。
 10. 参数须放CLI的 -- 后，用argv()读取；JSON用jsonParse/jsonStringify，不手写拼接/解析。业务JSON正常模式输出，--json为执行状态；详见指南§6.2。
 11. -e/stdin源码无需#42；stdin源码已读到EOF，不能再从同一stdin读数据。JSON两内置作高阶回调要lambda包装，不直接取其函数值。
 12. 附 stdout/stderr 与真实退出码，文件 IO 标明路径及副作用。
@@ -167,3 +167,33 @@ raw pending/cell最多1MiB，累计源码16MiB，4096非空提交（含失败）
 Rust ReplSession/ReplConfig整个生命周期及析构必须在on_eval_stack，!Send/!Sync；eval_cell返回Result<Option<TracedRun>,ReplHostError>，None为空cell。host错误不伪LFZ错误；配置/来源/poison均按§26。无新UserFn公开字段。formatter暂缓因comments/trivia丢失、管道脱糖/数字原拼写丢失，不能用AST打印冒充保真格式化。
 
 作者准备与实际运行证据见docs/reports/T20-ai-repl-evidence.md；v3协议trace缺失为UNKNOWN，wrapper不证明无旁路。R304OPEN，仅T20交付收口，不恢复自动化。
+
+## T30记录解构与CSV补充（2026-12-03，候选02实跑）
+
+本轮新增记录解构与两个 CSV 内置；只使用 SKILL.md §6.9 列出的写法，不把 Python/C 的 `:=`、类型注解、`csv` 模块或隐式转换带进来。任务含 CSV 时，先读 §6.9.1 常见坑，再写完整程序。
+
+必须遵守：
+
+1. 记录解构只有 `let {a: int, b: string} = expr`；四标签只能是 int/float/string/bool，精确匹配；不支持别名/默认值/嵌套/可选字段；RHS 必须是 struct 实例，模板 `P` 不行。
+2. `csvRead(path)` 的**每个字段值都是 string**；金额要先 `amount: string` 再显式 `int(amount)`。不要写 `amount: int` 期待自动转换。
+3. `csvGroupSum(config, path)` 的 config 必须恰好四键 `whereField` / `equals` / `groupField` / `sumField`，值全为 string；where 与 equals 完全相等才匹配；不匹配行的金额不转换。
+4. 错误记录用 `r.error["class"]`，不要写 `r.error.class`（`class` 是保留字）。
+5. `lfz check` 不执行 CSV/文件 IO，check 通过后仍必须 run；普通 CSV/配置错误可 `attempt`，取消/截止 `ExecutionLimitError` 不可吞。
+6. 输出确定性 JSON 用 `jsonStringify(struct)`；不要依赖分组首次出现顺序当键序（JSON 按 UTF-8 字节键序）。
+
+最小任务基线（完整可运行；实测 stdout `15` 再 `{"A":5,"东":10}`，exit 0）：
+
+```lfz
+#42
+writeFile("Temp/T30-skill/orders.csv", "region,amount,status\n东,12,paid\nA,5,paid\n西,not-an-int,void\n东,-2,paid\n")
+let rows = csvRead("Temp/T30-skill/orders.csv")
+let total = (rows
+    |> filter((r) => r.status == "paid")
+    |> map((r) => int(r.amount))
+    |> reduce((acc, x) => acc + x, 0))
+print(total)
+let totals = csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}, "Temp/T30-skill/orders.csv")
+print(jsonStringify(totals))
+```
+
+交付时报告真实命令、stdout/stderr、退出码与 SHA；不宣称防错率或性能收益（本轮未做学生/AI 对照）。完整证据见 `docs/reports/T30-skill-evidence.md`。

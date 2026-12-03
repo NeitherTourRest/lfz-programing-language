@@ -1,6 +1,6 @@
 ---
 name: lfz-programming
-description: 编写、修改或调试 LFZ 语言（.lfz）程序时使用，也用于回答 LFZ 语法/语义问题。给出 #42 首行铁律、语法速查、13 个错误类清单、LFZ 特有的常见陷阱与可运行示例；在本仓库用 `cargo run --quiet -- run <file.lfz>` 运行。
+description: 编写、修改或调试 LFZ 语言（.lfz）程序时使用，也用于回答 LFZ 语法/语义问题。给出 #42 首行铁律、语法速查、13 个错误类清单、记录解构与 CSV 内置（T30）、常见陷阱与可运行示例；在本仓库用 `cargo run --quiet -- run <file.lfz>` 运行。
 ---
 
 # LFZ 编程指南（AI 专用）
@@ -8,7 +8,8 @@ description: 编写、修改或调试 LFZ 语言（.lfz）程序时使用，也�
 > 读者：**未接触过 LFZ 的编程 Agent**。目标：只凭本文件写出**正确、可运行**的 LFZ 程序。
 > 事实源：`docs/spec/{syntax,semantics,interface-contract}.md`（含 T12 §16 / T14 §17 / T15 §18 / T16 §19–21）。本文件是**速查/转述**，不定义新语法；与 spec 冲突时以 spec 为准。
 > 使用纪律：**只允许使用本文件列出的语法**。不要用 Python / C / JS 的规则去猜 LFZ——LFZ 在若干处刻意不同（见 §4）。
-> **版本对齐（2026-11-04，T19准备）**：语言规范共 **76个内置、13类错误**，T19新增forEachLine最终候选5d2219/1041920B已冻结，作者聚焦实跑记录见专属报告；现有dist与旧证据仍按各轮实际hash，不据规范计数推断产物能力。支持argv、JSON、`-e`、stdin源码及非执行check；项目外PATH旧解释器不保证相同能力。T19状态见§6.8及docs/reports/T19-skill-evidence.md。
+> **版本对齐（2026-12-03，T30候选02）**：本候选内置共 **79 个**（新增 `csvRead`/`csvGroupSum`）、错误类仍 **13**；记录解构与 CSV 见 **§6.9**，全部示例绑定固定候选02 SHA `E7C2CD40…CEA8194` 实跑。未做学生/AI 收益实测，不宣称防错率或性能收益。
+> **历史对齐（2026-11-04，T19准备；原文保留）**：语言规范共 **76个内置、13类错误**，T19新增forEachLine最终候选5d2219/1041920B已冻结，作者聚焦实跑记录见专属报告；现有dist与旧证据仍按各轮实际hash，不据规范计数推断产物能力。支持argv、JSON、`-e`、stdin源码及非执行check；项目外PATH旧解释器不保证相同能力。T19状态见§6.8及docs/reports/T19-skill-evidence.md。
 
 > 🚫 **硬纪律：不要凭记忆写 LFZ。** 本文件**没写的语法一律视为不存在**；拿不准就先查 §10 列出的 spec，或改用本文件已列出的等价写法。宁可用保守写法，也不要"猜一个大概像 Python 的写法"。
 
@@ -266,7 +267,7 @@ let q = 10 |> push(_, [1, 2])      // _ 占位：注入到该位 → push(10, [1
     - `let ys = push(9, xs)` —— **不**改 `xs`；`sort(xs)` 不改 `xs`。
     - 唯一原地改的是**赋值语法** `a[i] = v` / `s.k = v`。
 
-11. **76 个内置按 data-last 约定**（见 §6）；容器/字符串被操作对象恒为末参。
+11. **79 个内置按 data-last 约定**（见 §6）；容器/字符串被操作对象恒为末参。
 
 12. **`round` 是银行家舍入（四舍六入五成双）**：`round(2.5) == 2`、`round(3.5) == 4`。
 
@@ -416,7 +417,7 @@ print("continue")
 
 ---
 
-## 6. 内置函数 76 个（data-last）
+## 6. 内置函数 79 个（data-last）
 
 > **约定**：凡对容器 / 字符串操作者，**被操作对象恒为最后一个参数**；`xs |> f(...)` 把 `xs` 注入末参。**凡容器更新一律返回新值、不改原容器**（A1），除非用赋值语法 `a[i]=` / `s.k=`。参数类型/个数不符 → `TypeError`。
 
@@ -447,6 +448,8 @@ print("continue")
 - `type(x) -> string`：`"int"` / `"float"` / `"string"` / `"bool"` / `"nil"` / `"array"` / `"struct"` / `"function"`。
 - `randInt(lo, hi) -> int`（`[lo, hi)`；`lo >= hi` → `ValueError`）；`rand() -> float`（`[0,1)`）；`seed(n)` 固定随机序列。
 - `print(...)`（空格连接 + 换行，stdout）、`eprint(...)`（stderr）、`input(prompt?)`（EOF → `IOError`）。
+
+**CSV（2，T30）**：`csvRead` `csvGroupSum`（签名、类型与陷阱见 **§6.9**）。
 
 ### 6.1 本轮新增 15 个内置：完整签名与边界
 
@@ -1062,3 +1065,195 @@ raw pending/cell最多1MiB，累计源码16MiB，4096非空提交（含失败）
 Rust ReplSession/ReplConfig整个生命周期及析构必须在on_eval_stack，!Send/!Sync；eval_cell返回Result<Option<TracedRun>,ReplHostError>，None为空cell。host错误不伪LFZ错误；配置/来源/poison均按§26。无新UserFn公开字段。formatter暂缓因comments/trivia丢失、管道脱糖/数字原拼写丢失，不能用AST打印冒充保真格式化。
 
 作者准备与实际运行证据见docs/reports/T20-ai-repl-evidence.md；v3协议trace缺失为UNKNOWN，wrapper不证明无旁路。R304OPEN，仅T20交付收口，不恢复自动化。
+
+---
+
+## 6.9 T30：记录解构与 CSV（固定候选02 实跑）
+
+> 事实源：三 spec §30 与 `docs/spec/T30-contract.md`。本候选新增 2 个内置名（`csvRead`/`csvGroupSum`），内置共 **79**、错误类仍 **13**。本节每个新示例都在固定候选02（`Temp/T30/functional-candidate-02/lfz.exe`，1,209,344 B，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`）完成 `check`/`run`；命令、stdout、退出码见 `docs/reports/T30-skill-evidence.md`。**未做学生/AI 对照，不宣称防错收益或性能收益**；只证明示例按本指南可运行。
+
+### 6.9.0 30 秒速查
+
+| 写法 | 签名/形状 | 先记住 |
+|---|---|---|
+| 记录解构 | `let {a: int, b: string} = row` | 只有 `let`；四标签精确类型；RHS 必须是 struct **实例** |
+| `csvRead(path)` | `array[struct]` | 标题=字段名；**所有数据值都是 string** |
+| `csvGroupSum(config, path)` | `struct` | `config` 必须恰四键且值全为 string |
+
+data-last：`"f.csv" |> csvRead()`、`"f.csv" |> csvGroupSum(config)`。两者都不是一等函数值；没有同名绑定时的裸名 `csvRead` 仍是 `NameError`。
+
+### 6.9.1 常见坑（先看；均已实跑）
+
+| 错误写法 | 实际结果 | 正确写法 |
+|---|---|---|
+| 对 CSV 金额直接 `let {amount: int} = row` | `TypeError: 记录解构字段 'amount' 期待 int，得到 string`；exit 2 | 先 `amount: string`，再 `int(amount)` |
+| `r.error.class` | `SyntaxError: 这里期待 字段名，但得到 'class'` | `r.error["class"]`（`class` 是保留字） |
+| 解构方法字段 `let {m: string} = p` | `TypeError: 记录解构字段 'm' 期待 string，得到 function` | 解构数据字段；方法用 `p.m()` |
+| 解构模板 `let {x: int} = P` | `TypeError: 记录解构需要 struct 实例，得到 struct definition` | 先实例化：`P { x: 1 }` |
+| 把 `lfz check` 当成业务校验 | check **不执行** `csvRead`/`writeFile`；文件不存在也可能 exit 0 | 必须再 `run`，核对 stdout/stderr/退出码/副作用 |
+| 用 `attempt` 包住无限循环 | `ExecutionLimitError` 不被捕获；run exit 2 | 全局终止向上传播；`attempt` 只接业务错 |
+| 给 CSV 数据文件写 `#42` | `#42` 会变成标题/字段数据 | CSV 不是 LFZ 源码：不要 `#42`、不插值 |
+| 对 `"1.5"` 调 `int` | `ValueError`（只接受十进制整数串） | 金额先确认是整数字符串；不要期望自动取整 |
+
+> `csvRead`/`csvGroupSum` 的普通错误（配置、缺列、宽度、引号、UTF-8、整数、求和溢出）都能被 `attempt` 捕获；取消/截止是 `ExecutionLimitError`，`attempt` **不能**吞。CSV 错误消息里的记录/行/字节列/字段/字节偏移是**数据文件**位置，不是 LFZ 源码位置；错误 caret 仍指向 LFZ 调用点。`check` 仍会解析并检查模式语法（重复名、非法标签等），但**不求值 RHS、不读取 CSV**。
+
+### 6.9.2 记录解构：先检查全部字段，再原子发布
+
+骨架（作为 `.lfz` 文件时首行须 `#42`）：
+
+```lfz
+let {name: string, age: int, score: float, active: bool} = row
+```
+
+- 仅 `let`；`var {…}` 是 SyntaxError。模式非空；每项是 `IDENT: 类型`；类型只能是 `int` / `float` / `string` / `bool`，**精确匹配**，不做 int→float、string→int 等转换。
+- 不支持别名、默认值、嵌套、可选/剩余字段、字符串键、`_`、关键字、`array`/`struct` 标签；允许末逗号；模式内重复名字是 SyntaxError。
+- RHS 只求值一次，必须是 **struct 实例**（模板不行）。按模式书写序检查**实际字段**（包括函数/方法字段）；额外字段允许。
+  - 缺字段 → `FieldError`（原消息 `结构体没有字段 'x'`）。
+  - 类型不符 → `TypeError: 记录解构字段 'x' 期待 …，得到 …`；位置在该字段名。
+- **原子绑定**：全部通过才一次性发布不可重绑定的名字；任一失败 → 不新增任何目标名字、不改旧绑定/旧 cell。RHS 已发生的 IO、容器或变量修改**不回滚**（这不是通用事务）。
+- 同名遮蔽：成功后新名字遮蔽旧绑定。捕获边界不变：入口/模块全局/REPL 根动态查当前绑定（旧闭包看到新值）；函数局部被捕获的旧 cell 保持旧值。
+
+完整示例（实跑，exit 0）：
+
+```lfz
+#42
+let x = 1
+fn old() => x
+let {x: int} = {x: 2}
+print(old())
+fn localCase() {
+    let x = 1
+    fn oldLocal() => x
+    let {x: int} = {x: 2}
+    oldLocal()
+}
+print(localCase())
+```
+
+stdout：`2` 然后 `1`。原因：顶层 `x` 不捕获为 cell，`old()` 调用时查最新全局绑定；`localCase` 里的 `oldLocal` 已捕获局部旧 cell，仍返回 1。
+
+### 6.9.3 `csvRead(path) -> array[struct]`
+
+- `path` 必须 string，相对**进程 CWD**（不是脚本/模块目录）；NUL → ValueError；缺文件/不可读 → `IOError: 无法读取 CSV：{path}`。
+- 第一条逻辑记录是标题，后续每条数据记录 → 全新匿名 struct；字段插入序 = 标题序；**所有值都是 string**（`"12"`、`""`、`"true"` 都不推断）。
+- 不跳空行；列数不符、引号/裸 CR、坏 UTF-8、空/重复标题、单记录超 16MiB 等整次失败，不返回部分数组。
+- 仅标题 → `[]`；空文件 → `ValueError`，消息含 `缺少标题记录`。
+- CSV 文件不是 LFZ 源码：不需要 `#42`，也不套用 LFZ 源码的字符串插值规则；CRLF/引号/`""` 按 CSV 契约处理（反斜杠不转义）。
+
+完整示例（实跑，exit 0）：
+
+```lfz
+#42
+writeFile("Temp/T30-skill/orders.csv", "region,amount,status\n东,12,paid\nA,5,paid\n西,not-an-int,void\n东,-2,paid\n")
+let rows = csvRead("Temp/T30-skill/orders.csv")
+print(len(rows))
+print(type(rows[0].amount))
+print(type(rows[0].status))
+let {region: string, amount: string, status: string} = rows[0]
+print(region + " " + amount + " " + status)
+print(int(amount) + 1)
+```
+
+stdout：
+```text
+4
+string
+string
+东 12 paid
+13
+```
+
+### 6.9.4 `csvGroupSum(config, path) -> struct`
+
+`config` 必须是 struct 实例，且**恰好**四键、值全为 string：
+
+```lfz
+{whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}
+```
+
+- 缺任一键 → `ValueError: CSV 配置缺少字段：X`；有多余键 → `ValueError: CSV 配置含多余字段：X`；值非 string → `TypeError`。这些预检在打开文件前完成：`csvGroupSum({}, "missing.csv")` 先报配置缺字段，不是 IO。
+- `where` 文本与 `equals` **完全相等**（不 trim、不大小写折叠、不 Unicode 归一化）才计入。
+- **只有匹配行**的 sum 字段转 i64；不匹配行仍须是合法 CSV/列数，但**不解析其金额**——所以不匹配行的 `not-an-int` 不会报错。
+- 分组键是原始字符串；值是 i64，允许负值/零；中间累计溢出 → `OverflowError`。
+- 无匹配/仅标题 → `{}`。
+- 返回 struct 的字段插入序 = 分组首次出现序；但 `jsonStringify` 仍按 **UTF-8 字节键序**输出。不要把插入序当 JSON 键序。
+
+完整示例（实跑，exit 0）：
+
+```lfz
+#42
+writeFile("Temp/T30-skill/orders.csv", "region,amount,status\n东,12,paid\nA,5,paid\n西,not-an-int,void\n东,-2,paid\n")
+let config = {whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}
+let totals = csvGroupSum(config, "Temp/T30-skill/orders.csv")
+print(jsonStringify(totals))
+print(totals["东"])
+let none = csvGroupSum({whereField: "status", equals: "missing", groupField: "region", sumField: "amount"}, "Temp/T30-skill/orders.csv")
+print(jsonStringify(none))
+```
+
+stdout：
+```text
+{"A":5,"东":10}
+10
+{}
+```
+
+输入里 `东` 先出现，JSON 仍先输出 `A`（字节序 `0x41` < `0xE4…`）。管道形式同样可用：`"Temp/T30-skill/orders.csv" |> csvGroupSum(config)`、`"…" |> csvRead()`（均已实跑）。
+
+### 6.9.5 错误、attempt 与位置
+
+固定错误映射（类名不变，仍 13 类；内部变体不暴露编号）：
+
+| 场景 | 结果 |
+|---|---|
+| 解构缺字段 | `FieldError`（原 `结构体没有字段 'x'`） |
+| 解构类型不符 | `TypeError`（`记录解构字段 'x' 期待 …，得到 …`） |
+| RHS 是模板/非 struct | `TypeError`（`记录解构需要 struct 实例，得到 …`） |
+| 配置缺/多/非 string | `ValueError` / `TypeError`（`CSV 配置…`） |
+| CSV 数据格式/UTF-8/宽度/整数 | `ValueError`（`CSV 错误（记录 …）：…`） |
+| 求和累计溢出 | `OverflowError`（`CSV 求和超出 i64 范围（…）`） |
+| 文件不可读 | `IOError`（`无法读取 CSV：{path}`） |
+| 取消/截止 | `ExecutionLimitError`（不可 attempt） |
+
+错误位置示例（实跑）：`a\n"x" \n` → `CSV 错误（记录 2，行 2，字节列 4，字段 1，字节偏移 5）：闭合引号后只能是逗号或记录结束`。记录/行/字段从 1 计，字节偏移从 0 计，列按**字节**（不是 Unicode 标量）；`record` 含标题=1。
+
+`attempt` 接业务错；全局终止不可吞（实跑，exit 2，stdout 空）：
+
+```lfz
+#42
+let r = attempt(() => {
+    var i = 0
+    while true {
+        i += 1
+    }
+    i
+})
+print(r.ok)
+```
+
+运行：`lfz --max-steps 100 --timeout-ms 5000 run lim.lfz` → `ExecutionLimitError: 执行步数预算已耗尽`。注意 `check` 仍 exit 0（它不执行），所以 **check 通过不代表 run 成功**。
+
+### 6.9.6 最小任务基线（T30）
+
+任务：读取 CSV，把 `paid` 行的金额转 int 求和，再用 `csvGroupSum` 按地区汇总。
+
+```lfz
+#42
+writeFile("Temp/T30-skill/orders.csv", "region,amount,status\n东,12,paid\nA,5,paid\n西,not-an-int,void\n东,-2,paid\n")
+let rows = csvRead("Temp/T30-skill/orders.csv")
+let total = (rows
+    |> filter((r) => r.status == "paid")
+    |> map((r) => int(r.amount))
+    |> reduce((acc, x) => acc + x, 0))
+print(total)
+let totals = csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}, "Temp/T30-skill/orders.csv")
+print(jsonStringify(totals))
+```
+
+实测 stdout：`15` 然后 `{"A":5,"东":10}`（exit 0）。要点：先过滤再 `int`，避免对不匹配的 `not-an-int` 转换；手工聚合与 `csvGroupSum` 对合法输入一致。
+
+### 6.9.7 范围与证据
+
+- 本节只覆盖候选02 上的记录解构与两个 CSV 内置；`csvRead` 全量物化，`csvGroupSum` 单遍聚合，但**不**据源码推断性能/内存优势。
+- 文件读取边界与 T19 相同：普通文件、TOCTOU/读中修改/同步 OS 阻塞不消灭；非普通文件与打开/读取失败是 `IOError`。
+- 完整命令与逐例 stdout/exit 见 `docs/reports/T30-skill-evidence.md`；原始流水在 `Temp/T30-skill/transcript.txt`。旧各节与链接保留；旧测试/成绩不被本节改写。

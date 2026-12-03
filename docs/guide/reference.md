@@ -33,6 +33,7 @@
 | 语句 | 形式 | 出处 |
 |---|---|---|
 | 绑定 | `let 名 = 表达式` / `var 名 = 表达式` | SY §7 |
+| 记录解构 | `let {名: int\|float\|string\|bool, ...} = struct实例`（仅 `let`，尾逗号可选） | SY §7、§30 |
 | 赋值 | `lvalue = 表达式`；复合：`+= -= *= /= %=` | SY §7 |
 | lvalue | `IDENT` 后接若干 `.字段` / `[下标]` | SY §7 |
 | 函数声明 | `fn 名(参数表) { ... }` 或 `fn 名(参数表) => 表达式` | SY §7 |
@@ -220,7 +221,7 @@ print()                           // 空行
 
 ---
 
-## 5. 内置函数速查（77 个，全部 **data-last**）
+## 5. 内置函数速查（79 个，全部 **data-last**）
 
 > 出处：IC §10.7。约定：**被操作数据恒为最后一个参数**；`xs |> f(...)` 把 `xs` 注入末参。**除赋值语法外一律"返回新值、不改原容器"**（A1，SE §4.5.2）。参数类型/数量不符 → `TypeError`。
 
@@ -334,6 +335,21 @@ print()                           // 空行
 
 代码入口为 `lfz [run] -e CODE [-- ARG...]` 和 `lfz [run] - [-- ARG...]`，分别显示伪路径 `<command>` / `<stdin>`，源码行从1开始且无需文件 `#42` 前导。stdin读取UTF-8到EOF，随后 `input()` 读EOF报IOError。文件入口原前导规则不变。CLI `--json` 为状态协议，不自动返回最后表达式；`-e` 下一项及 `--` 之后均不解析选项。
 
+### 5.6 CSV（2；T30，三 spec §30）
+
+| 内置 | 签名 | 说明 |
+| -- | -- | -- |
+| `csvRead` | `csvRead(path) -> array[struct]` | 全量读取普通文件 CSV；每条记录一个匿名 struct，字段序=标题序，**值全是 `string`** |
+| `csvGroupSum` | `csvGroupSum(config, path) -> struct` | `config` 恰四键 `{whereField, equals, groupField, sumField}`（全 `string`）；先筛后解析金额，分组原文为键、`i64` 为值 |
+
+- 两者都只能**直接调用/管道脱糖**，不是一等函数值；裸名 `csvRead` 是 `NameError`。支持 `"x.csv" |> csvRead` 和 `"x.csv" |> csvGroupSum(cfg)`。
+- **预检先于 IO**：`csvRead` 检查 arity/path 类型/NUL；`csvGroupSum` 再按 `whereField,equals,groupField,sumField` 查缺键、按 UTF-8 字节序查多余键、查四值类型，配置错不会先打开文件。
+- CSV 值**不推断类型**：`"12"`、`"true"`、空串都是 `string`，需显式 `int()`/`float()`。
+- `csvGroupSum` 只对 **where 完全相等**的行解析金额（无 trim、无大小写折叠）；金额先 Rust `str::trim`，可选一次 `+/-`，至少一个 ASCII 数字，禁下划线/小数点/指数/十六进制/非 ASCII 数字，范围 `i64`；按输入顺序 `checked_add`，**中间溢出即失败**。无匹配/仅标题 → `{}`；零和组保留。
+- 返回 struct 的分组首次出现顺序只影响内部插入序；`jsonStringify` 仍按 **UTF-8 字节键序**输出，紧凑、无尾换行。
+- 错误不新增类：配置/数据/标题/列数/UTF-8/金额 → `ValueError`；配置值类型 → `TypeError`；求和溢出 → `OverflowError`；文件不可读 → `IOError`；取消/截止 → `ExecutionLimitError`（不可 `attempt`）。数据位置只在 message，脚本 span 仍是调用点。
+- `csvRead` 全量物化，内存随文件增长；`csvGroupSum` 不保存历史行，但内存随**不同分组数**增长，**不是**流式恒定内存。同步 OS IO 与单次哈希/分配不可硬中断，不承诺硬实时/沙箱；`check` 不执行 IO。详见 [记录解构与 CSV 指南](records-csv.md)。
+
 ---
 
 ## 6. 一页纸自检清单
@@ -366,7 +382,8 @@ print()                           // 空行
 | 优先级、管道脱糖 | `syntax.md` §4 |
 | 27 条歧义消解（A1–A27） | `syntax.md` §5 |
 | `;;` 语义、值显示、求值语义、错误模型 | `semantics.md` §3.6、§3.7、§4.5、§8 |
-| 77 个内置函数表 | `interface-contract.md` §10.7、§16、§18、§25、§28 |
+| 79 个内置函数表 | `interface-contract.md` §10.7、§16、§18、§25、§28、§30 |
+| 记录解构文法/语义、CSV 内置 | `syntax.md` §30、`semantics.md` §30、`T30-contract.md` |
 | 错误类实现映射、loader、`Span`、帧 | `interface-contract.md` §8.1、§10 |
 | 非执行check命令、JSON标记及限制 | 三spec §17 |
 | 下游硬性要求（含 docs / runner 契约） | `interface-contract.md` §11 |
@@ -421,3 +438,7 @@ forEachLine(callback,maxLineBytes,path)为特殊内置，回调恰2参返回严�
 ## T20 持久 REPL
 
 `lfz repl` 的多行、错误恢复、真实 cell 来源、共享 stdin、命令/限额与容量边界见 [REPL 教程](repl.md)。本轮 formatter 有依据暂缓，check 不新增未冻结规则；最终候选验证见 [T20 人类指南证据](../reports/T20-guide-evidence.md)。
+
+## T30 记录解构与 CSV
+
+`let {name: int|float|string|bool} = structExpr` 一次检查、一次绑定，单次求值、四精确类型、无隐式转换；失败不半发布。`csvRead` 全量返回 struct 数组且值全为 `string`；`csvGroupSum(config, path)` 先预检配置、再按 where 筛选、只解析匹配行的 i64 金额并分组求和。完整讲解、边界与实跑示例见 [记录解构与 CSV 指南](records-csv.md)，权威细则见 [T30 契约](../spec/T30-contract.md)。

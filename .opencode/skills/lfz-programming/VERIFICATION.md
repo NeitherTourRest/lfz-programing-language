@@ -1,4 +1,4 @@
-> **当前版本：1.4.0/72内置**。旧条目为当时实跑历史；-e/stdin限制已由T12替代。最新作者回归见本文末节及docs/reports/T12-skill-evidence.md；不把本次示例实跑称为新盲测。
+> **当前版本：1.4.0 候选02/79内置（T30 记录解构与 CSV）**。旧条目为当时实跑历史；-e/stdin限制已由T12替代。最新作者回归见本文末节及 `docs/reports/T30-skill-evidence.md`；T30 示例为指南可运行性证据，不是学生/AI 盲测，也不宣称收益。
 
 # `lfz-programming` SKILL — 实测验证记录（ai-dx-engineer）
 
@@ -550,3 +550,15 @@ raw pending/cell最多1MiB，累计源码16MiB，4096非空提交（含失败）
 Rust ReplSession/ReplConfig整个生命周期及析构必须在on_eval_stack，!Send/!Sync；eval_cell返回Result<Option<TracedRun>,ReplHostError>，None为空cell。host错误不伪LFZ错误；配置/来源/poison均按§26。无新UserFn公开字段。formatter暂缓因comments/trivia丢失、管道脱糖/数字原拼写丢失，不能用AST打印冒充保真格式化。
 
 作者准备与实际运行证据见docs/reports/T20-ai-repl-evidence.md；v3协议trace缺失为UNKNOWN，wrapper不证明无旁路。R304OPEN，仅T20交付收口，不恢复自动化。
+
+---
+
+## T30 记录解构与 CSV（固定候选02，2026-12-03）
+
+> 目的：验证 `SKILL.md` §6.9 的新示例可只凭指南复现；不是学生/AI 盲测，不比较旧字段访问写法，不宣称防错或性能收益。
+
+- 候选：`Temp/T30/functional-candidate-02/lfz.exe`，1,209,344 B，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`；前后 SHA 一致。
+- 原始流水：`Temp/T30-skill-candidate-02/transcript.txt`；汇总报告：`docs/reports/T30-skill-evidence.md`。
+- 16 个主用例全部 `check`/`run`：check 成功 15（`11_dot_class` 为故意语法错误）、run 成功 10；6 个预期失败用例分别覆盖类型/方法/模板/缺文件/步数终止/保留字字段。另 2 个 int 边界探针：`18_int_matrix` run 成功，`17_int_strings` 预期 `ValueError`。合计 check 17/18、run 11/18。
+
+覆盖点：四类型精确匹配、额外字段、单次 RHS、全局 2/局部 1 捕获判据、失败不发布旧绑定仍为 1；`csvRead` 全 string 与显式 `int`；`csvGroupSum` 四键配置、预检先于 IO、不匹配金额不转换、确定性 JSON、无匹配 `{}`；`attempt` 捕获普通 CSV 错误但不吞 `ExecutionLimitError`；`check` 不执行 IO。逐例命令/stdout/退出码见汇总报告。

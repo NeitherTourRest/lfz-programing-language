@@ -4,7 +4,7 @@
 > 权威语法/语义以 `docs/spec/` 为准；本手册只做讲解与示例，不定义新语法。
 > 配套：教程 [`tutorial.md`](tutorial.md) ｜ 参考 [`reference.md`](reference.md) ｜ 错误模型 [`errors.md`](errors.md) ｜ 测试 [`testing.md`](testing.md)
 > 用 `lfz fmt` 整理文件空白与安全保存：[格式化指南](formatting.md)
-> 最后更新: 2026-10-27（T14：非执行语法检查；1.4.0候选） by docs-writer
+> 最后更新: 2026-12-03（T30：记录解构与 CSV；1.4.0候选） by docs-writer
 
 ---
 
@@ -20,7 +20,7 @@ LFZ（读作 "elf-zee"）是一门**动态类型、表达式导向**的通用脚
 - **无魔法**：条件必须是 `bool`；除了 `int → float` 加宽外无隐式转换；越界 / 缺字段 / 溢出 / 类型不符一律结构化报错。
 - **仪式感**：每个 `.lfz` 文件以第一行 `#42` 起手——"宇宙的答案"，缺失即报错。
 
-当前已实现 **77 个内置**（2026-12-01 实测），包括双参 range、字符串查找/补齐/子串、ord/chr、sin/cos/log/exp、contains、UTF-8 文件 IO，以及 `argv`、`jsonParse`、`jsonStringify`、`findIndex`。T27 新增 `findIndex(callback, xs)` 返回首个匹配的零基下标，未命中返回 `nil`（不是 `-1`）；T28 让独占数组的循环追加复用底层缓冲；T29 复用高阶函数回调的参数帧，减少每次调用的分配。签名和边界见参考 §5；相对文件路径基于进程当前工作目录。
+当前已实现 **79 个内置**（T30 记录解构与 CSV 候选；T29 时为 77），包括双参 range、字符串查找/补齐/子串、ord/chr、sin/cos/log/exp、contains、UTF-8 文件 IO，以及 `argv`、`jsonParse`、`jsonStringify`、`findIndex`。T27 新增 `findIndex(callback, xs)` 返回首个匹配的零基下标，未命中返回 `nil`（不是 `-1`）；T28 让独占数组的循环追加复用底层缓冲；T29 复用高阶函数回调的参数帧，减少每次调用的分配；T30 新增 `csvRead` / `csvGroupSum` 与 `let {字段: 类型} = struct` 记录解构。签名和边界见参考 §5；相对文件路径基于进程当前工作目录。
 
 完整形式定义见 [`docs/spec/syntax.md`](../spec/syntax.md)；语义见 [`docs/spec/semantics.md`](../spec/semantics.md)。
 
@@ -150,7 +150,8 @@ $ cargo run --quiet -- run greeting.lfz
 | 想做的事 | 读 |
 |---|---|
 | 跟着例子从零写一个完整小程序 | [`tutorial.md`](tutorial.md) |
-| 查语法、运算符优先级、77 个内置函数 | [`reference.md`](reference.md) |
+| 查语法、运算符优先级、79 个内置函数 | [`reference.md`](reference.md) |
+| 记录解构、读 CSV、按条件分组求和 | [`records-csv.md`](records-csv.md) |
 | 搞懂 12 类错误、`Traceback`、退出码、`--json` | [`errors.md`](errors.md) |
 | 写测试、跑测试、覆盖矩阵 | [`testing.md`](testing.md) |
 | 权威语法 / 语义 / 接口契约 | [`../spec/`](../spec/) |
@@ -208,7 +209,7 @@ check不接收脚本参数，CODE外的 `--`（即使空尾）会报参数错误
 
 ## T15：把可恢复错误变成结果
 
-T15 时为 73 内置（当前总计 77），新增 `attempt(f)`，不新增try/catch文法。常用写法 `attempt(() => jsonParse(text))`；先用 `lfz check` 检查语法，再运行脚本。检查通过不保证回调可成功运行。[错误恢复教程](error-recovery.md)演示混合好坏JSON批处理，精确语义以[规范§18](../spec/semantics.md)为准。T15 时 R304 仍开放（项目级 R304 已由 T29 通过）；不由新增功能推断性能提升。
+T15 时为 73 内置（T30 起总计 79），新增 `attempt(f)`，不新增try/catch文法。常用写法 `attempt(() => jsonParse(text))`；先用 `lfz check` 检查语法，再运行脚本。检查通过不保证回调可成功运行。[错误恢复教程](error-recovery.md)演示混合好坏JSON批处理，精确语义以[规范§18](../spec/semantics.md)为准。T15 时 R304 仍开放（项目级 R304 已由 T29 通过）；不由新增功能推断性能提升。
 
 ## T16-C 本地模块
 
@@ -220,15 +221,19 @@ Agent脚本可先check再用--max-steps N/--timeout-ms N运行，默认unlimited
 
 ## T18-A 受控子进程
 
-T18-A 时为 74 内置（当前总计 77），新增exec(argv,timeoutMs,maxOutputBytes)，默认禁用，需要run显式--allow-process；Windows已验，非WindowsUnsupported。先check再授权run，见[受控子进程](subprocess.md)。
+T18-A 时为 74 内置（T30 起总计 79），新增exec(argv,timeoutMs,maxOutputBytes)，默认禁用，需要run显式--allow-process；Windows已验，非WindowsUnsupported。先check再授权run，见[受控子进程](subprocess.md)。
 
 ## T18-B HTTP
 
-HTTP使用独立--allow-http显式授权，六参httpRequest返回status/headers/body三字段，T18-B 时为 75 内置（当前总计 77）。先check再run，见[HTTP指南](http.md)，不继承--allow-process权限。
+HTTP使用独立--allow-http显式授权，六参httpRequest返回status/headers/body三字段，T18-B 时为 75 内置（T30 起总计 79）。先check再run，见[HTTP指南](http.md)，不继承--allow-process权限。
 ## T19 有界逐行与JSONL
 
-T19提供有界forEachLine(callback,maxLineBytes,path)，支持data-last管道与JSONL组合，T19 时为 76 内置（当前总计 77）、13 错误类。先check再run，见[逐行教程](line-processing.md)；新增示例已在最终候选实跑，旧readFile不变。
+T19提供有界forEachLine(callback,maxLineBytes,path)，支持data-last管道与JSONL组合，T19 时为 76 内置（T30 起总计 79）、13 错误类。先check再run，见[逐行教程](line-processing.md)；新增示例已在最终候选实跑，旧readFile不变。
 
 ## T20 持久 REPL
 
 `lfz repl` 的多行、错误恢复、真实 cell 来源、共享 stdin、命令/限额与容量边界见 [REPL 教程](repl.md)。T20 当时暂缓实现 formatter。T21 的空白格式化见 [格式化指南](formatting.md)。T20 最终候选验证见 [T20 人类指南证据](../reports/T20-guide-evidence.md)。
+
+## T30 记录解构与 CSV
+
+T30 新增**检查型记录解构** `let {字段: 类型} = structExpr`：右值单次求值，只接受 `int`/`float`/`string`/`bool` 四种精确类型，不做隐式转换；缺字段/类型错在字段名处报错；全部通过才一次发布，失败不半发布。另新增两个 CSV 内置：`csvRead(path)` 全量返回 struct 数组（值全部是 `string`），`csvGroupSum(config, path)` 在配置预检后用 where 筛选、只解析匹配行的 `i64` 金额并分组求和，返回分组 struct。完整语法、边界、错误与可运行示例见 [记录解构与 CSV 指南](records-csv.md)；权威细则见 [T30 契约](../spec/T30-contract.md)。示例已在固定功能候选 02 实跑，证据见 [T30 人类指南证据](../reports/T30-human-guide-evidence.md)。
