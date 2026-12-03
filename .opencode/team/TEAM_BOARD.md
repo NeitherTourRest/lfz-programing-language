@@ -26,7 +26,7 @@
 | T30-15-students | t30-student-* | 已完成（评分PASS） | 4/4会话、各21/21 hidden、字段误用0、首跑4/4；两组全对→未证实防错收益 |
 | T30-16-agent-report | ai-dx-engineer / verifier | 已完成（报告GO） | D1–D7准确披露；数据/负结论/4-4-21-21-误用0-首跑4/4不变；R417建议“对照执行、未证实收益、预算顺序不PASS” |
 | T30-17-ppt | ppt-presenter | 已完成 | 25页pptx（SHA B04667B7…）、demo-script、qa-prep30问；T30语法/性能/R304/测试/负结论/应用/限制；待目检/PDF |
-| T30-19-release | release-manager | 进行中 | 分支原子提交、tag v1.4.0、dist候选02、229+订单smoke、交付清单；不push/merge |
+| T30-19-release | release-manager | 已完成 | 15提交/HEAD 78feeb4/tag v1.4.0；dist=候选02 SHA E7C2CD40…；dist229+订单15/15；清单G1–G7；未push/merge |
 | T30-18-R417 | requirements-analyst | 已完成 | R-417“对照已执行（未证实收益）”：4/4、21/21、误用0、首跑4/4；N=4、token超32k、顺序未控，不记收益/预算PASS |
 | T30-12-resource-script | verifier | 已完成 | verify_resources.py exit0：28源/14测试/构造变异FAIL/负控PASS/错SHA缺件非零；R-144证据齐 |
 | T30-13-requirements | requirements-analyst | 已完成 | R306/R144通过限02，证据/范围已写；R417、R141-143/R512历史不动；全仓cr-at-eol diff-check exit0 |

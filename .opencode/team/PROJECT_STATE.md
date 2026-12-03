@@ -1,3 +1,7 @@
+## 2026-12-04 02:45 T30 v1.4.0 发布候选完成（未 push/merge）
+
+release-manager在分支`t30-csv-agent-guard`完成15个原子提交，HEAD `78feeb4`，annotated tag **v1.4.0**（tag对象`d7e4a8b5…b5cb`）；工作树干净（Temp/dist/21MB输入忽略）。`dist/lfz.exe`=候选02，1,209,344B，SHA E7C2CD40…A8194；dist `test --json` 229/229、订单应用15/15，日志在T30-release-evidence。交付清单新增T30节含8项提交物/命令/状态/G1–G7缺口。已知缺口：Agent未证实收益（N=4、input tokens 36–39k超32k、顺序/并发未控、raw transcript、budget_ok恒true）；Linux未在02复跑；PPT未视觉目检/PDF；21MB输入不入库可重建；dist不入库；性能限本机native融合API。未push、未merge main；是否推送/合并待用户决定。
+
 ## 2026-12-04 02:35 PPT完成、发布收尾中
 
 ppt-presenter更新`docs/slides/LFZ-defense.pptx`至25页（SHA B04667B7…CA670，127,424B，ZIP_OK、python-pptx可开、页脚连续）：新增T30故事/记录解构/CSV内置/测试789-229-56/CSV性能窗口04/R304/订单应用/Agent负结论/限制；同步demo-script（17,447B）与qa-prep（37,774B，30问）。候选02上实测hello、--explain、解构成功/失败、订单15/15、test229、verify_results OK；关键文本断言16组true。未做PowerPoint视觉渲染/PDF（本机无LibreOffice），需答辩机目检。release-manager `ses_dc36c67f1ffeLmbsPzURHIIe9o` 已派：分支原子提交、tag v1.4.0、dist/lfz.exe=候选02、test229+订单smoke、交付清单；不push/merge。

@@ -789,3 +789,8 @@ T29 候选 `f0d483f7…a4ed9` 通过一次正式 R304 及独立复算。19/19 �
 - 完成：25页pptx（T30语法/性能/R304/测试/负结论/应用/限制）、demo-script、30问QA；候选02实测关键命令；未做视觉/PDF。
 - 调度：release-manager `ses_dc36c67f1ffeLmbsPzURHIIe9o` 做分支原子提交/tag v1.4.0/dist/229+订单smoke/交付清单；不push/merge。
 - 下一步：收发布结果→向用户汇报并问是否合并/推送main。
+
+## [2026-12-04 02:45] T30 v1.4.0发布候选完成
+- 来源：release-manager完成。
+- 完成：15原子提交/HEAD 78feeb4/tag v1.4.0、dist=候选02 SHA E7C2CD40…、dist test229+订单15/15、交付清单T30节G1–G7、工作树干净；未push/merge。
+- 下一步：向用户汇报；待决定推送/合并、PPT目检/PDF、可选Linux复跑。

@@ -115,3 +115,4 @@
 - R417已完成：状态“对照已执行（未证实收益）”，4/4/21/21/误用0/首跑4/4、N=4、tokens超32k、顺序未控、不记收益/预算PASS。T30需求全部记录。仅PPT/发布。现有tag至v1.3.0，预计v1.4.0。
 - PPT已完成：25页pptx SHA B04667B7…、demo/QA30问；候选02实测hello/explain/解构/订单/test229/verify OK；未做视觉/PDF。
 - release-manager `ses_dc36c67f1ffeLmbsPzURHIIe9o` 进行中：分支原子提交/tag v1.4.0/dist/229+订单smoke/交付清单；不push/merge。
+- 发布完成：15提交/HEAD 78feeb4/tag v1.4.0；dist=候选02 1,209,344B SHA E7C2CD40…；dist test229、订单15/15；清单T30节G1–G7；工作树干净；未push/merge。T30需求全部记录。待用户决定推送/合并、PPT目检/PDF、可选Linux复跑。
