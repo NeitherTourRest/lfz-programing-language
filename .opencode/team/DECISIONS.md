@@ -1392,3 +1392,11 @@ findIndex 加入现有高阶内置表，延续局部、捕获、全局绑定优�
 - 决定：以当前源码（`src/**/*.rs` 26 + `Cargo.toml`/`Cargo.lock`，共 28 项）唯一构建 `cargo build --offline --release`，候选固定为 `Temp/T30/functional-candidate-02/lfz.exe`，1,209,344 B，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`；候选 01 未覆盖（`F95889A6…BEEA374`）。产品代码文本与候选 01 等价：csv 生产前缀 `BC52CFA5…ABC1BB`、evaluator 去测试块重建 285,884 B `6C046F9D…F2D3E`；两个文件差异仅在 `cfg(test)`。二进制 24 B 差异位于 PE 头/.rdata 链接元数据，`.text` 段相同，但 SHA 不同，故下游不得沿用 01 运行证据。
 - 影响：perf/AI/verifier 应绑定 02 的真实 SHA；`docs/reports/T30-functional-candidate-02.md` 给出全部命令/退出码/计数与未覆盖；源码清单构建前后 0 变化。
 - 环境披露：既有 `app/verify_toolplan.py` 硬编码 `Temp/T18-A-tooling/fixture.exe`（SHA `51B83F05…7BEE`）在本工作区缺失；本任务从父级项目 Temp 只读复制同字节夹具补齐后 7/7 通过，失败原件保留于 `Temp/T30/functional-candidate-02/app/toolplan-missing-fixture.error.log`。该复制不涉及产品/测试源码，其他工作区复现需先备同 SHA 夹具。不构成本轮发布、性能或独立验收结论。
+
+### [2026-12-03 23:50] [release-manager] T30 发布 v1.4.0 与仓库策略
+
+- 来源：用户 T30 最终发布任务（分支 `t30-csv-agent-guard`，base `e09dfef`；禁止 push、禁止 merge `main`、禁止改主工作区）。
+- 版本：本地 annotated tag `v1.4.0` 指向 T30 交付清单与收工记录的最终提交；不使用 `v1.3.x` 补丁号，因本轮新增记录解构与 CSV 两项语言能力并重建候选 02。未 push、未 merge `main`。
+- 入库范围：提交 T30 源码/spec、测试与夹具、指南与 skill、订单应用、benchmark harness 与窗口证据、Agent 对照材料与审计、PPT、团队记录。`Temp/`、`dist/`、`__pycache__/` 与 `benchmarks/t30/results/inputs/`（3 个 CSV，21,818,050 B）不入库；输入可由 `benchmarks/t30/generate.py`（seed 20261203）确定性重建，字节数/SHA-256 见 performance 报告与各窗口 manifest。
+- 字节保真：对 T30 夹具、评估材料、benchmark 结果与发布日志设 `-text`，避免 autocrlf 改写 BOM/非法 UTF-8/引号内 LF/裸 CR；对 `src/**`、`Cargo.toml`、`Cargo.lock` 设 `-text`，使候选 02 的 28 文件清单在 Windows 检出后仍按 LF 字节复算。仓库索引字节不变。
+- 发布物：`dist/lfz.exe` 为候选 02 同字节副本（SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`）；`dist lfz test --json` 229/229、订单应用 15/15，日志在 `docs/reports/T30-release-evidence/`。不记 Agent 收益、Linux 候选 02 等价、PPT 目检或 PDF 导出。

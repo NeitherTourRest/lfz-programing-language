@@ -994,3 +994,16 @@
 ### [2026-11-21] T29 GO 后本地候选交付完成
 - 主调度明确GO后执行prepare-delivery.py --apply-go，两ZIP全部成员核对通过。先保存T26旧dist，再原子替换为T29，回读SHA f0d483f7…a4ed9，1137664B。旧实物Temp/T29/lfz-T26-7a144213.exe与T26 ZIP字节一致。
 - README与交付清单记录已兑现的findIndex、数组追加与回调帧，功能实测与独立审核、R304全门槛、候选ZIP和离线复算入口，T26移历史。供主调度第五交付提交使用。无Git写入、标签或正式发布。
+
+## [2026-12-03 23:52] T30 最终发布准备（提交 / tag v1.4.0 / dist / 清单）
+
+- 来源：用户 T30 最终发布任务（分支 `t30-csv-agent-guard`，base `e09dfef`；只在此分支提交，禁止 push/merge main/改主工作区）。
+- 审查：`git status` 131 项；未跟踪大头为 `benchmarks/t30/results/inputs/` 3 个 CSV（21,818,050 B，最大 19,655,763 B）与窗口证据；密钥/凭据扫描 0 命中；`Temp/`、`dist/`、`__pycache__/` 已忽略。决定大输入不入库，保留 `generate.py`（seed 20261203）、freeze/manifest 与报告 SHA，未删工作区文件。
+- 提交：按 12 个关注点原子拆分（仓库策略、源码+spec、黑盒、指南/skill、订单应用、benchmark/R304、资源见证、Agent 对照、PPT、实现报告、团队记录、清单/日志）；`.opencode/agents/*.md` 的 M 仅为 CRLF 统计噪声，`git add` 后无内容提交。
+- 字节策略：对 `tests/csv/**`、`tests/fixtures/t30/**`、`docs/validation/t30-*`、`benchmarks/t30/results/**`、`docs/reports/T30-release-evidence/**` 设 `-text`；对 `src/**`、`Cargo.toml`、`Cargo.lock` 设 `-text`，保证候选 02 的 28 文件 LF 清单可复算。审阅 `.diff` 设 `whitespace=-blank-at-eol`。
+- 发布物：`dist/lfz.exe` 从候选 02 复制，1,209,344 B，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`，复制前后一致。
+- 复跑：`dist\lfz.exe test --json` exit 0、total/passed 229/229、failed/errored 0；`python -B app\t30_orders\verify.py --binary dist\lfz.exe` exit 0、15/15。日志 `docs/reports/T30-release-evidence/`。
+- tag：annotated `v1.4.0` 指向含清单与收工记录的最终提交；对象 SHA 以 `git rev-parse v1.4.0` 复核（最终回执已附）。未 push。
+- 清单：`docs/reports/delivery-checklist.md` 新增 T30 最终交付复核节（8 项、tag/commit、dist SHA、测试/性能/R304/Agent 结论、G1–G7 缺口）；历史小节未改。
+- 验证：`git -c core.whitespace=cr-at-eol diff --check e09dfef..HEAD` exit 0，逐提交检查 0 失败；最大新增 blob 401,437 B（R304 window.json），无 21 MB 输入入库；`git status` 干净（仅忽略项）。
+- 阻塞：无。下一步交 team-lead 决定推送/合并；答辩前 PPT 目检/导 PDF；Linux 候选 02 未复跑。
