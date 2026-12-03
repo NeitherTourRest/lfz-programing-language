@@ -1,0 +1,4 @@
+order,fulfillment,units
+B1,shipped,9223372036854775806
+B2,shipped,1
+B3,cancelled,0

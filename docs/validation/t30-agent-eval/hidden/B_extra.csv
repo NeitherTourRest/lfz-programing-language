@@ -1,0 +1,6 @@
+order,fulfillment,units,note
+B1,shipped,0,zero
+B2,cancelled,999,ignored
+B3,shipped,-5,neg
+B4,shipped,7,seven
+B5,shipped,2,pos

@@ -1,0 +1,112 @@
+{
+  "budgets": {
+    "agent_steps": 30,
+    "output_tokens": 6000,
+    "product_calls": 6,
+    "tool_calls": 12,
+    "total_tokens": 32000,
+    "wall_seconds": 1200
+  },
+  "candidate": {
+    "bytes": 1209344,
+    "path": "Temp\\T30\\functional-candidate-02\\lfz.exe",
+    "sha256": "e7c2cd40cfb721113cc5e33d4956ef2c46e31beab70fbcc2b3c3d2264cea8194"
+  },
+  "created_at": "2026-12-03T15:18:50+00:00",
+  "files": {
+    "addendum": {
+      "bytes": 3307,
+      "path": "docs\\validation\\t30-agent-eval\\T30-GUIDE-ADDENDUM.md",
+      "sha256": "8cd813548724697b5bc4cc98c1bae4680a49601033edde0124f078f89cd357c4"
+    },
+    "dispatch": {
+      "bytes": 12364,
+      "path": "docs\\validation\\t30-agent-eval\\DISPATCH.md",
+      "sha256": "23adfdefc115eb07855948e7d303b31e9528139dde05e5873dbf9e0ae9c47bff"
+    },
+    "hidden_manifest": {
+      "bytes": 1770,
+      "path": "docs\\validation\\t30-agent-eval\\hidden\\HIDDEN.sha256",
+      "sha256": "bb29c3f5b2e000665b5e2bd00601f9680e08e032981a8e1e30b6bf2fd6f14820"
+    },
+    "hidden_oracle": {
+      "bytes": 10828,
+      "path": "docs\\validation\\t30-agent-eval\\hidden\\oracle.py",
+      "sha256": "b3e46acd8d6746d9f384d3cd43ccdde2cd32cde62532689d8d2d7797a8d18f17"
+    },
+    "protocol": {
+      "bytes": 12065,
+      "path": "docs\\validation\\t30-agent-eval\\PROTOCOL.md",
+      "sha256": "caacbd518d67373b9e67d9201e929e4f92343195611071a35cad46b7603efaf7"
+    },
+    "skill": {
+      "bytes": 93310,
+      "path": ".opencode\\skills\\lfz-programming\\SKILL.md",
+      "sha256": "6ab24e3a5d049c752e389a8b96edc09f7663f58d788ecdda9d7e4a75c19064cb"
+    },
+    "student_wrapper": {
+      "bytes": 15944,
+      "path": "docs\\validation\\t30-agent-eval\\student_wrapper.py",
+      "sha256": "2cf8bf6a65745e05d003d5a5e681a14533fb1dc066730af56fe4c3ce6553f02b"
+    },
+    "tasks": {
+      "bytes": 4149,
+      "path": "docs\\validation\\t30-agent-eval\\TASKS.md",
+      "sha256": "a2d21b349b8beab32d5de4d6bbf067d16c17ddf668acdb87bbaead4afc5c8e4d"
+    },
+    "verify": {
+      "bytes": 25557,
+      "path": "docs\\validation\\t30-agent-eval\\verify.py",
+      "sha256": "baa924f2b2504ef86e52c05c1da837bdcc84ea560c704ab142a6398103f3a9ed"
+    }
+  },
+  "hidden": {
+    "dir": "docs/validation/t30-agent-eval/hidden",
+    "files": {
+      "A_empty.csv": "dda1ac552b29d678b56de0063afb5a931d6a802a22d20d0278fb544c5faf6389",
+      "A_empty_filter.csv": "19f4ed784c06d2a26def29e54e79eeef685edea2a9ab43b4e8e65ddabfcf57f9",
+      "A_extra.csv": "cff0ec00d3537940af2360b8cfaf537fc72070651ee80e2e48f51610e1308841",
+      "A_i64.csv": "9e4512f511c7ad73967d88bd4995272827bf766d4edc29348bf980c7fed51e06",
+      "A_match_bad.csv": "3d0aeec14b66274bbc0d0bc072f06fe754a35cfc1ebdf60bdad61dbca5ee8113",
+      "A_missing.csv": "7c4cd76ebec3d5437264e3b6cd3487025431467dd9a38983178b5c370d0142ea",
+      "A_negative.csv": "0f172f64e8e99cbf79be266d42b34236fc7f8400a6f8d8940555dcb2b91b6d28",
+      "A_nonmatch_bad.csv": "7c135f9d1affbdaa432398ffe407090b47cba819806677959ae9874c24647c6e",
+      "A_public.csv": "42e9610633687b8fbdb032cefb89fdab551fc7854d26491c3850c70e50df1fa9",
+      "A_sum_overflow.csv": "34c7c1fb34cede004c38dd9d1b1299dfd2def6414051fb261755a8a3e3334946",
+      "B_empty.csv": "df199365034e031023d8eb83589ce5e72b50d46ab585151aced86310f2cde314",
+      "B_empty_filter.csv": "c995f0f163b6b2a0010fb730bc4b573de6331d13317b17caa5968e47fe18c7a9",
+      "B_extra.csv": "5dbfb3650e8f115045490a4b752bd97c9844a926dcfe4029f481cfa59bc5e652",
+      "B_i64.csv": "d2ea8c23455f05395abe4a0c7a7c85c5e696c40834b505555827fb184bc05aad",
+      "B_match_bad.csv": "cfe09224f825bab139fff96414248436f4da0389b72698d12d465d1bb59cdeae",
+      "B_missing.csv": "091643ee8933c1044797f3fe4f55e67907ba74ecf2da5e1103c7bcd77c57aa65",
+      "B_negative.csv": "ab4e1f06ead9c7ed1d41f3baa2a3a37bee32603d10c1a80f64b8c2be4bc4ec46",
+      "B_nonmatch_bad.csv": "0781528cd3f6155581a9bc7022c5aae65b44386ffd96d0e72ac04f304b8b8876",
+      "B_public.csv": "cc29cb4b99682301725a2dde5623cb2d88e8f616ccff5995a3ac624faea6a2d6",
+      "B_sum_overflow.csv": "a0744c1c7afc19f1a4df80f42056f8decf5b04b0d73dde3b9a4a7db734d2dc8d",
+      "README.md": "ab774a5d36bac5a78a58135d756932a7c3c33e65530ae32f5b49765b72939dc4",
+      "oracle.py": "b3e46acd8d6746d9f384d3cd43ccdde2cd32cde62532689d8d2d7797a8d18f17"
+    },
+    "hidden_sha256": "bb29c3f5b2e000665b5e2bd00601f9680e08e032981a8e1e30b6bf2fd6f14820",
+    "oracle_sha256": "b3e46acd8d6746d9f384d3cd43ccdde2cd32cde62532689d8d2d7797a8d18f17"
+  },
+  "lfz_runs": 0,
+  "model": "deepseek/deepseek-flash",
+  "notes": [
+    "This is a receipt, not a scoring manifest and not a PASS.",
+    "Lead must review, draw seed/order, and create the separate scoring manifest.",
+    "No students or LFZ were run by this script."
+  ],
+  "order": [
+    "A-OLD",
+    "B-NEW",
+    "B-OLD",
+    "A-NEW"
+  ],
+  "order_status": "PROVIDED",
+  "r417": "NOT_RUN",
+  "schema_version": 1,
+  "scores": null,
+  "seed": "2026-12-03 23:18:36 seed=0",
+  "status": "PREPARED_NOT_FROZEN",
+  "students_run": 0
+}

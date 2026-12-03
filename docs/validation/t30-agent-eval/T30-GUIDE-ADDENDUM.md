@@ -1,0 +1,9 @@
+# T30 共用指南增量（已并入 SKILL §6.9；示例在固定候选02 实跑）
+
+本文件和完整 `.opencode/skills/lfz-programming/SKILL.md` **同时**给旧字段访问组和新记录解构组。完整 SKILL 已加入 §6.9（记录解构/CSV），本页与其同步；内容转述 `docs/spec/T30-contract.md` §1–§3/§6–§7、`docs/spec/syntax.md` §30、`docs/spec/semantics.md` §30。示例在固定候选02（1,209,344 B，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`）实跑，证据见 `docs/reports/T30-skill-evidence.md`；**仍未做学生/AI 收益实测**。任务限定的写法以题面为准。
+
+- `.lfz` 文件第一行是 `#42`。每条语句独立一行。`csvRead(path)` 返回数据记录数组，元素是匿名 struct；CSV 标题为字段名，**所有字段的值都是 string**，包括金额、空值和布尔字样；函数只接受 string 路径，首行 CSV 标题不计入 rows。它不是一等函数；`csvRead(path)` 可调用。CSV 路径相对进程工作目录。数据文件不带 `#42`。
+- 新声明骨架：`let {field: string, other: int} = expr`。只支持 `let`、非空模式、唯一 IDENT 字段名、`int`/`float`/`string`/`bool` 四个**精确类型**；可有末逗号，不支持别名、默认值、嵌套或自动转换。RHS 必须是 struct 实例（不能是模板），只求值一次；按书写顺序验证实际字段，额外字段允许；任一字段缺失为 `FieldError`，类型不符为 `TypeError`，目标名字均不发布；成功才同时发布不可重绑定的新名字。`let {amount: int} = {amount: "12"}` **不**把字符串转整数；应先检查 `amount: string`，再显式 `int(amount)`。该正反例已在候选02实跑：类型反例为 `TypeError: 记录解构字段 'amount' 期待 int，得到 string`、exit 2。
+- 旧访问骨架：`let value = row["field"]` 或 `let value = row.field`；`has("field", row)` 检查**数据字段**存在；`type(value) == "string"` 检查精确类型。允许自行检查缺失、类型或输入整体类型；不能把旧组限制成不准写正确校验。`fail(message)` 令程序失败（`AssertionError`）；`attempt(() => expression)` 可捕获通常的运行错误，返回 `{ok, value, error}`。旧组的校验方式不限于这几种。
+- 正常形态：`int(" 12 ")` 显式转换十进制整数字符串；`jsonStringify({count: 2, total: 12})` 生成紧凑 JSON，struct 数据字段按 UTF-8 字节键序。CSV 里的不匹配行的金额可不是整数：如果题目只累加匹配行，不要对不匹配行调用 `int`。不匹配行的必需字段**存在与 string 类型**仍须检查。`csvRead` 本身先校验全部 CSV 格式和列数。
+- 记录解构与两 CSV 内置已在固定候选02 实跑（16 主 + 2 int 探针；见 SKILL §6.9 与 `docs/reports/T30-skill-evidence.md`）；本页与 SKILL 示例均已去掉“未实跑”标记。**仍未做 Agent 收益对照**，不得把示例通过写成提高通过率。旧指南其余内容仍有效，本页是同等可见的规范增量，不要求学生阅读任何源码、隐藏 oracle 或其它 spec。若 `check/run` 暂不可用，不应将静态理解写成“跑过”。若指南字节变化，按 PROTOCOL 重新冻结四题材料后再派发。

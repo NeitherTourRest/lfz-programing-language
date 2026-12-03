@@ -1,0 +1,5 @@
+order,status,amount
+A1,paid,-1
+A2,paid,-2
+A3,paid,3
+A4,void,9

@@ -1,0 +1,4 @@
+order,status,amount
+A1,void,not-an-int
+A2,paid,4
+A3,paid,-1

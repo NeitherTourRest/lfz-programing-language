@@ -1,0 +1,6 @@
+order,status,amount,note
+A1,paid,0,zero
+A2,void,999,ignored
+A3,paid,-5,neg
+A4,paid,7,seven
+A5,paid,2,pos

@@ -1,0 +1,5 @@
+order,fulfillment,units
+B1,shipped,-1
+B2,shipped,-2
+B3,shipped,3
+B4,cancelled,9

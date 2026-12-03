@@ -1,0 +1,4 @@
+order,fulfillment,units
+B1,cancelled,not-an-int
+B2,shipped,4
+B3,shipped,-1
