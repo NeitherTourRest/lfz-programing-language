@@ -1,5 +1,5 @@
 # LFZ 项目 .gitignore
-# 最后更新: 2026-09-23 by release-manager
+# 最后更新: 2026-12-03 by release-manager
 
 # opencode 团队状态
 # 注意: .opencode/ 必须入库（团队记忆与 docs/spec 等交付物在其中），请勿忽略
@@ -45,3 +45,8 @@ Temp/
 
 # session
 docs/session.md
+
+# T30 基准大输入（3 个 CSV，约 21 MB）：不入库，保留生成器与哈希证据。
+# 重建：python -B benchmarks/t30/generate.py（固定 seed 20261203，确定性逐行生成）。
+# 字节数与 SHA-256 见 docs/reports/T30-performance.md、各窗口 freeze.json/manifest.json。
+benchmarks/t30/results/inputs/

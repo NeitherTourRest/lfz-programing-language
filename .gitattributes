@@ -38,3 +38,11 @@
 /docs/guide/ai/findIndex.md -text
 /docs/guide/ai/examples/05_find_index.lfz -text
 /docs/guide/ai/examples/06_find_index_budget.lfz -text
+
+# Preserve T30 byte-bound fixtures and evaluation materials:
+# invalid UTF-8, BOM, quoted LF, bare CR, and SHA-256 manifests must round-trip exactly.
+/tests/csv/** -text
+/tests/fixtures/t30/** -text
+/docs/validation/t30-blackbox/** -text
+/docs/validation/t30-agent-eval/** -text
+/benchmarks/t30/results/** -text
