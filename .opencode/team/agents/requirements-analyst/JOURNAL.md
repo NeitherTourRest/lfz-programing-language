@@ -1,5 +1,38 @@
 # requirements-analyst — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-03 22:40] T30 四条按候选02与独立审阅更新
+- 来源: 调度者子任务（完整启动），要求只更新 R-141/R-142/R-143/R-144，不碰 R-306/R-417/R-304 及其它条目。
+- 完成: 读 REQUIREMENTS.md T30 表与 `T30-functional-candidate-02.md` 及六份独立/作者报告结论段。仅动四条状态与验收列：(1) R-141/142/143 改为“通过（限候选02）”，证据写候选02 路径/字节/SHA `E7C2CD40…CEA8194`、789/0 串行与并行、229/229 默认、56/56 扩展，并分别绑定 `T30-record-integration-review.md`（仅 05C1/C2 语法切片，31/0+witness4/0）、`T30-csv-builtins-review.md`（契约 §3–7，两内置+资源）、`T30-migration-review.md`（迁移/旧182/新增47/字段3负控），注明各报告未覆盖范围；(2) R-144 改“部分通过（R304待复验）”，写明资源 14/14 与变异 FAIL、旧回归 789/229/56/10应用全过，同时写明 `verify_resources.py` 未交付且 R-304 原协议未在候选02复跑、门槛不变。保留原验收文本/历史/评分矩阵；文末追加 22:40 修订注记，记 R-306/R-417 仍待办、R-512 维持限候选01。
+- 产出: `.opencode/team/REQUIREMENTS.md`（新增证据与状态，27 行增量块内修改）；`.opencode/team/agents/requirements-analyst/{STATUS,JOURNAL}.md`。验证：`git diff --numstat -- .opencode/team/REQUIREMENTS.md` = 27/0；`git diff --check -- .opencode/team/REQUIREMENTS.md` exit 0；四个目标行仍 8 列、R-306/R-417 状态仍“待办”、R-512 仍“通过（限候选01）”。
+- 决策: 按“通过=限候选02”表述，不把候选01的单独运行证据替代候选02；生产等价性以 evaluator `6C046F9D…F2D3E` 与 csv 前缀 `BC52CFA5…C1BB` 字节级还原为依据；不预记性能/Agent 收益，不改 R-304 阈值。
+- 下一步: 请 team-lead 更新看板/PROJECT_STATE，并在后续候选上按原协议执行 R-304；R-306/R-417 另行验收。
+- 阻塞: 无（R-144 的独立资源脚本仍待交付，属条目内的已知未验项，非本角色阻塞）。
+- 说明: 全仓 `git diff --check` 因 `docs/guide/*` 既存行尾空白 exit 2，本轮按范围检查 REQUIREMENTS.md 通过；未改这些文件。
+
+## [2026-12-03 22:30] R-512 独立通过写入需求矩阵（限候选01）
+- 来源: 调度者派发，要求仅把已独立通过的 R-512 写入唯一需求事实源。
+- 完成: 依据 `docs/reports/T30-orders-review.md` 与 `REQUIREMENTS.md` R-512 原验收标准，仅将该条状态由“待办”改为“通过（限候选01）”；在验收标准列追加独立验收证据：`python -B app/t30_orders/verify.py --binary Temp/T30/functional-candidate-01/lfz.exe` 15/15、exit 0，候选 SHA-256 `F95889A6…BEEA374` 前后一致，6 成功例字节一致并手算 4 例，8 类错误真实 exit 2 且符合契约 §6，SHA 守卫负控拒绝错候选，DEV_RECORD 指纹吻合，main 155 行（134 有效）未强凑 200，既有 sortviz 未改（报告实测 362 行）；标注范围 O3 与 O1 deferred。文末追加 2026-12-03 22:21 修订注记，明确 R-141/142/143/144/R-306/R-417 仍待办、R-304 门槛不变、未新增 200 行要求。
+- 产出: `.opencode/team/REQUIREMENTS.md`（仅 R-512 行与文末注记）；`git diff --check` 退出码 0。
+- 决策: 不改其它需求状态、不改验收阈值、不新增行数要求、不修改历史记录；不把订单应用 GO 扩为 T30 全量、性能或资源认证。
+- 下一步: 等 team-lead 更新看板/项目状态；其余 T30 条目继续各自验收路径。
+- 阻塞: 无；本角色未运行产品、测试、构建或 Git 提交。
+
+## [2026-12-03 14:40] T30-03 小修正
+- 来源: 调度者轻量启动后转达的 T30-03 小修正要求
+- 完成: R-512 去除新订单应用 ≥200 行门槛并明确课程既有应用独立保留该要求；评分映射同步；注明尚未创建的脚本/runner 是待交付接口；验收命令显式传候选路径（当前 `Temp/T30/target/release/lfz.exe`）；R-141 改为对同一冻结 release 候选运行其 test 入口。
+- 产出: `.opencode/team/REQUIREMENTS.md`；待执行 `git diff --check`。
+- 决策: 不扩范围，不动课程既有需求、规范或其他角色文件。
+- 下一步: 向调度者报告修订及 diff 检查结果。
+- 阻塞: 无新增。
+
+## [2026-12-03 14:40] T30-03 增量需求与验收矩阵
+- 来源: team-lead 派发 T30-03（完整启动）
+- 完成: 读取项目状态、看板、角色状态、契约、执行计划、环境基线及用户确认的只读提案；追加 T30 条目与评分映射。分列解构语义、共享 CSV 状态机、单遍聚合/资源、旧回归/R-304、公平 Python 对照、同题 Agent 对照。
+- 产出: `.opencode/team/REQUIREMENTS.md`；`git diff --check` 退出码 0。新增 R-141、R-142、R-143、R-144、R-306、R-417、R-512；均为待办。
+- 决策: 契约仍待独立审阅；环境 726/0 只标基线，首轮 532/12 不改；不承诺性能或防错收益，禁止跨题 2/8 与 8/8 因果对照。
+- 下一步: 请 team-lead 调度 verifier 复核验收命令可执行性。
+- 阻塞: 实现、runner 与独立审阅尚未开始；本角色未运行测试或测评。
+
 ## [2026-09-27 18:40] P1 需求基线同步（对齐 spec v1 冻结 + P3/P4 已实现事实）
 - 来源: team-lead 任务书「P1 — 需求基线同步」（完整启动）
 - 完成:
@@ -140,3 +173,26 @@
 - 决策: 无新增范围/阈值。保留T26通过、T27/T28及全部历史原始记录。
 - 下一步: team-lead/release-manager汇总指定候选。
 - 阻塞: 无；未运行性能、构建、测试或Git。
+
+## [2026-12-03 23:14] T30 R-306/R-144 状态更新（限候选02）
+- 来源: team-lead 子任务（完整启动）；依据独立复算与独立脚本
+- 完成: 核候选02字节/SHA；核 window-04 freeze/manifest SHA 并实跑 verify_results.py exit0；独立实跑 verify_resources.py exit0（run-20261203-231401：28/28 源、14/14、变异 demonstrated、反向控制 exit2/3）；读 T30-performance-audit.md、T30-R304-audit.md、T30-resource-witness.md
+- 产出: REQUIREMENTS.md R-306/R-144 = 通过（限候选02）并附窗口/三档/启动/峰值/复算与脚本证据；文末 23:14 注记；R-417 仍待办，其它条目不动；本人 STATUS/JOURNAL
+- 决策: 不预记 R-417；不宣称通用解释吞吐/外部时钟真实/非 Windows 释放；R-304 门槛不变
+- 下一步: 待 R-417 真实四会话+独立评分；看板/PROJECT_STATE 由 team-lead 更新
+- 阻塞: 无
+## [2026-12-03 23:17] T30 R-512 小修（限候选02）
+- 来源: team-lead 轻量启动任务书
+- 完成: 核 T30-orders-review.md §追加；本人实跑 verify.py --binary candidate-02 exit0 15/15；核 main.lfz/sample hash
+- 产出: REQUIREMENTS.md R-512 状态 通过（限候选01）→ 通过（限候选02），证据补 02 复核路径/15/15/成功例字节一致/verify.py 变更范围；文末 23:17 注记；候选01 历史与 O1/O2/O3 保留；其它条目不动；STATUS/JOURNAL
+- 决策: 仅重跑绑定，不重做 oracle 独立性与 DEV_RECORD 全审；不预记 R-417
+- 下一步: 看板/PROJECT_STATE 由 team-lead 更新
+- 阻塞: 无
+
+## [2026-12-04] T30 R-417 按独立审计记录（未证实收益）
+- 来源: team-lead 任务书（R-417，独立审计 §13 GO 后记录）
+- 完成: 读 `T30-agent-eval-audit.md` §13/§13.5 与 `T30-agent-eval-results.md`；本人重算两份文件 SHA；仅更新 R-417 状态/证据与文末注记
+- 产出: REQUIREMENTS.md R-417 = 对照已执行（未证实收益）；证据含报告/审计路径与 SHA、4/4、21/21、误用 0、首跑 4/4、OLD/NEW 2/2、结论、N=4、token 超 32k、并发/顺序未控、transcript 非法 JSON、budget_ok 恒 true、评分 SHA；不记预算/顺序 PASS；文末 2026-12-04 注记；STATUS/JOURNAL
+- 决策: 采纳审计建议措辞；不写收益/预算/顺序 PASS；R-306/R-144/R-512/R-141/R-142/R-143 及其余条目不动
+- 下一步: 看板/PROJECT_STATE 由 team-lead 更新
+- 阻塞: 无

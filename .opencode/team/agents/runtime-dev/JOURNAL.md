@@ -342,3 +342,74 @@ join 改为持原数组借用遍历，校正 BUILTIN_NAMES 注释。逐字节逆
 
 ### [2026-11-21] 中文注释复核修订
 四文件仅注释修订，清理builtins旧计数及注册误述，模板实例化定义上下文说明，poll与note_error_span文档归位，逐行回调行号补齐。保前后收据且非注释字节完全一致，已停源。
+
+## [2026-12-03 15:02] T30-05A 运行时原子绑定与可中断对象构造基础接口
+- 来源: team-lead `T30-05A-BRIEF.md`，契约 `docs/spec/T30-contract.md` §2/§5.1。
+- 完成: 先新增5条内嵌行为测试并实际观察 E0599 RED，再最小实现 Env 批绑定和 Value/StructObj 泛型轮询构造；未改其它产品源码、旧测试或规范。
+- 产出: `src/env.rs`、`src/value.rs`、`docs/reports/T30-runtime-foundation.md`；`Temp/T30/runtime-foundation-red.txt` exit101/8 E0599，`runtime-foundation-green.txt` 5/5 exit0，`runtime-foundation-full-serial.txt` 731/731 exit0；`git diff --check -- src/value.rs src/env.rs` exit0。
+- 决策: 无新 ADR，严格按既有 §5.1。看板未同步新 GO 状态，回报 team-lead。
+- 下一步: team-lead 核验与独立审阅；不将基础接口当 CSV/evaluator 功能验收。
+- 阻塞: 无。
+
+## [2026-12-03 15:10] T30-05A 首次修正：F01 字段阈值内部 poll 见证
+- 来源: team-lead 轻量启动任务；`docs/reports/T30-foundation-review.md` §4 F01。
+- 完成: 只在 `src/value.rs` 新增独立测试，8193 空键成功构造断言 poll 恰3次、全部字段及重复键 first-match；生产代码和旧五条测试未改。删掉字段阈值分支的静态反例仅2次（未实际变异，不声称 RED）。
+- 产出: `docs/reports/T30-runtime-foundation.md` 新增 F01 节；初次 `--exact` 短名筛出0测试、exit0，原件 `Temp/T30/runtime-foundation-f01-targeted.txt` 不计成功；完整名复跑 `Temp/T30/runtime-foundation-f01-exact.txt` 1 passed / 0 failed，exit0；`git diff --check -- src/value.rs` exit0。
+- 决策: 无 ADR，无生产变更；沿用先前 731/731 时点，不冒充本次全量成绩。
+- 下一步: team-lead 安排 verifier 定向复审 F01；后续 CSV 集成统一重跑全套。
+- 阻塞: 无。
+
+## [2026-12-03 15:24] T30-05B 纯 std CSV reader/state machine
+- 来源: team-lead `T30-05B-BRIEF.md`；`docs/spec/T30-contract.md` §4/§5/§6 数据枚举。
+- 完成: 仅新增 `src/csv.rs` 与内嵌测试、`docs/reports/T30-csv-reader.md`。按阶段编译缺 ABI RED exit1/40 errors，初版独立7/7；内部poll位置新断言 RED 1 failed/exit101 后修正；修复16MiB引号二次方解码，旧长运行按项目内exe精准终止并保留原始失败日志。最终独立12/12、exit0。现有未注册 CSV 的 Cargo 全串行732/732、exit0，二者不冒称一键集成。
+- 产出: `Temp/T30/csv-red-initial.txt`、`csv-red-internal-run-exact.txt`、`csv-final-prescribed-compile.txt`、`csv-final-prescribed-run.txt`、`csv-current-cargo-serial.txt`；`src/csv.rs` 542行/24510字节/SHA256 A4A0D12920460B4E91DA85E36AE97B04557D85E579A271F7AC02C6A56BF89994。日志和命令详见报告。
+- 决策: 无跨角色 ADR；lib.rs 仅 tooling 后续注册；未接入 LFZ 内置。
+- 下一步: team-lead 安排独立审阅；tooling 注册后统一 Cargo 全套与后续 evaluator 接线。
+- 阻塞: 无。
+
+## [2026-12-03 15:56] T30-05B 第一次修正 F01/F02
+- 来源: team-lead 轻量任务；verifier `docs/reports/T30-csv-reader-review.md` F01/F02 与 E3/E5。
+- 完成: 只改 `src/csv.rs`：先写实际失败回归并观察F01 2/2失败、F02 1/1失败（均exit101）；然后把字段/记录计数溢出检查移到消费触发字节之前，解码有效UTF8和转义引号时按8192处理字节或字段内部检查cancel/deadline；额外首错+Drop用例。没有覆盖或修改verifier原工件。
+- 产出: `docs/reports/T30-csv-reader.md`首修附录及项目内Temp/T30/csv-05b-*新日志；F01定向2/2、F02定向1/1；最终独立rustc16/16 exit0，当前未注册csv的Cargo732/732 exit0（两者分开）；src/csv.rs当前742物理行/32515字节/SHA256 3E188DAF095B5FB4907B74B2E0085FC7589B54FF42D483FCEE51E5C4B2A92ABC，首次原文件正确值576行而非旧报告542。
+- 决策: 无ADR，不改spec/其它源码；EOF在非空记录结束前检查下一record，不消耗不存在的终止字节。
+- 下一步: team-lead请求verifier定向复审F01/F02，tooling注册lib后统一回归。
+- 阻塞: 无。
+
+## [2026-12-03 16:07] T30-05B 第二次收窄修正：F03 测试设施隔离
+- 来源: team-lead 轻量任务；`docs/reports/T30-csv-reader-review.md` §6.4 F03，F01/F02已关闭。
+- 完成: 首先把真实外线程一字节分配负控加入 `src/csv.rs` 测试区，观测旧见证1 failed/exit101（copies=1）；再仅在测试模块将全局AtomicPtr替换为const TLS RefCell及拥有Arc/Instant的!Send RAII guard，allocator回调try_with/try_borrow_mut、计数饱和，所有正常/失败/panic drop无残留。保留cancel/deadline见证正控。生产段与verifier只读快照一致。
+- 产出: `docs/reports/T30-csv-reader.md` F03附录；Temp/T30/csv-05b-f03-red-run.txt、green-{foreign,guard,decode}.txt、saturated-{serial,parallel}.txt。最终独立rustc suite串行18/18 exit0、默认并行18/18 exit0。本轮不跑Cargo；旧732不含CSV。不运行UAF验证。生产段SHA256 BC52CFA51CEF77DC740EAC04173CA745DC4A89FFDC566226B9E9D68C3DABC1BB 同verifier快照；新完整文件839物理行/36166B/SHA256 F045FED09502D01AD26B750622B7545C0E5174251DF4BC0896C8F15F411854B9。
+- 决策: 无ADR；test-only全局allocator仍存在但仅使用线程局部状态，不修改任何生产路径。
+- 下一步: team-lead交verifier定向复审F03。
+- 阻塞: 无。
+
+## [2026-12-03 16:44] T30-05C2 RecordDecl 真实运行时接线
+- 来源: team-lead `T30-05C2-BRIEF.md`（轻量启动），core 05C1 handoff及T30契约。
+- 完成: 只改 src/evaluator.rs：先新建真实解释器测试并实录E0004编译RED，再实现RecordDecl的RHS一次、类型验证/字段位置/按序准备/native取消/批发布；graph字段全集和非法AST拒绝、while声明隔离、CsvSum attempt白名单；新增14条运行/模块/REPL/捕获/图边界测试。不改reader/05A或前端/工具链。
+- 产出: docs/reports/T30-record-runtime.md；Temp/T30/record-runtime-e0004-red.txt exit101 E0004；record-runtime-target-final-v3.txt 14/14 exit0；record-runtime-full-serial-v2.txt 完整无skip串行773/773 exit0（lib591/main58/integration124）。evaluator 5652行 SHA256 9D6CDD2298D28EF981C29D8596CA08BEFCF29809B7D0C7903A581F02A3A4B399。
+- 决策: 无跨角色ADR；未接CSV内置，不越界改AST/parser/error/modules/lib/value/env/csv。
+- 下一步: team-lead决定是否仅补字段验证结束至batch提交间取消/deadline定向证明，或请verifier审核缺口。
+- 阻塞: 尚无提交前恰到达终止的确定性测试，入口已终止负控不能冒充；故部分完成。
+
+## [2026-12-03 21:03] T30-05C2 提交前取消与截止双场景补证
+- 来源: team-lead 轻量续任务；直接授权原05C2确定性提交前两种终止测试，不推进CSV LFZ内置。
+- 完成: 不改RecordDecl生产逻辑；仅扩展 evaluator 内嵌测试，复用csv唯一test-only allocator的TLS owned+RAII witness增加257字节监视及进程级纯尺寸预筛。原入口控制不动。先证实RHS在同样武装下实际完成且hits0/control有效，再完整exec_stmt中只在验证后的字段名克隆命中一次，注入cancel或等待future deadline；两者报ExecutionLimitError/let span，新槽不发布、旧局部cell/槽为9，RHS side=1仍保留。外线程真正257字节分配不改变token/hit，解除后本线程分配亦无残留。
+- 产出: src/evaluator.rs、src/csv.rs cfg(test)、docs/reports/T30-record-runtime.md续章；Temp/T30/record-runtime-precommit-target-final.txt 16/16 exit0、...full-serial.txt 775/775 exit0、...full-parallel.txt 775/775 exit0。csv生产前缀与verifier只读快照SHA256同为BC52CFA51CEF77DC740EAC04173CA745DC4A89FFDC566226B9E9D68C3DABC1BB；新完整csv SHA256 A2D7BF3A894C8C68CE849B3EFF01EA1B20DCBABD971118B3FA259A1DA250F213；evaluator SHA256 CC32BB206B4279CA5B002E8CE36837E1C121C613E072F7CA48A56C37B469EAC1。
+- 决策: 无ADR。早期试验广域allocator回调导致Windows TLS初始化abort，按原约束改为无指针尺寸预筛；保留真实试验日志，不称生产RED。早期错误文案断言失败也如实保留并修正断言为错误枚举。
+- 下一步: 停写并交team-lead统一独立审阅C1/C2。
+- 阻塞: 无。
+## [2026-12-03 21:27] T30-05D CSV 内置集成
+- 来源: team-lead 轻量任务 `T30-05D-BRIEF.md`，T30 契约 §3–7。
+- 完成: 测试先行真实 NameError RED 后，接入 csvRead/csvGroupSum 专用派发及内置全集/无上下文拒绝；共享 reader/标题校验、固定配置预检、逐行全量记录与单遍哈希分组、native poll、checked_add/错误映射及统一 finish；新增 8 条内嵌真实解释器单测。未修改他人所属源码。
+- 产出: `src/evaluator.rs`、`src/builtins.rs`、`docs/reports/T30-csv-builtins.md`；`Temp/T30/csv-builtins-red-02.txt` exit101 NameError、`...green-01.txt` 1/1 exit0、`...target-04.txt` 8/8 exit0、`...full-serial-01.txt` 783/783 exit0（lib601/main58/集成124、0失败/忽略/筛选）；Windows 同宿主排他重开正负控通过。
+- 决策: 无跨角色 ADR；报告明确终止在内置运行中的确定性同步注入及取消后重开尚未覆盖，不从已有 reader/value 内部测试外推。
+- 下一步: 停写交 team-lead 安排独立审阅、tooling/公开黑盒；不自行测性能/发布。
+- 阻塞: 无接口阻塞；未证场景请独立审阅决定补测。
+
+## [2026-12-03 22:25] T30-05D 资源补证：运行中终止 / 构造内终止 / 同宿主释放
+- 来源: team-lead `T30-05D-RESOURCE-BRIEF.md`（完整启动），续补原 05D 必测项；固定功能候选01 已由 tooling 构建，本轮只补测试。
+- 完成: 仅改 `src/evaluator.rs` 的 `#[cfg(test)] mod t30_csv_builtin_tests`（新增 6 条测试与局部 helper）；在已审 `src/csv.rs` `#[cfg(test)] pub(crate) mod tests` 内最小扩展分配见证：1-based `trigger_at`、`CancelAndDeadline`、`CancelAndPause`。保持 TLS owned + RAII、无第二 allocator、无进程全局裸指针。真实 LFZ→parse→eval 路径、真实文件：csvGroupSum 在最终对象索引首键复制处注入 cancel/deadline，构造器 8192 字节累计轮询在 32 次键复制后中止；前段负控在第 `pre` 个分配触发时构造键复制=0；csvRead 在 open 成功后首行字段解码处注入；同分配点 cancel 与到期并存时报 Cancelled；Windows 暂停在构造首键，调用持文件期间 `share_mode(0)` 重开失败，返回后成功。attempt 不吞、错误 reason/span 精确。
+- 产出: `docs/reports/T30-csv-builtins.md` 新增 22:25 节；新日志 `Temp/T30/csv-builtins-resource-target-01.txt`（14/14 exit0）、`...target-02-nocapture.txt`（[05D-construct] prefix=30000 copies=30032 total=40000）、`...full-serial-01.txt`（789/789，lib607/main58/集成124）、`...full-parallel-01.txt`（789/789）。`src/csv.rs` 生产前缀 SHA256 `BC52CFA5…ABC1BB` 不变；候选01 `F95889A6…BEEA374` 未改。
+- 决策: 追加 ADR 记录 test-only 见证扩展（trigger_at/组合触发），供 verifier 审阅；不改生产契约。
+- 下一步: 停写，交 team-lead 安排 05D 两内置及新增资源证据统一独立审阅；正式性能窗口仍未 GO。
+- 阻塞: 无。

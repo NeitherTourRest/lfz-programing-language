@@ -1,5 +1,14 @@
 # ppt-presenter — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-03 23:55] T30 答辩材料更新（PPT 25 页 / 演示脚本 / 30 问）
+- 来源: 子会话任务书「更新答辩 PPT 与演示脚本/问答预案，纳入 T30 真实结果」。
+- 完成: ① 在原 16 页 T29 PPT 上保留历史内容，新增/整合 9 页 T30：故事页、记录解构、CSV 内置、T30 测试与回归、CSV 性能窗口 04、R304、订单应用、Agent 对照负结论、限制与未来工作；更新封面/目录/结论/页脚。② 重写 `demo-script.md` 为 T30 流程（候选核对 → 记录解构 → 订单 CSV→JSON → 229 测试 → 性能 verify → sortviz 回退），每步含失败预案。③ `qa-prep.md` 新增 Q20–Q30 T30 专项问答，并同步旧答案的 789/229/79 口径。
+- 产出: `docs/slides/LFZ-defense.pptx` 25 页 127,424 B SHA `B04667B7…F8CA670`；`demo-script.md` 17,447 B SHA `73AC0869…4395F39`；`qa-prep.md` 37,774 B SHA `054DE874…2D72E7`。
+- 证据: python-pptx 打开/保存 25 页、13.33×7.50、ZIP_OK；关键文本 25 项断言全 true；页脚 2–25 连续。亲跑候选 02（SHA `E7C2CD40…A8194`）：hello→`Hello, LFZ!`；`--explain`→首条订单 + 三个 string；订单→26 B `{"东":10,"南":3,"西":5}`；`test --json`→229/229；`verify_results.py`→OK 0.1588/0.2295/0.2704。
+- 决策: T29 页保留并标注“历史”；T30 数字一律绑定候选 02/窗口；Agent 4/4 全对按协议写“未证实防错收益”，不包装；订单错误数按 verifier 报告修正为 9 个错误用例（6+9=15）。
+- 下一步: 答辩机目检字体/排版并导 PDF；按脚本预演；待 team-lead 确认时限。
+- 阻塞: 无（本机无 LibreOffice，未生成 PDF）。
+
 ## [2026-09-27] P9 口径对齐（PPT P13 + qa-prep Q13）
 - 来源: 发现 verifier 并发产出 `docs/reports/P9-verification.md`（总评 CONCERNS），按角色要求「最终 PPT 以 verifier P9 结论为口径基准」对齐。
 - 完成: ① 用 python-pptx 就地补丁 S13 结论页，加入「P9 独立验收：8 项中 7 项达标；总评 CONCERNS——无阻塞，2 项待闭合（bug-01 + PPT 入库）」并更新数据来源；② `qa-prep.md` Q13 增补 bug-01/bug-02 与 P9 结论行。

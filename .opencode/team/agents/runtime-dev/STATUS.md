@@ -1,7 +1,13 @@
 # runtime-dev 状态
 
-2026-11-21 runtime源码中文注释完成并停写。10文件新增72行独立//，涉及evaluator/env/value/builtins/json_codec/line_reader/process_control及Windows/http_control及Windows。按root追加授权纠正builtins旧ABI数字与派发说明、evaluator旧并行分工动机doc注释。
+2026-12-03 22:25：T30-05D CSV 两内置资源补证完成，源码停写待独立审阅。仅改 `src/evaluator.rs` 内嵌测试区（`t30_csv_builtin_tests`，新增 6 条）与已审 `src/csv.rs` 的 `#[cfg(test)]` 见证（trigger_at / CancelAndDeadline / CancelAndPause）；未改生产逻辑、旧测试断言、reader/value/env/AST/parser/error/modules/lib/spec/需求/看板。`src/csv.rs` 生产前缀 UTF-8 SHA256 仍 `BC52CFA5…ABC1BB`；固定候选01 `F95889A6…BEEA374` 未重建。
 
-Temp/comment-runtime/baseline保原字节，receipt.json记录SHA/插入数量/非注释字节完全一致。插入阶段逆向删除精确注释行可恢复原字节，后续文档注释纠正也经非注释字节比对。fixture.rs未写，例子和测试数据未改。未cargo/编译/计时，交root统一验收。
+证据（项目内新日志，不覆盖旧/01）：
+- `Temp/T30/csv-builtins-resource-target-01.txt`：exit0，模块 14/14（8 旧 + 6 新）。
+- `Temp/T30/csv-builtins-resource-target-02-nocapture.txt`：`[05D-construct] groups=10000 prefix=30000 copies=30032 total=40000`；`[05D-last-agg] copies=30000 construction=0`；`[05D-read] copies=1`；deadline/priority 均 copies=30032；Windows `mid_call_exclusive_open_ok=Some(false)`。
+- `Temp/T30/csv-builtins-resource-full-serial-01.txt`：exit0，789/789（lib607 + main58 + 集成124），0 failed/ignored/filtered，doc0。
+- `Temp/T30/csv-builtins-resource-full-parallel-01.txt`：exit0，789/789（默认并行，无测试污染）。
 
-2026-11-21复核修订已停源。builtins全文件过期计数/两表全集说明修正，value明确实例创建时求默认值及Some定义环境/None调用环境，evaluator traceback文档挪回note_error_span并精简头重复，line_reader回调双实参说明补齐。四文件非注释字节比对通过，Temp/comment-runtime/review-baseline与review-receipt.json保前后SHA。模板实现与既有defaults_use_home_and_capture及REPL旧来源测试静态核对一致。未编译，交root统一验收。
+未证/限制：非 Windows 未测；`csv_decimal_i64` 全量扫描、HashMap 单次表分配、克隆等单次 std 操作按契约非硬实时；csvRead 的构造内注入未单独做（其定向注入在 reader 解码，构造内由 csvGroupSum 覆盖）。不做性能/候选/提交。
+
+进行中：无。下一步：交 team-lead 安排 05D 两内置及新增资源证据统一独立审阅；正式性能窗口仍未 GO。

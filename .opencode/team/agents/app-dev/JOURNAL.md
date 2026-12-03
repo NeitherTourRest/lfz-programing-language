@@ -107,3 +107,20 @@
 - app/toolplan.lfz，4 处，38 行，b06a9bc3c00dc0822b7a88f5477a9365144a7883b2f783c918f1944cb13a0d65 → c9166fd8eab179634c3f2a3d442e1f45ae319f7bf6d61eea7b6e8e01e2bec97c
 - app/httpplan.lfz，3 处，39 行，77187a030c515d08dfd948091c918c91f63a347161361f6e281f5da244b45fdc → d9806f987eb38971134d960114992123446d68b8a1163f30568436053cc7d2b2
 - app/jsonflow.lfz，2 处，73 行，3663a59f9563a7c7ab339c5b7389542eae107e94451aa6def86505604dbf89be → a96ceda3a620eeb43bce4493c0970cdcd81a049555b28fdd8cb4cd26f28530ee
+
+## [2026-12-03] T30 订单示范应用 + 独立验收
+- 来源: team-lead 转派（完整启动，DeepSeek 新会话）；R-512；固定候选01
+- 完成: 交付 app/t30_orders/{main.lfz,sample_orders.csv,verify.py,README.md,DEV_RECORD.md}。默认用 csvGroupSum 单遍筛选 paid、按 region 汇总 amount；--explain 用 csvRead + 记录解构展示首条订单字段均为 string；--help 与参数/CSV/金额/输出 IO 错误均有可读诊断。verify.py 用 Python stdlib oracle 同输入逐字节比对。
+- 产出: `python -B app/t30_orders/verify.py --binary Temp/T30/functional-candidate-01/lfz.exe` → 15/15 PASS，exit 0；候选 SHA 前后一致 f95889a6…beea374；证据 Temp/T30-orders/{results.json,verify-console.log,check-evidence.json,sample-run.json,explain-evidence.json,cases/}。main.lfz 155 行/134 有效行，SHA c23a4f4cedd218ac…；verify.py SHA 1680b3077fe49501…。
+- 决策: 主路径只调一次 csvGroupSum，不为了展示解构而先 csvRead 物化全表；--explain 明确限定小数据。本示范不凑 200 行、不宣称 T30 完整认证（55 新黑盒/资源补证另轨）。
+- 下一步: 交 verifier 按 R-512 独立复核；供 ppt-presenter 取演示路径与亮点素材。
+- 阻塞: 无。未发现解释器/内置缺陷，未提交缺陷单。
+
+## [2026-12-03] T30 订单应用迁移候选02并复核
+- 来源: team-lead 轻量启动任务（候选02已冻结，生产代码与01等价）
+- 完成: `verify.py` 默认 `EXPECTED_SHA` → `e7c2cd40…cea8194`，默认证据目录 → `Temp/T30-orders-candidate-02/`（避免默认运行覆盖01），docstring 同步；保留 `--expected-sha` 显式覆盖。README/DEV_RECORD 候选路径/SHA/证据目录更新为02，新增 §5.6 复核记录；候选01仅作首次交付历史与覆盖示例。
+- 产出: `python -B app/t30_orders/verify.py --binary Temp/T30/functional-candidate-02/lfz.exe` → 15/15 PASS，exit 0；`sha256_before==after==expected==e7c2cd40…cea8194`。证据 `Temp/T30-orders-candidate-02/{results.json,verify-console.log,check-evidence.json,sample-run.json,explain-evidence.json,cases/}`；01证据 `Temp/T30-orders/`（expected f95889…）未覆盖、15/15。
+- diff-check: 01↔02 成功例 `expected.json` 6/6 字节相同、`output.json` 6/6 字节相同、15 例 exit 15/15 相同；`main.lfz` SHA 仍 c23a4f4c…、`sample_orders.csv` 仍 4476fafd… 未变；`verify.py` 新 SHA 680581b3…（20,664B）。02 的 `sample-run.json` 26B、无尾LF、输出 SHA 44df02e6…（与01相同）。
+- 决策: 只改候选绑定与默认证据目录，不动示例脚本/oracle/用例期望；新候选另用新目录/新SHA。
+- 下一步: verifier 用候选02路径按 R-512 复核；ppt-presenter 取02演示素材。
+- 阻塞: 无。

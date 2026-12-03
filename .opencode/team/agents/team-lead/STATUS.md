@@ -1,3 +1,15 @@
+## 2026-12-03 22:36 R-512独立通过、黑盒审计与资源补证中
+
+R417已记录“对照已执行（未证实收益）”，T30需求全部完成。PPT已更新25页/演示稿/30问QA（待答辩机目检/PDF）。release-manager `ses_dc36c67f1ffeLmbsPzURHIIe9o` 进行中：分支原子提交、tag v1.4.0、dist=候选02、229+订单smoke、交付清单；不push/merge。完成后向用户汇报并询问是否合并/推送main。
+
+## 2026-12-03 GPT 模型分配完成（静态核查）
+
+当前 worktree 14 名角色已从 DeepSeek 切换至 GPT-6/6.1 low/medium；架构/验收 6.1 Sol，调度/开发/测试/性能/应用/AI 指南 6 Sol，需求/人类文档/发布/演示 6 Luna；默认回退 6 Sol。JSON 与 14 模型引用核查通过，未做计费探测。目录无价格，不能确认精确成本；main 没同步，现有会话模型不随 agent 文件自动切换。下一步继续 T30；Rust 工具链和实际余额仍待核实。
+
+## 2026-12-03 T30 设计已确认、实现阻塞
+
+当前状态：用户确认原主工作区 `.opencode/team/agents/team-lead/T30-DESIGN-PROPOSAL.md` 的三部分方案；已获准使用项目内隔离工作区 `Temp/t30-csv-agent-guard`，分支 `t30-csv-agent-guard`。进行中：`.opencode/team/agents/team-lead/T30-EXECUTION-PLAN.md` 已列依赖与验收关口。阻塞：语言架构师、需求分析师两次委派均返回 `Insufficient Balance`，尚无规范与需求定稿；本环境 `cargo` 命令不存在（Get-Command 找不到，$HOME/.cargo/bin/cargo.exe 不存在），无法取得 Rust 测试基线。下一步：恢复团队子任务额度与 Rust 工具链后先定稿规范/需求，再分工 RED→GREEN 实现、黑盒与两条独立测评。关键经验：不能把设计草图当成已实现语法，不能让 team-lead 越界代写单一写者文件；性能数字和 Agent 收益都要新测。
+
 ## 2026-11-21 源码注释任务已完成
 
 项目结构与模块关系导读已交付至 `docs/guide/architecture.md`。读者可从文末的 JSON 路由示例跳转到对应实现。

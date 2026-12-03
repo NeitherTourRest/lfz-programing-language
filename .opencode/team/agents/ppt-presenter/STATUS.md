@@ -1,41 +1,53 @@
 # ppt-presenter — 工作状态
-> 最后更新: 2026-09-27 by ppt-presenter
+> 最后更新: 2026-12-03 23:55 by ppt-presenter
 
 ## 当前状态
-**P10 答辩材料 — 完成（交付物 8）。** 三件产出全部落地于 `docs/slides/`，关键命令已亲自跑通并留真实转录。
+**T30 答辩材料更新完成（交付物 8）。** 已在原 T29 16 页基础上整合 T30 真实结果，产出 25 页 `LFZ-defense.pptx`、T30 版 `demo-script.md` 与 `qa-prep.md`。所有新增数字均绑定候选 02 与对应报告/窗口，未包装 Agent 收益或通用性能。
 
 ## 进行中
 - （无）
 
 ## 产出（本次）
-| 文件 | 大小 | 说明 |
-|---|---|---|
-| `docs/slides/LFZ-defense.pptx` | 84304 B | 14 页系统介绍 PPT（python-pptx 生成，16:9） |
-| `docs/slides/demo-script.md` | 13860 B | 现场演示脚本（6 步 + 失败预案 + 备份方案） |
-| `docs/slides/qa-prep.md` | 20450 B | 问答预案 17 问（含 7 条 ★ 高杀伤力） |
+| 文件 | 大小 | SHA-256 | 说明 |
+|---|---:|---|---|
+| `docs/slides/LFZ-defense.pptx` | 127,424 B | `B04667B70BA4C4BA60C3E8621E7A5C965B3E2E1B4EB459F29AC2BF911F8CA670` | 25 页、16:9；新增 9 页 T30 内容，原 T29 页保留并标注历史 |
+| `docs/slides/demo-script.md` | 17,447 B | `73AC0869801533842145D6FAFBDC7EB8D7874514F1B85375EFCB2C71F4395F39` | T30 现场演示脚本（候选核对 → 记录解构 → 订单 CSV→JSON → 229 测试 → 性能 verify → 回退） |
+| `docs/slides/qa-prep.md` | 37,774 B | `054DE874EF9C0D8592422D84FEB37455F492D1887447FDA0B1D668C6782D72E7` | 30 问（原 19 + T30 新增 11），含 Q22/Q24/Q25/Q30 等尖锐题 |
 
-**实测证据（2026-09-27，均亲跑）**：
-- PPT 读回：`SLIDE_COUNT=14  SIZE=13.333x7.500  BYTES=84152`；逐页标题正常（P01「LFZ 语言与解释器」… P13「结论与展望」）。
-- `cargo run --quiet -- run examples/hello.lfz` → `Hello, LFZ!` exit 0
-- `cargo run --quiet -- run tests/fixtures/missing_preamble.lfz` → `CosmosAnswerError: 你忘记了宇宙的答案` exit 2
-- `cargo run --quiet -- run --json examples/hello.lfz` → `{"ok":true}` exit 0
-- `cargo run --quiet -- test` → `汇总：共 82 个用例，通过 82，失败 0，错误 0` exit 0
-- `cargo run --quiet -- run app/sortviz.lfz` → 三阶段 + `5 种算法全部通过正确性校验` exit 0
-- `cargo test` → **431 passed / 0 failed / 0 ignored**（361+42+16+12）
-- 现场手写小程序（filter/map/sum）→ `evens^2 = [4, 16, 36, 64, 100]` / `sum = 220  n = 5` exit 0
+**PPT 新增/整合页（最终顺序）**：
+- P5 T30 故事：显式字段 + CSV 汇总（79 内置、记录解构、单遍 csvGroupSum、候选 02）
+- P6 记录解构：一次检查、一次绑定（let-only、四类型、单次求值、原子发布、闭包边界）
+- P7 CSV 内置：csvRead / csvGroupSum（预检先于 IO、先筛后解析、i64、13 错误类）
+- P11 T30 测试与回归（789 / 229 / 56 / 37/27；旧 182 全保留 + 新增 47）
+- P15 CSV 性能窗口 04（14.632/57.483/498.906 ms；口径、失败窗口、64 组内存边界）
+- P16 R304 复验（19/19、struct 8k 17.9315 ms、-79.96%；如实披露 noop/100k 回归）
+- P19 订单应用（155 行、15/15、26 B、9 个错误用例）
+- P20 Agent 对照诚实负结论（4/4、21/21、误用 0、首跑 4/4；OLD/NEW 全对 → 未证实收益；N=4、token 超限、并发、transcript raw export）
+- P23 T30 限制与后续工作
+
+## 实测证据（2026-12-03，均在本工作区）
+- **PPT 读取**：`python-pptx` 打开成功；`SLIDES=25`、`13.33x7.50`；ZIP `testzip()=None`；页脚 `LFZ · 2`…`LFZ · 25` 连续。
+- **关键文本断言**：16 组断言全部 true（T30 标题、229、789、14.632、17.9315、4/4、负结论、155、9 类、限制页、结论页、尾页）。
+- **候选 02**：`Test-Path=True`，1,209,344 B，SHA `E7C2CD40…A8194`。
+- **hello**：`& $lfz run examples\hello.lfz` → `Hello, LFZ!`，exit 0。
+- **记录解构**：`--explain` → `region=<东> amount=<12> status=<paid>` + 三个 string，exit 0；独立脚本 → `东 12 paid` / `13`，exit 0；失败脚本 → `TypeError: 记录解构字段 'y' 期待 string，得到 int`，exit 2。
+- **订单应用**：15/15 路径同命令 → `wrote ... (3 region(s))`，exit 0；输出 **26 B**，字节 `7b22 e4b89c 223a3130 ...` 即 `{"东":10,"南":3,"西":5}`，无尾换行。
+- **一键测试**：`& $lfz test --json` → `total=229 passed=229 failed=0 errored=0`，exit 0。
+- **性能 verify**：`verify_results.py` → `verify: OK`，0.1588 / 0.2295 / 0.2704，exit 0。
+- **报告口径**：Rust 789 串行/并行、扩展 56/56、REPL 37/37、fmt 27/27、应用 202/202 + 订单 15/15，来自 `T30-functional-candidate-02.md`（本轮未重跑 Rust 全套，脚本/报告已列）。
 
 ## 阻塞 / 需要支持
-- （无）**仅需 team-lead 确认两点**：① 实际答辩时限（决定 PPT 讲稿时长与演示压缩口径）；② 是否需 PPT 同步出 PDF 备份。
-- ⚠️ **P9 口径对齐已完成**：verifier `docs/reports/P9-verification.md` 总评 **CONCERNS（无阻塞项；7/8 达标，交付物 8「PPT 已产出待入库」）**。已据此：① 更新 PPT P13 结论页加入 P9 口径与 2 项待闭合（bug-01 + PPT 入库）；② `qa-prep.md` Q13 补充 P9 结论与 bug-01/bug-02。**PPT 入库（git add/commit）非我职责（归 release-manager，我禁 commit）**，已在交付缺口单列出。
+- （无）
+- **需 team-lead 确认**：① 实际答辩时限（当前按 8–12 分钟编排）；② 是否需要在装有微软雅黑的机器上导出 PDF 备份（本机无 LibreOffice，本轮未生成 PDF）。
 
 ## 下一步计划
-1. 待 team-lead 给定时限后，微调 `demo-script.md` §4 时间分配。
-2. 答辩前排练一遍全流程（按 `demo-script.md` §6 环境核对清单）；预演记录进 STATUS/JOURNAL。
-3. 待 release-manager 确认最终 tag（`v0.4-app` 之后是否有 `v1.0`）。
+1. 在答辩机上打开 .pptx 目检字体/排版（尤其新增 P5–P7、P15–P16、P19–P20、P23），并导出 PDF 备份。
+2. 按 `demo-script.md` 完整预演一遍，记录耗时；若超时按 §4 压缩（先砍步骤 2 失败示例、步骤 6）。
+3. 与 app-dev 对齐订单 `--explain` 输出屏幕显示（CJK 控制台乱码时用编辑器/chcp 65001）。
 
 ## 关键经验（写给未来的自己）
-- **数字要现测**：README 写 377（P3 基线），P5 后 `cargo test` 实为 **431**；PPT 用最新实测并主动标注口径差异（qa-prep Q16 已备答），避免被当场抓住自相矛盾。
-- **性能数据必须如实**：LFZ 启动快 3.6×，但大规模纯计算慢 1.2–3.9×，struct/string 两处 O(N²) 到 28.8×/31.2×——照搬 `performance.md`，不美化，并在 qa-prep 里备好根因与优化路线。
-- **演示先跑通再写脚本**：本文件所有命令与输出均为亲跑转录，未写"应该不会失败"式空话。
-- **PPT 生成环境**：本机 Python 3.13.9 + python-pptx 1.0.2 已就绪；生成脚本走 `%TEMP%`，执行后自删（未污染工作区）。
-- **中文编码坑**：PowerShell 控制台 GBK，CJK 会显示乱码但 pptx/md 存的是 UTF-8；验证 CJK 时把标题 dump 到 UTF-8 文件再读，勿信控制台直显。
+- **T30 数字必须带窗口/候选**：T29 的 15.2285 ms 与 T30 的 17.9315 ms 不可直接比较；CSV 窗口与 R304 是两套协议。QA 已把这条列为 Q30。
+- **Agent 负结论不能包装**：4/4 全对不等于收益；OLD/NEW 均全对、N=4、token 超 32k、并发顺序未控、transcript 非合法 JSON，PPT 与 QA 均如实写。
+- **性能页先讲口径**：native `csvGroupSum`+`jsonStringify` vs stdlib 循环，不是通用解释吞吐；64 组内存不能外推高基数。
+- **订单错误数是 9 个用例**（6 成功 + 9 错误 = 15），不要写 8 类；本页已按 verifier 报告修正。
+- **PPT 生成**：python-pptx 复制原页形状再改文本，保留原模板；新增页后重排 slide XML 并统一页脚；保存后务必读回断言关键数字。

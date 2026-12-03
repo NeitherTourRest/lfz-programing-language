@@ -1,3 +1,55 @@
+## 2026-12-03 22:14 模型回退与三路恢复
+
+14 角色模型恢复 `deepseek/deepseek-flash`，移除项目 GPT 默认覆盖；静态核查通过（证据见 DECISIONS 与本人 JOURNAL）。经 ChatGPT 额度中断的三项任务在原会话续派：55 新黑盒（test-engineer，固定候选01）、CSV 运行中资源补证（runtime-dev，仅测试/必要时最小修复并上报）、订单示范（app-dev，固定候选01）。正式性能窗口与学生对照仍未启动。
+
+## 2026-12-03 T30 恢复执行
+
+| ID | 负责人 | 状态 | 产出与通过条件 |
+|---|---|---|---|
+| T30-01 | language-architect | 设计GO | 首次修订完成，G01/G02规范层关闭；不代表实现/取消实测已通过 |
+| T30-02 | tooling-dev | 已完成 | Rust 1.90；真实夹具准备后串行/默认并行各726/0、exit0；已核两份分目标日志，src/tests/Cargo无改动；首轮532/12证据保留 |
+| T30-03 | requirements-analyst | 已完成（需求编写） | 7条需求与评分映射已核修正；新功能状态均待办，独立审阅仍进行中 |
+| T30-04 | verifier | 已完成，设计GO | 原报告§7关闭G01/G02，初审NO-GO保留；后续产品须实际验证 |
+| T30-05A | runtime-dev / verifier | 已完成（切片双GO） | F01原review§6关闭，规范/质量GO；全套731为补测前时点，新增F01定向1/1，不延伸为整产品通过 |
+| T30-05B | runtime-dev / verifier | 已完成（reader双GO） | 原审阅§7关闭F03，F01–03全部关闭，仅reader切片；独立18/18不延伸为LFZ内置通过 |
+| T30-05B-register | tooling-dev | 已完成 | 已核注册前0/后18CSV测试，串行/默认并行各750/0、同release既有黑盒182/182；仅lib一行 |
+| T30-05C-preflight | core-dev | 已完成（只读计划） | T30-core-plan.md；E0004执行分支及图防御/while静默漏项明确；前端隔离测试不替代完整产品 |
+| T30-05C1 | core-dev | 已完成（语法整体双GO） | 与C2统一独立审阅通过；原harness未测11项已由正式775整库覆盖 |
+| T30-05C2 | runtime-dev / verifier | 已完成（语法整体双GO） | 独立31/0与witness4/0（重叠不相加）；删提交前poll变异真实失败；作者串行/并行775/0已核 |
+| T30-05D | runtime-dev / verifier | 已完成（双GO，限候选01） | 独立审阅功能/资源双GO；生产代码字节级还原与manifest一致；O-1/O-2低危deferred；正式发布前须重建候选复验 |
+| T30-05D-candidate | tooling-dev | 已完成 | 固定候选01 SHA F95889A6…BEEA374；旧黑盒182、REPL37、fmt27及CSV smoke通过；非发布/性能冻结 |
+| T30-06-blackbox | test-engineer / verifier | 已完成（迁移审计GO） | 默认229/229两次稳定、扩展56/56；旧182/139 cases 0缺失0改动；新增47无重复；字段3判别/span/终止已验 |
+| T30-07-candidate02 | tooling-dev | 已完成（冻结） | SHA E7C2CD40…A8194；Rust789/0、229/229、56/56、REPL37/fmt27、应用202+15；生产与01等价；源码再改必须建03 |
+| T30-08-perf | perf-engineer / verifier | 已完成（CSV独立复算GO） | 哈希/54正式/三档统计/114流/内存负控全一致；O-1 peak==current披露、O-2旧验证器不可复跑均低危；无外部时钟见证 |
+| T30-08b-R304 | perf-engineer / verifier | 已完成（独立复算GO） | 684条/19项/阈值/输入三方一致；struct8k 17.9315ms降79.9558%；EOL差异裁定等价；O-1 EOL可复现/O-2 source25 of28/O-3 BOM低危 |
+| T30-11-agent-eval | ai-dx-engineer | 材料完成、四学生进行中 | wrapper封存/6次/20min+freeze回执；bit=0顺序A-OLD→B-NEW→B-OLD→A-NEW；四独立沙箱/agent |
+| T30-15-students | t30-student-* | 已完成（评分PASS） | 4/4会话、各21/21 hidden、字段误用0、首跑4/4；两组全对→未证实防错收益 |
+| T30-16-agent-report | ai-dx-engineer / verifier | 已完成（报告GO） | D1–D7准确披露；数据/负结论/4-4-21-21-误用0-首跑4/4不变；R417建议“对照执行、未证实收益、预算顺序不PASS” |
+| T30-17-ppt | ppt-presenter | 已完成 | 25页pptx（SHA B04667B7…）、demo-script、qa-prep30问；T30语法/性能/R304/测试/负结论/应用/限制；待目检/PDF |
+| T30-19-release | release-manager | 进行中 | 分支原子提交、tag v1.4.0、dist候选02、229+订单smoke、交付清单；不push/merge |
+| T30-18-R417 | requirements-analyst | 已完成 | R-417“对照已执行（未证实收益）”：4/4、21/21、误用0、首跑4/4；N=4、token超32k、顺序未控，不记收益/预算PASS |
+| T30-12-resource-script | verifier | 已完成 | verify_resources.py exit0：28源/14测试/构造变异FAIL/负控PASS/错SHA缺件非零；R-144证据齐 |
+| T30-13-requirements | requirements-analyst | 已完成 | R306/R144通过限02，证据/范围已写；R417、R141-143/R512历史不动；全仓cr-at-eol diff-check exit0 |
+| T30-14-app02 | app-dev / verifier | 已完成（R512限02） | 独立02复跑15/15、SHA同；01↔02成功例6/6字节同、错误exit2；verify.py仅绑定/docstring/注释；O1/O2/O3延续 |
+| T30-10-agent-prep | ai-dx-engineer | 已完成（仅材料刷新） | PROTOCOL/DISPATCH/TASKS绑定02与DeepSeek Flash；快照/隐藏oracle/预算wrapper仍待派发前准备 |
+| T30-03b | requirements-analyst | 已完成 | R141-143通过（限候选02）、R144部分（R304/独立资源脚本待）；R306/R417仍待办 |
+| T30-09-docs | docs-writer | 已完成（候选02） | 41/41候选02符合预期、与01证据123/123字节一致；无真实行尾空白；三指南为历史-text CRLF，cr-at-eol检查exit0 |
+| T30-09-skill | ai-dx-engineer | 已完成（候选02） | 18例（16主+2探针）候选02重跑，17/18 check、11/18 run、7预期失败；diff-check干净；DISPATCH待派发前刷新 |
+| T30-06-app | app-dev / verifier | 已完成（R-512通过，限候选01） | 独立复跑15/15、SHA前后一致、成功例字节一致+手算抽查、错误例exit2；155行不凑200；O1--explain未断言为低风险deferred |
+| T30-06-perf-prep | perf-engineer | 已完成（准备，不计时） | lead已实际selftest成功，三规模输入/oracle哈希均与协议一致；尚无LFZ性能数据/正式测窗 |
+| T30-06-ai-prep | ai-dx-engineer | 已完成（准备，不派学生） | 共用增量指南/2任务/4提示/协议与材料哈希快照；无成绩，正式冻结/预算wrapper/学生运行仍待候选 |
+| T30-06 | test/perf/ai-dx/app/docs | 待办 | 黑盒、同题性能、Agent 对照、订单报表示范及指南 |
+
+本轮使用已核实 GPT-6/6.1 low/medium 角色模型。环境基线与独立契约GO齐备，已进入第一个源码实现切片；清理Temp或重建工作区需重做夹具准备。两个新亮点的实际效果均待测。
+
+## 2026-12-03 模型配置完成（静态核查）
+
+team-lead 已修改当前 worktree 14 名角色的 model 行及项目回退模型，仅用已核实可用的 GPT-6/6.1 low/medium 档。各 agent 文件仅 1 行替换；JSON 可解析，14 引用格式与 git diff 检查通过。无价格数据，未做计费试跑；下一步新子任务核实实际可用额度。main 未同步，T30 规范与实现待继续。
+
+## 2026-12-03 T30 设计确认与阻塞
+
+用户确认“检查型记录解构 + 共享 CSV 解析器 + 单遍分组聚合”设计，并准许隔离工作区 `Temp/t30-csv-agent-guard`。team-lead 写出阶段实施计划 `.opencode/team/agents/team-lead/T30-EXECUTION-PLAN.md`。language-architect 与 requirements-analyst 调度均返回 `Insufficient Balance`、没有产物；权威 spec/需求、前端、运行时、黑盒、性能及 Agent 测评均待开展。工作区 Rust 基线命令 `cargo test --offline --release` 因未安装/未发现 `cargo` 而失败。待恢复执行额度及工具链后按设计→契约→测试→实现→两路测评推进；不得将 T28 数字挪用为 CSV 性能结论。
+
 ## 2026-12-01 交付文档收口
 
 docs-writer、test-engineer、perf-engineer、release-manager、tooling-dev、ppt-presenter 与 team-lead 完成本轮刷新：README/指南/测试报告/性能报告/交付清单/PPT/演示稿统一到 T29 + Linux 口径；tooling 将 Windows 专属集成测试限定到 `cfg(windows)`；Linux 实测 693/0、黑盒 182/182、sortviz 通过。Windows 复跑 726/0、182/182。PPT 16 页。未打标签；Python 全套对照与独立复验仍列为后续。证据见 `docs/reports/linux-compatibility.md` 与 `docs/reports/delivery-checklist.md`。

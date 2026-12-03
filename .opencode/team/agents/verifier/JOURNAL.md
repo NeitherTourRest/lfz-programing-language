@@ -1,5 +1,77 @@
 # verifier — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-03 23:16] R-512 候选02 绑定复核（只重跑）
+- 来源: team-lead 轻量启动；app-dev 已将 verify.py 默认 EXPECTED_SHA/evidence 改为候选02 并自跑 15/15，要求只重跑绑定、不重做全审。
+- 完成: 独立用候选02 跑 verify.py（--work 新目录）15/15 PASS、exit0；前后核 SHA；与 01 证据逐例对照成功例字节/错误例 exit2；核 verify.py 变更范围与 main/sample 未变。
+- 产出: docs/reports/T30-orders-review.md 追加“候选02复核”节 + 顶部当前范围提示（保留 01 历史）；证据 Temp/T30-orders-review-candidate-02/（未覆盖 01 与作者02）。
+- 证据: SHA_BEFORE=AFTER=E7C2CD40…CEA8194；6 成功例 exp==act 且 01==02 字节一致（26/49/2/2/27/19B，输出 SHA 同 01）；8 错误例 exit 均 2、消息同（output_io_fail 仅路径含本目录名）；verify.py 623 行=618+5 注释，仅 docstring/DEFAULT_WORK/EXPECTED_SHA/注释变，oracle/夹具/CASES/断言逐字未变；main.lfz c23a4f4c…/sample 4476fafd… 与 01 同。
+- 决策: R-512 通过（GO），当前绑定候选02；候选01 通过作为历史保留；无产品缺陷，观察项 O1/O2/O3 延续。
+- 下一步: team-lead 记 R-512 通过（限候选02）；新候选需更新 EXPECTED_SHA 或 --expected-sha。
+- 阻塞: 无。仅新增报告/本人 STATUS/JOURNAL/项目内 Temp；未改 app/src/tests/spec/需求/看板，未提交或委派。
+## [2026-12-03 23:15] T30 R-144 独立资源见证脚本交付与实跑
+- 来源: team-lead 轻量启动任务，交付并实跑 R-144 承诺的 `docs/reports/T30-independent-evidence/verify_resources.py` 接口。
+- 完成: 实现脚本（候选路径/字节/SHA 校验 + 候选 source-manifest 28 源逐字节比对 + 项目内 Rust 1.90 编译运行 t30_csv_builtin_tests 14 条并解析原始输出 + Temp 变异删内部 poll 断言构造测试失败/前段负控通过 + 反向自检）；在候选02实跑。
+- 产出: docs/reports/T30-independent-evidence/verify_resources.py；docs/reports/T30-resource-witness.md；证据 Temp/T30-resource-witness/run-20261203-231214/（verify.log、results.json、mutation/、mutation-target/）与 run-index.jsonl。
+- 证据: 候选 SHA E7C2CD40…CEA8194/1,209,344B 匹配；manifest checked=28 mismatches=0；tests running=14 passed=14 failed=0 filtered=593 result_ok=true；controls construct copies=30032<total=40000 construction=32、last-agg construction=0、deadline=32、priority=Cancelled、live=Some(false)、read copies=1；mutation demonstrated（构造测试 failed=1，负控 passed=1）；`RESULT: PASS exit=0`。反向：错 SHA→exit2，缺二进制→exit3。
+- 决策: R-144 资源接口已交付并在候选02通过；限候选02，正式发布仍须重建候选复验；非 Windows 释放/硬实时/ csvRead 单行构造内部注入未覆盖如实保留。
+- 下一步: team-lead 记账 R-144；如需可在重建候选后重跑同脚本。
+- 阻塞: 无。早期两次 FAIL 运行（230937/231052）为本脚本解析器调试，已保留于 run-index 不掩；未改 src/tests/spec/需求/看板，未提交/委派。
+## [2026-12-03 23:05] T30-05D 两 CSV 内置 + 资源补证独立审阅
+- 来源: team-lead 子任务（完整启动），按 T30 契约 §3–7 与 05D/资源 BRIEF 独立审阅 csvRead/csvGroupSum 功能、错误/预算/资源边界与新增测试有效性，给两 GO/NO-GO。
+- 完成: 对照源码逐项核 §3–7；回读 783/789 串行 + 789 默认并行日志；本人定向复跑 14/14（--test-threads=1）与 --nocapture；Temp 复制构造无内部 poll 变异体验证反例。
+- 产出: docs/reports/T30-csv-builtins-review.md；证据 Temp/T30/csv-builtins-verifier-{target-01,target-nocapture,mutant-nopoll,mutant-lastagg}.txt；未改 src/tests/spec/需求/看板，未提交/委派。
+- 证据: 定向 `exit=0；14 passed;0 failed;593 filtered`；nocapture `[05D-construct] prefix=30000 copies=30032 total=40000 construction_copies=32`、`[05D-last-agg] copies=30000 construction_copies=0`、`[05D-read] copies=1`、`[05D-priority] reason=Cancelled`、`[05D-live] mid_call_exclusive_open_ok=Some(false)`。生产未改字节级：去掉测试 use 2 行 + 资源块后 evaluator 字节 285884、SHA `6C046F9D…F2D3E` == 候选 manifest `6c046f9d…`；csv 生产前缀 `BC52CFA5…ABC1BB` 不变；候选 `F95889A6…BEEA374`/1,209,344B 未重建。变异体构造测试 FAILED“10000 construction key copies exceed one internal poll window”，前段负控仍 PASS。
+- 决策: 规范符合性 GO、代码质量 GO（含低危非阻塞 O-1/O-2）；本切片非正式发布/非性能冻结，发布前须重建候选并重跑全套。
+- 下一步: team-lead 记账是否采信；可选补强 O-1（构造用例收紧 `copies-pre<=64`）与 O-2（函数值多余键用例）。
+- 阻塞: 无。未覆盖：非 Windows 释放、单次 std 硬实时、csvRead 构造内部单独注入（由 group 代表）、性能/Agent 对照。
+## [2026-12-03 22:21] T30 订单示范应用（R-512）独立验收
+- 来源: team-lead 完整启动任务，独立验收 app/t30_orders 端到端、开发记录与范围，给 GO/NO-GO。
+- 完成: 实际执行 verify.py（--work 指新目录）15/15 PASS、exit 0；前后核 SHA 一致；手算 4 例成功输出、核 8 类错误例 exit2+契约消息、SHA 守卫负控、--explain/help/check/样例 run 均独立实跑。
+- 产出: docs/reports/T30-orders-review.md；独立证据 Temp/T30-orders-review/（results.json、verify-console.log、cases/、sha-guard-negctl/、manual-sample.json）；未覆盖作者 Temp/T30-orders。
+- 证据: SHA_BEFORE=AFTER=f95889a6…beea374；normal/quoted_unicode/empty_result/header_only/negatives_zero/custom_columns_bom_crlf 的 expected==actual 字节一致；错误消息如 `ValueError: CSV 错误（记录 2，行 3，字节列 1，字段 1，字节偏移 34）：引号字段未闭合`；DEV_RECORD 指纹 main c23a4f4c…/verify 1680b307…/sample 4476fafd… 与实测吻合；git status -- app 仅 `?? app/t30_orders/`。
+- 决策: R-512 通过（GO），限订单应用+候选01范围；无产品缺陷，3 条低观察项(O1 --explain 未入 verify / O2 EXPECTED_SHA 硬绑 / O3 范围)。
+- 下一步: 交 team-lead 记账；新候选需更新 EXPECTED_SHA 或 --expected-sha。
+- 阻塞: 无。未改 app/src/tests/spec/需求/看板，未提交或委派。
+## [2026-12-03 15:12] T30-05A F01定向复审关闭
+- 来源: team-lead轻量启动任务，仅核F01原通过条件，不重做两文件或全套审阅。
+- 完成: 核新增8193空键成功路径恰3次poll、完整8193字段/first-match/尾值；移除字段阈值分支仅2次，现断言可拒绝原静态反例，未实际变异。
+- 产出: docs/reports/T30-foundation-review.md追加§6；F01已修复/关闭，当前规范/质量双GO，仅05A；原NO-GO保留。
+- 证据: Get-Content两份F01日志：短名--exact首次0用例不计通过；完整名实际1 passed/0 failed。直接GREEN补覆盖，无新RED；原731属于此前时点，本轮未跑全套、不称732通过。
+- 决策: 无新跨角色决策；只写本人报告/STATUS/JOURNAL，未修源码/测试、提交或委派。
+- 下一步: team-lead继续后续切片与集成验证。
+- 阻塞: 无F01残余阻塞；不延伸认证CSV/evaluator/整项T30。
+## [2026-12-03 15:05] T30-05A 基础接口任务级代码审阅
+- 来源: team-lead子任务，轻量启动；独立于此前设计审阅，不重跑旧测试。
+- 完成: 核brief/实现报告/native diff/契约§2及§5.1，定向读真实value/env；核追加槽旧cell、first-match/插入序、无Value克隆、UTF8双计数、泛型Err与drop、直接包装。
+- 产出: docs/reports/T30-foundation-review.md；规范符合性GO、代码质量NO-GO。F01字段阈值测试假阳性：删字段阈值分支后空键在末尾失败、短键在字节阈值失败，仍满足断言（静态反例，未做变异实跑）。
+- 证据: PowerShell Get-Content核RED八E0599/编译失败、GREEN5/0；全量日志各目标合计731/0。git diff --check两文件exit0，stat161新增行。本次零cargo/旧测试重跑。
+- 决策: 无新跨角色决策；此前设计G01/G02关闭状态不变；未改实现/测试/spec/共享看板，未提交或委派。
+- 下一步: team-lead转runtime-dev定向补8193空键成功路径3次poll等有效见证，提供运行输出后复审F01。
+- 阻塞: F01中严重度阻塞任务代码质量闸门；没有生产实现缺陷或整套CSV验收结论。
+## [2026-12-03 14:55] T30-04 第一次G01/G02定向复审
+- 来源: team-lead轻量启动任务，仅关闭原两问题，不重做全审。
+- 完成: 核原通过条件与契约§2/新增§5.1、semantics/IC§30联动；定向推演8193字段、8191字节后4字节标量、空对象、局部/继承cell与globals/home/REPL查名。
+- 产出: docs/reports/T30-contract-review.md §7；G01/G02已修复并关闭（规范层），当前工程契约GO，仅设计闸门；初审NO-GO不抹。
+- 证据: python -B只读哈希：契约01d001286778c291736a839b5404d4a486cd58f5970b4b2664f2523bee076126；semantics f8a60975c789958152af4a8be99c156c03b597070c9738b88d4ef41e68305c52；IC564ade95177869a5272e501a623608a1bfd2e6f890b29c928913a68329a063be。git diff --name-only -- src tests Cargo.toml Cargo.lock空。
+- 决策: 无跨角色新决策，仅独立复审结论；未改他人文档/源码/测试/需求/共享状态、未提交或委派。
+- 下一步: team-lead继续既定接口评审与实施，真实构造/取消/释放/捕获待实现后验收。
+- 阻塞: 本次无；无新ABI实跑、无cargo或旧基线重跑，不以设计GO冒充产品通过。
+## [2026-12-03 14:46] T30-04 需求增量补审
+- 来源: team-lead补充输入，核最终可读小修版，不重读历史/不重跑旧基线。
+- 完成: 复读REQUIREMENTS532–556及需求owner状态；7条R-ID逐项对契约，确认release同候选、待交付runner、订单示范不新增200行门槛。首读旧版不作为最终问题。
+- 产出: docs/reports/T30-contract-review.md §6；新增矩阵静态GO，无新增阻塞，原G01/G02仍打开；需求SHA5007e2755d5aa2be9b9e230ad98483c8dbee0f0722ef68f6db8bb24f6dbd8858。
+- 证据: PowerShell ParseInput筛选10段命令零语法错误、EXECUTED=0；真实Temp/T30/target/release候选路径True，默认target路径及待交付runner/应用七文件False；报告区分不存在与约定。
+- 决策: 无；$candidate跨行复用须预赋值、同错仅在共同消费位置比较、R144需lib同宿主见证作为执行前提说明。
+- 下一步: team-lead回架构师闭合原G01/G02，后续owner实现runner再实际验收。
+- 阻塞: 契约工程NO-GO未变；未执行任何T30产品/runner/旧Rust测试。
+## [2026-12-03 14:43] T30-04 独立架构契约审阅
+- 来源: team-lead子任务，完整启动；只验证不修复，不重跑旧726基线。
+- 完成: 全读T30契约、三spec增量/旧规则、原确认提案与需求矩阵；核真实AST/parser/modules/graph/evaluator/env/error/formatter/lib/value/builtins接口，推演CSV关键字节边界。
+- 产出: docs/reports/T30-contract-review.md；需求范围GO，工程/一致性NO-GO；G01对象批构造无内部poll ABI，G02旧局部cell/全局动态查名范围歧义。
+- 证据: python -B只读探针输出OBJECT_DELEGATES_TO_FROM_FIELDS=True、FROM_FIELDS_FULL_LOOP=True、FROM_FIELDS_HAS_POLL=False、NEW_CSV_IMPLEMENTATION_EXISTS=False；git diff --name-only -- src tests Cargo.toml Cargo.lock无输出。首探针ValueError已如实记录，未冒充产品失败。
+- 决策: 无跨角色决策，仅向team-lead报告待owner裁定；无ADR、源码/spec/tests改动、构建、LFZ运行、Git提交或委派。
+- 下一步: 架构师闭合G01/G02后定向复审，不扩大到旧基线重跑。
+- 阻塞: 当前契约不得作为无歧义冻结版本放行；产品和两亮点实测未覆盖。
 ## [2026-09-27 22:30] T11 修复批次全量复验（7 类修复）—— 【通过】
 - 来源: 任务书「T11 修复批次全量复验（独立验收·只验证不修复）」（team-lead 调度，完整启动）。
 - 被验产物: **`target\release\lfz.exe`**（**710144 B**，mtime `2026-09-27 22:26:59`，SHA256 `619AFD2E…`）= `cargo build --release` 从当前工作树源码构建（二跑 0.03s 无重编译 = 与源码同源）；**未用 `dist\lfz.exe`（704000 B，修复前）**。源码基点 HEAD `34e445f` + 未提交 `src/{builtins,cli,error,evaluator,parser}.rs`。
@@ -335,3 +407,95 @@ cea78b7原始窗口，dist76ac4cb，684样本/19阈值/9能力/交付路径证�
 
 ### [2026-11-21 10:37] 源码阅读注释独立审阅
 2026-11-21 10:37 源码注释独立审阅完成。对照 src、app 的本轮注释和对应实现，发现内置注册表历史计数、模板默认值的求值时机、异常位置文档附错函数、顶层导入检查的实际入口，以及逐行回调第二个参数。已按行交 team-lead 和各 owner；本次只做静态核查，统一编译、应用测试由 team-lead 执行。 核查依据涉及 builtins.rs 注册表及四个专用名、evaluator.rs 模板实例化与错误帧及逐行回调、parser.rs 的 parse_stmt_seq。
+
+## [2026-12-03 15:49] T30-05B CSV reader 独立切片审阅
+- 来源: team-lead子任务，轻量启动；只核新reader，禁止重跑旧全套/重复05A。
+- 完成: 逐核brief/冻结契约§4/§5/§6、作者完整报告和目标源码哈希；最小定向验证计数溢出、真实8192边界、解码内部轮询、Windows活host释放。
+- 产出: docs/reports/T30-csv-reader-review.md，规范NO-GO、代码质量NO-GO；F01 field溢出先消费逗号，at从offset0错成1；F02取消后跨16,385字段复制无内部poll。
+- 证据: Temp/T30/csv-review-probes-run.txt实跑3条2通过1失败/exit101；csv-review-decode-run-v3.txt实跑1条阈值失败/exit101，token真实触发且末尾返回Cancelled；midscan与Windows定向各1/1 exit0。v2无效allocator探针失败保留，不充产品反例。原csv hash始终A4A0D12920460B4E91DA85E36AE97B04557D85E579A271F7AC02C6A56BF89994。
+- 决策: 无跨角色决策。只写报告/本人状态日志/当前worktree Temp/T30一次性工件，不修实现/正式测试/spec/共享看板，未提交或委派。
+- 下一步: team-lead转runtime-dev处理F01/F02；修后仅复验原通过条件。05A结论不变，未接LFZ业务不算本切片缺陷。
+- 阻塞: 两项缺陷打开；本轮零Cargo/旧全套重跑，未认证整项T30或性能。
+
+## [2026-12-03 16:00] T30-05B F01/F02第一次定向复审
+- 来源: team-lead轻量启动，仅闭合原通过条件及修复直接影响，关注新增全局allocator隔离，不全量重审。
+- 完成: 原F01/F02已修复/关闭；本轮counter2/2、cancel/deadline1/1 exit0，空字段/单Unicode长字段阈值及转义/UTF8首错正控通过。核field/record推进前检查、EOF、offset/line/column安全注入与线性字符解码。
+- 产出: docs/reports/T30-csv-reader-review.md追加§6；当前规范GO、质量NO-GO，新增唯一阻塞F03。外线程单字节分配在零reader/decode调用下令hit=true/copies=1/cancel=true，证明新增allocator非线程隔离；裸指针在途回调生命周期风险仅静态说明，未执行UAF。
+- 证据: Temp/T30/csv-review-fix1-f01.txt、csv-review-fix1-f02.txt、csv-review-fix1-probes.txt、csv-review-fix1-isolation-v2.txt；最终外线程负控1失败exit101。首版alloc/dealloc未实际触发的无效探针原件保留；v2增加black_box/volatile后真实触发。目标hash始终3E188DAF095B5FB4907B74B2E0085FC7589B54FF42D483FCEE51E5C4B2A92ABC。
+- 决策: 无跨角色新决策。未改src/tests/spec/共享看板或初审工件，无提交/委派；作者16/16与未注册CSV的Cargo732仅回读，本轮未跑Cargo/全套。
+- 下一步: team-lead转runtime-dev处理F03，定向复验外线程负控、见证自身正控及解除武装生命周期安全。
+- 阻塞: F03测试设施隔离/unsafe生命周期风险；不把未来lib注册或LFZ内置当本轮缺陷。
+
+## [2026-12-03 16:09] T30-05B F03定向复审关闭
+- 来源: team-lead轻量启动，仅核F03原通过条件，不重审F01/F02或全reader，控制额度。
+- 完成: 核TLS owned Arc/Instant、!Send RAII guard正常/失败/unwind解除、allocator try访问/重入/teardown安全，无原裸指针在途悬空。当前规范GO、质量GO，仅reader切片。
+- 产出: docs/reports/T30-csv-reader-review.md追加§7，F03已修复关闭；原NO-GO/失败历史保留。新编译exit0，外线程实际分配负控、自身/guard生命周期正负控、cancel/deadline见证各1/1 exit0，完整日志Temp/T30/csv-review-f03-*.txt。
+- 证据: 完整hash F045FED09502D01AD26B750622B7545C0E5174251DF4BC0896C8F15F411854B9；当前/原只读快照生产前缀均BC52CFA51CEF77DC740EAC04173CA745DC4A89FFDC566226B9E9D68C3DABC1BB，PREFIX_EQUAL=True。回读作者真实RED与定向GREEN及独立串行/默认并行18/18原件，本轮未跑Cargo/全套。
+- 决策: 无跨角色新决策；仅报告/本人状态日志/当前Temp新工件，不改实现/正式测试/spec/共享状态/旧验证原件，无提交/委派。
+- 下一步: team-lead继续后续协调，未来模块注册、LFZ业务与性能另验。
+- 阻塞: 无本切片残余阻塞。
+
+## [2026-12-03 21:08] T30-05C1/C2 记录解构完整语法集成独立审阅
+- 来源: team-lead子任务，轻量启动；聚焦原生diff及跨owner接缝，只验证不修复，不重跑Cargo全套。
+- 完成: 核四类型/双span/Soft EOF/元数据深度、模块所有字段、单次RHS与实际方法字段、批发布/副作用/旧cell、globals/home/REPL/继承/while、InvalidGraph及attempt白名单；核257分配时序负控与TLS helper修正。
+- 产出: docs/reports/T30-record-integration-review.md；规范GO、代码质量GO，仅当前语法切片。Q01未使用Spanned导入为低非阻塞。
+- 证据: Temp/T30/record-review/probe.ps1真实Cargo定向31/0、witness4/0（有重叠）；真实源码快照只删precommit poll，rustc编译exit0、原测试1失败exit101。作者16/0、串行/并行各775/0原日志独立回读，未冒称本人全套实跑。
+- 历史: 作者原RED/allocator abort/断言失败及本人PowerShell warning中断、path harness构建失败均保留；最终完整源码快照无桩编译，变异失败确为目标断言，不是编译失败。未改任何src/tests/spec/需求/看板或旧证据，无提交/委派。
+- 决策: 无跨角色新决策。05A/05B已关闭问题状态保持，CSV生产前缀仍BC52CFA5…ABC1BB逐字符相同。
+- 下一步: team-lead继续后续内置/工具链/实测协调；Q01交owner按需清理。
+- 阻塞: 无当前切片阻塞；本次GO不代表完整T30/全项目交付。
+
+## [2026-12-03 22:22] T30 55 项新黑盒与夹具修正独立审计
+- 来源: team-lead 子任务，完整启动；固定功能候选 01，只验证不修复，不重做全量设计审阅。
+- 完成: 逐层复核 run-01/run-02 的 55 例原始 stdout/stderr/json/exit、输入与源码快照 SHA；核对首轮 4 个失败归因；独立按契约重生成输入并显式固定候选重跑 4 个修正案例、16MiB N/N+1、--timeout-ms 0 及 2 个普通案例；核对 CLI 错误键、默认测试发现与旧 182/REPORT/矩阵未改。
+- 产出: `docs/reports/T30-blackbox-audit.md`；`Temp/T30-blackbox/audit-verifier-20261203/`（audit.json、逐例流、一次性脚本）。
+- 证据: run-01 51/55 FAIL4、run-02 55/55 FAIL0；两轮各 166 个原始流，重算 SHA 0 不符；两轮 case-spec 55 例完全相同；独立重跑 10 例与原始流逐字节一致；候选 F95889A6…BEEA374/1,209,344B 前后不变；旧 limit_n1 夹具产品字段 3、新夹具字段 1，oracle 未改。
+- 决策: G1 证据真实性 GO、G2 夹具修正合规 GO；未开产品缺陷单。旧 runner before-SHA 未归档、后续字段溢出场景不再覆盖为已披露残余，不阻塞。
+- 下一步: team-lead 决定是否采信并迁移 55 例；建议迁移前补“limit_n1 溢出落在后续字段”用例。
+- 阻塞: 无当前审计阻塞；同宿主资源/内部 poll/取消时序与性能不在本批范围。
+
+## [2026-12-03 22:34] T30 测试迁移独立复核（默认一键集合 + 扩展 runner）
+- 来源: team-lead 子任务，完整启动；固定候选 01，只验证不修复，聚焦迁移真实性/旧用例保全/新增判别力。
+- 完成: 独立实跑默认 test --json 两次（229/229、0 失败、exit0、逐例稳定、SHA 前后不变）与扩展 runner（56/56、exit0、SHA_UNCHANGED true）；旧 182 与迁移前 legacy 日志逐 path/verdict 比对 0 缺失/0 非 PASS/0 改名；cases.json 139→157 仅追加 18；新增 47 唯一/非空断言；字段 3 N+1 错误期望负控 FAIL/exit1；CSV 数据错误默认 span 4:23 + 扩展 script_pos；--timeout-ms 0 未被 attempt 吞。
+- 产出: docs/reports/T30-migration-review.md（GO）；Temp/T30-migration-review/（run1/run2 JSON、ext-56 report+raw、复核脚本、probe_field3_wrong.lfz）。
+- 证据: 候选 F95889A6D71898C961256F9177B78A67F8C188FAF3F80ED2B10049B43BEEA374 前后一致；默认 229 前缀分布 43/29/6/12/139；old_missing=0、old_nonpass=0、name_diffs=0；旧 55 case-spec 字段 0 差异，仅新增 script_pos 14 例；旧 21 扩展脚本字节一致；16MiB 输入实测 16,777,238/16,777,239 B。
+- 决策: 迁移 GO；未发现缺陷单。src/spec/需求无证据显示被迁移改动（mtime+SHA+git tests/lfz 未改），但无迁移前 src 快照做字节级前后 diff，已披露。
+- 下一步: team-lead 可记录迁移完成（限固定候选与一键/扩展入口）；正式发布前重建候选后重跑 229+56。
+- 阻塞: 无本切片阻塞；同宿主资源/内部 poll/取消时序/性能不在本次范围。
+## [2026-12-03 23:55] T30 CSV 性能窗口 window-20261203-04 独立复算审计
+- 来源: team-lead 子任务（完整启动），独立复算 T30-CSV-20261203-04，只验证不修复，给 GO/NO-GO。
+- 完成: 不复用 harness/verify 判定函数，另写 Temp/T30-audit-04/audit.py 从 manifest 原始样本与 CSV 独立重算；核哈希/字节、样本完整/轮次交替/无重复、三档统计、独立 oracle、每轮 raw stdout/stderr/exit、30 内存样本/marker/负控、peak==current 披露、口径与冒称、失败窗口隔离。
+- 产出: docs/reports/T30-performance-audit.md（GO）；Temp/T30-audit-04/audit.py、audit-output.txt、verify-results-log.txt。
+- 证据: 候选 E7C2CD40…A8194/1,209,344B、freeze 7F1B8E1E…390B/3,636B、manifest AD9BBA51…E16A/160,271B 全部实核一致；源码 28 项 mismatches=0；formal=54 warmup=6 startup=54 mem=30，114/114 流 exit0+stderr0+raw==oracle+LF；三档 wall/启动/净时/比率/峰值逐项与报告一致；oracle 独立重算与冻结一致，输入 paid/void/skip/64组/单BOM/标题一致；负控 64MiB peak 79,892,480>current 12,394,496；verify_results.py 实跑 exit0 OK。
+- 决策: GO（限数据完整性/统计复算/oracle/样本/内存与报告一致）；非阻塞低危 O-1（peak==current 仅举 10k，100k/1M LFZ 亦 3/5 相等）、O-2（02/03 历史验证器不可复跑，未消费）；时钟真实性无外部见证，报告已自披露。
+- 下一步: team-lead 可据本报告记录 CSV 窗口独立复算通过；O-1/O-2 交 perf-engineer 按需补措辞/落盘，不阻塞。
+- 阻塞: 无；未重跑正式计时、未开新窗口、未改 benchmarks/src/tests/spec/需求/看板、未提交/委派。
+
+
+## [2026-12-04 00:45] T30 R304-20261203（候选02）独立复算审计
+- 来源: 父会话 team-lead 子任务（完整启动）；只验证不修复，给 GO/NO-GO，不重跑正式计时。
+- 完成: 自写 Temp/t30-r304-audit/recompute.py（不 import assess/run）从 window.json 原始样本重算 19 项每组中位数/净时/启动占比/new-old/new-t12/PASS-FAIL 与 struct 目标；核协议 SHA、19 原阈值/组序/2预热+7正式/5s/15s/JSON 规则；核 old/t12 与冻结输入 SHA（父子项目三方）；核对 run 副本仅 3 处路径改动；核候选02/source 前后 SHA、能力组9项与 dist 探针不混入门禁、无 Python 侧被测；交叉 assessment/报告。
+- 产出: docs/reports/T30-R304-audit.md（GO，0 阻塞；O-1 低 EOL 可复现、O-2 低 source 25/28 覆盖、O-3 无影响 preflight BOM）；Temp/t30-r304-audit/{recompute.py,recompute.log}。
+- 证据: protocol 74934a4e…f1bb(git HEAD blob 同,无改)；window SHA 9D931894…131A；formal=532 warmup=152 counts 19/0/0；struct 17.9315≤62.62186(89.4598×0.7,-79.9558%)；684 全 exit0/stdout=oracle/stderr 空、每组 7+2 index 唯一；old 149b184e… t12 47ed2bfe… new E7C2CD40…；frozen process_measure/before/before-small SHA=协议,父项目同字节；worktree t12 仅 CRLF/LF(内容逐字节同)；28 源=manifest；assessment 与报告 19 行/9 能力/探针 0 不一致。
+- 决策: R304-20261203 GO（限候选02/本机/原19项/本窗口）。裁定 worktree t12 输入与协议字节不符=可接受等价（内容同、仅 EOL；用父项目冻结 LF 副本满足协议 SHA），不需重跑、不需用户/架构单独裁决，建议 team-lead 记录等价偏差并可选修 LF 可复现。
+- 下一步: team-lead 记 R304 复验通过限候选02；CSV window-04 另路复算不在本任务。
+- 阻塞: 无。未改 benchmarks/src/tests/spec/需求/看板/DECISIONS；未提交/委派。
+
+
+## [2026-12-03 23:30] T30 Agent 对照评分/证据完整性独立审计
+- 来源: team-lead 子任务（完整启动），只验证不修复；审计 manifest/verify/hidden/transcripts/ledger/sealed/freeze-receipt/两轮日志/结果报告。
+- 完成: 独立重跑 verify.py（新 work-root）exit0；核 4/4、21/21×4、field_misuse0、first_run4/4、product_calls2/debug0；核候选/材料/hidden22/42/转录/sealed/final/ledger事件全部 SHA；核封存先于产品调用、首跑绑定首版、无绕过/补跑/改源码；证明评分器修复 diff 精确为 marker bytes（逆向 patch 还原冻结 25,557B/BAA924F2…）；核抽签真实（Get-Random 23:18:36 bit=0）；核转录真实但 4/4 非法 JSON；核 token 实测与超限；核报告披露。
+- 产出: docs/reports/T30-agent-eval-audit.md；Temp/T30-verifier-audit/（verify-run-audit.log 11,961B SHA 6c2ddef7…、hash-audit.txt、脚本、DB 只读查询）。
+- 决策: 评分/数据完整性 GO；协议/报告完整性 NO-GO（D1 并发执行实际顺序 B-OLD 最先、D2 token 36,077–39,419 >32k 且“不可观测”不实、D3 四份 transcript 非合法 JSON、D4 budget_ok 空校验、D5 评分器哈希引用、D6 wall 标签、D7 42×4 算术）；收益结论“新增语法，未证实 Agent 防错收益”成立；R-417 不得记预算/顺序全部 PASS。
+- 下一步: team-lead 将 D1–D7 转 owner；结果报告修订后我可复验；R-417 按“对照执行完成、未证实收益”记录。
+- 阻塞: 无；未改学生/manifest/verify/hidden/需求/看板，未提交/委派。
+
+
+## [2026-12-03 23:34] T30 Agent 结果报告修订复核（D1–D7）
+- 来源: team-lead 轻量启动；只核修订报告/harness 是否关闭 D1–D7，不重跑学生/评分。
+- 完成: 核 results 14,378B/184DD603…56DA 与 harness 11,617B/4DE7FAFA…3B05；逐项核 D1 并发/实际顺序、D2 token 超 32k、D3 transcript 非法 JSON、D4 budget_ok 恒 true、D5 实际评分 verify B6564A4C、D6 wall 两口径、D7 84 runs；核数据哈希/run02 解析与负结论未改。
+- 产出: docs/reports/T30-agent-eval-audit.md 追加 §13（修订复核）；STATUS 更新。
+- 决策: 报告完整性 GO（D1–D7 已准确披露，无新夸大；首次 NO-GO 保留为历史）；评分/数据 GO；收益结论“新增语法，未证实 Agent 防错收益”成立；R-417 不记预算/顺序 PASS。
+- 残余: manifest usage_note 旧措辞、无 normalized transcript、verify.py 仍输出 budget_ok=True（已限定）、harness 历史状态行、variant null/default 措辞；不阻塞。
+- 下一步: team-lead 按修订版记录 R-417；后续若改 manifest/transcript/verify 再复验相应项。
+- 阻塞: 无；未改报告/数据/需求，未提交/委派。

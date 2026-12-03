@@ -1338,3 +1338,57 @@ root裁决保留attempt可观察列，采用CODE行首TAB一对一、CODE行尾�
 
 ### [2026-11-18 00:00] [language-architect] T27 findIndex 契约冻结
 findIndex 加入现有高阶内置表，延续局部、捕获、全局绑定优先及 filter 的浅快照和类型契约。首次匹配返回快照索引。同批 join 改用同步借用，保持校验顺序。三 spec §28 与 T27-contract 记录接口和验收。
+
+### [2026-12-03 14:23] [team-lead] 按角色分配 GPT-6/6.1 与推理档
+
+用户要求仅用 GPT-6/6.1 且控制有限额度。当前 worktree 架构与独立验收为 `openai/gpt-6.1-sol#medium`；调度、前端、运行时、工具链、黑盒、性能、应用及 AI 指南为 `openai/gpt-6-sol#medium`；需求为 `openai/gpt-6-luna#medium`；人类文档、发布及演示为 `openai/gpt-6-luna#low`。项目回退为 GPT-6 Sol，不选择 6.2/Fast/high/max，不做额外计费探测。模型 ID 和 variant 经目录核实，但目录没有价格，不能确认型号价格排序或余额已恢复。保留所有角色提示词与权限；配置更新不替换现有会话所选模型，也不自动重跑失败子会话。main 未同步。
+
+### [2026-12-03 14:35] [language-architect] T30 记录解构与 CSV 权威契约定稿
+
+- 来源：team-lead T30-01；用户已确认提案，直接收敛，不重新扩大设计。先追加本 ADR，再修改三 spec §30 与新增 `docs/spec/T30-contract.md`。本次是实施契约定稿，独立及 core/runtime 评审仍须由 team-lead 安排，不冒称实现或验收完成。
+- 候选与区别：
+
+| 候选 | 与现有语言比较 | 裁定 |
+|---|---|---|
+| 检查型记录解构 | JavaScript 对象解构不以本形式运行时检查四种精确标签；TypeScript 注解不在运行时验证外部数据。LFZ 是同名字段投影、逐项动态检查、原子发布不可重绑定名字 | 选为防错特色；不声称全球首创 |
+| 共享 CSV + 单遍分组内置 | Python csv.DictReader 需用户逐行写转换/聚合；LFZ 两接口共享严格解析器，提供固定四字段配置的融合路径，不引入 SQL | 选为任务性能特色，收益待独立测量 |
+| 订单 DSL/静态 schema/隐式金额转换 | SQL/数据框式整套查询系统扩大实现面；隐式转换掩盖原始字符串 | 拒绝；无新 DSL、静态类型系统或自动转型 |
+
+- 优先级/解析：不新增运算符，不改变原优先级/结合性。只在 `let` 后 `{` 进入非空解构模式；类型标签仍为普通 IDENT，四种拼写仅在标签位置识别。不支持 var、重命名、嵌套/默认值/剩余模式。花括号内 Soft 换行，不改变 RHS 原表达式规则。
+- 作用域/类型：沿现词法作用域、cell 捕获、同层后声明遮蔽旧槽。先求 RHS 一次，再书写序验证并暂存；成功一次批量发布，失败不动声明目标，但 RHS 副作用不回滚。四标签精确匹配，无 int→float 加宽；CSV 所有字段始终 string。
+- CSV：原字节直接读、不经源码 loader；开头一份 UTF-8 BOM 丢弃，其余 BOM 是数据。LF/CRLF 分记录，引号内换行保原字节，任何裸 CR 拒绝。固定 16MiB 逻辑记录 raw 上限（终止 LF 不计、终止 CR 计；引号内 LF 计），8KiB 缓冲，与 T19 原始字节策略一致但逻辑记录而非物理行。空文件缺标题错误，标题专用空/重名检查，空白不 trim。
+- 错误/预算：沿现 13 类，无 E-xxx 用户输出。CSV 数据错误附独立 raw byte offset/物理行/字节列/记录/字段，不冒充脚本 Span。金额转换沿实际 `int(string)` 的 trim + 可选正负号 + ASCII 十进制 i64；转换越界 ValueError，累计 checked_add 溢出 OverflowError（新增专用细分，显式允许 attempt 捕获，不改变 Capacity 不可捕获）。CSV native 仅检查取消/截止、不扣 AST 步，保同步 IO/TOCTOU/分配失败边界。
+- 分工：core 独占 AST/parser/error 及核心遍历/模块声明分析；runtime 独占 env/evaluator/builtins/新共享 csv 模块；tooling 仅模块注册及统一构建。固定 API、消息模板、所有权、确定性 JSON 和逐条审阅清单见 T30-contract；旧测试、旧性能门槛及 T29 证据均保留。
+
+### [2026-12-03 14:52] [language-architect] T30 G01/G02 首次闸门修正裁决
+
+- 来源：team-lead要求依据独立审阅 `docs/reports/T30-contract-review.md` §3修正，未复审通过前不放行实现。实际 `StructObj::from_fields` 无内部poll；make_closure跳过globals，原契约确有ABI缺口和捕获表述歧义。
+- G01：保留内部每最多8192处理字节或字段的轮询承诺。runtime在value.rs新增crate内部 `Value::try_object_with_poll<E,F>` 和 `StructObj::try_from_fields_with_poll<E,F>`，消费owned字段Vec，以仅返回 `Result<(),E>` 的host闭包注入native poll；E无Error/Clone约束。字段原插入序保留，索引保first-match，平均线性构造；键复制分UTF8合法边界小块并按复制字节/完成字段双计数轮询，不能准备Vec时poll后再调用无poll旧构造器。失败丢弃私有部分索引及全部输入，成功后才包装/返回，取消不发布。旧object/from_fields签名和无poll行为保持；value不引用Env/Invoke/Interp/执行限额类型，单次哈希/分配仍非硬中断。
+- G02：旧cell只指实际捕获的局部或继承捕获；未捕获全局不变成快照。入口顶层、定义模块globals和REPL根环境仍动态查当前名字。明确验收判据：全局先x=1/old闭包再解构x=2，old为2；同样顺序置函数局部，old保旧cell为1。普通let/home/继承捕获规则不改。
+- 三spec中必要的semantics/interface及T30-contract同步；syntax无文法变化无需改动。错误类、功能范围、需求与旧测试/R304门槛不变；本ADR不表示独立闸门已通过。
+
+### [2026-12-03 22:14] [team-lead] 团队模型回退 DeepSeek Flash
+
+依用户指令，将当前隔离工作区 14 个角色的 model 统一恢复为 `deepseek/deepseek-flash`，并移除 `opencode.json` 的 OpenAI 默认模型覆盖。此前 GPT-6/6.1 配置及按角色分档的 ADR 仍作为历史记录保留，不删除。恢复原因包括 ChatGPT 额度中断（三个子任务未产出）；本次仅恢复模型选择，不改角色提示词、权限或任何产品代码。静态核查 14/14 一致、JSON 可解析。已中断的 55 新黑盒、CSV 资源补证、订单示范三项任务在原会话续派；不因模型更换重做已完成或已审通过的切片。DeepSeek 实际额度/调用可用性须由新子任务结果证实，不能预先宣称恢复。
+
+### [2026-12-03 22:25] [runtime-dev] T30-05D test-only 分配见证扩展
+
+- 来源：`T30-05D-RESOURCE-BRIEF.md`；原 05D 报告缺运行中精确注入、构造内终止及取消后同宿主释放的确定性证据。固定功能候选01 由 tooling 构建，本轮只补测试。
+- 决定：在已审 `src/csv.rs` 的 `#[cfg(test)] pub(crate) mod tests` 内最小扩展线程本地分配见证：新增 1-based `trigger_at`（`usize::MAX` 为纯计数不触发）、`CancelAndDeadline`（同一分配同时置 cancel 并等到期）、`CancelAndPause`（置 cancel、置 entered、自旋到 release，供宿主探测）。仍为线程本地 owned + RAII，`Drop` 清理 TLS 并递减尺寸预筛选计数；不新增第二个 allocator、进程全局裸指针或生产专用钩子。`src/csv.rs` 生产前缀 SHA256 仍 `BC52CFA5…ABC1BB`。
+- 影响：仅测试设施；允许 verifier 在独立审阅中复用/复核。产品契约、错误模型、reader/value/env/AST/parser/error/modules/lib 均未改；固定候选01 字节不变。
+- 证据：定向 14/14、完整串行/默认并行各 789/789（783+6）；详见 `docs/reports/T30-csv-builtins.md` 2026-12-03 22:25 节与 `Temp/T30/csv-builtins-resource-*`。
+
+### [2026-12-03 22:29] [test-engineer] T30 黑盒默认迁移与 span 断言落点
+
+- 来源：team-lead 子任务书（基于 verifier `T30-blackbox-audit.md` 两闸门 GO 与 §4.2/§4.4 残余建议）。
+- 决定：默认 `lfz test` 继续只按 runner 契约发现 `tests/**/*.lfz`（排除 `fixtures/`）；T30 默认新用例用**自包含**脚本写 `tests/csv/`，负例用 `tests/fixtures/t30/` + `cases.json`。**argv/`check`/`repl`/`--timeout-ms` 驱动的 21 个进程级脚本不放自动发现域**，保留在 `tests/fixtures/t30/ext/` 供 `tests/t30_csv_cli.py` 显式运行。
+- 关键限制：`cases.json` schema 只有 `path`/`name`/`expect.error`，**不能表达 line/col/message/CSV 数据位置**。因此负例只登记错误类；CSV 数据错误的精确脚本侧 span 放在 LFZ 脚本（`attempt` 错误对象的 `line`/`col`）与扩展 runner 的 `script_pos` 断言，不改清单 schema。
+- 判别例：保留 N+1 字段 1，新增 N+1 字段 3（同一 record/line/byte-column/offset，`field=3`）；扩展 runner 总数为 56。
+- 证据：默认 229/229、扩展 56/56、候选 SHA 前后一致；`docs/reports/T30-blackbox-migration.md`、`Temp/T30-migration/`。不表示 verifier 独立验收或同宿主资源通过。
+
+### [2026-12-03 22:55] [tooling-dev] 功能候选 02 重建并固定，toolplan 夹具来源披露
+
+- 来源：用户任务书（源码 writer 全停后重建正式功能候选 02，供 perf/AI/verifier 在同一字节上冻结使用）。
+- 决定：以当前源码（`src/**/*.rs` 26 + `Cargo.toml`/`Cargo.lock`，共 28 项）唯一构建 `cargo build --offline --release`，候选固定为 `Temp/T30/functional-candidate-02/lfz.exe`，1,209,344 B，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`；候选 01 未覆盖（`F95889A6…BEEA374`）。产品代码文本与候选 01 等价：csv 生产前缀 `BC52CFA5…ABC1BB`、evaluator 去测试块重建 285,884 B `6C046F9D…F2D3E`；两个文件差异仅在 `cfg(test)`。二进制 24 B 差异位于 PE 头/.rdata 链接元数据，`.text` 段相同，但 SHA 不同，故下游不得沿用 01 运行证据。
+- 影响：perf/AI/verifier 应绑定 02 的真实 SHA；`docs/reports/T30-functional-candidate-02.md` 给出全部命令/退出码/计数与未覆盖；源码清单构建前后 0 变化。
+- 环境披露：既有 `app/verify_toolplan.py` 硬编码 `Temp/T18-A-tooling/fixture.exe`（SHA `51B83F05…7BEE`）在本工作区缺失；本任务从父级项目 Temp 只读复制同字节夹具补齐后 7/7 通过，失败原件保留于 `Temp/T30/functional-candidate-02/app/toolplan-missing-fixture.error.log`。该复制不涉及产品/测试源码，其他工作区复现需先备同 SHA 夹具。不构成本轮发布、性能或独立验收结论。

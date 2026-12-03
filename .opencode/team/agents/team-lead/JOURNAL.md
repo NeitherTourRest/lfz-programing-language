@@ -406,3 +406,386 @@ T28 在可安全移动原数组缓冲时优化 push 自赋值，已有别名仍�
 ### [2026-11-21] T29 回调与性能验收
 
 T29 候选 `f0d483f7…a4ed9` 通过一次正式 R304 及独立复算。19/19 项达到原绝对门槛，684 个样本输出正确。结构体 8,000 项 15.2285 ms，较原基线降低 82.98%。数组管道与字符串映射定向对照各六轮全胜；同一候选通过 726 项 Rust、182 项 LFZ 黑盒、17 套既有回归及十组独立差分。T29 收录 T27 的 `findIndex`、T28 的数组追加优化。已选定这份实测产物作为交付候选，证据见 docs/reports/T29-callback-frames.md 和 docs/reports/T29-independent-verification.md。
+
+### [2026-12-03 13:54] T30 用户确认后的实施准备与阻塞
+
+获用户许可创建隔离 worktree，原生工具默认放在项目目录外，随即使用 `git worktree move` 移到项目内已忽略的 `Temp/t30-csv-agent-guard`，并新建同名分支；未提交或推送。architecture 与 requirements 两次派工均返回 `Insufficient Balance`，没有 spec/需求产物。team-lead 在本人目录编写 `T30-EXECUTION-PLAN.md`，未改产品或其他角色文件。`cargo test --offline --release` 退出 1，PowerShell 报 cargo 不可识别；`Get-Command cargo` 与 `$HOME/.cargo/bin/cargo.exe` 均无。待恢复角色调用与 Rust 工具链后继续。
+
+## [2026-12-03 14:23] 按角色配置 GPT-6/6.1
+- 来源：用户要求仅用 GPT-6/6.1、按角色分配并控制有限额度。
+- 完成：读取官方 agents/config 文档、可用模型目录；修改 14 个角色的 model 行及项目默认回退模型，仅用 low/medium，保留提示词/权限。
+- 产出：`.opencode/agents/*.md`、`.opencode/opencode.json`；JSON 可解析，14 引用核查通过，Git numstat 每个 agent 仅 1 行替换。首次 PowerShell git show 全文 Unicode 比对未通过，随后实际 git diff 确认仅 model 行变化。
+- 决策：不用 6.2/Fast/high/max，未做计费试跑；目录无价格，不声称已验证便宜程度或实际余额恢复。
+- 下一步：新子任务继续 T30，main 未同步，现有会话选择模型不自动替换。
+- 阻塞：Rust 工具链未就绪，OpenAI 额度未实际验证。
+
+## [2026-12-03 14:30] 恢复 T30 规范及环境任务
+- 来源：用户“好的，现在继续之前”。
+- 完成：先读状态/看板/本人 STATUS 及计划，更新任务表与依赖账本；按新模型重启架构师与工具链工程师两个无写冲突的任务。
+- 产出：`T30-PROGRESS.md`；子会话 `ses_dc56a2904ffeJU9QtCAiKyA8mP`（架构）、`ses_dc569ea45ffes3exqHTMWQTghI`（环境），均仅已调度，未收到完成证据。
+- 下一步：收回规范与基线，派需求与独立契约审阅，再开始 RED→GREEN 实现。
+- 阻塞：工具链与实际调用结果仍待确认，不宣称规范或实现已完成。
+
+## [2026-12-03] T30 基线失败首轮处置
+- 来源：tooling-dev 返回 Rust 环境报告。
+- 完成：核读环境报告、STATUS 与 Windows fixture 路径，确认仅首 lib 目标 532/12、exit101，不是绿基线；授权同角色第一次修正，在项目内准备真实工具链/夹具依赖，不改测试或源码。
+- 产出：报告 `docs/reports/T30-environment.md`，首轮原始日志 `Temp/T30/cargo-test-offline-release.txt`；续派原 tooling 会话复核全部缺失/竞态并完整复测，架构师任务未重复派发。
+- 下一步：等待复测和规范结果后继续依赖链。
+- 阻塞：12 项失败根因未逐项证实，不能仅用共同 OS code 3 断定同源。
+
+## [2026-12-03 14:37] T30 环境修正基线收回
+- 来源：tooling-dev 第一次修正完成报告。
+- 完成：核读报告与成员 STATUS；实际读取串行及默认并行原始日志全部 test result，分别544+58+124=726、0失败；git status 检查 src/tests/Cargo 文件无变更。首轮失败不覆盖。
+- 产出：`Temp/T30/cargo-test-offline-release-serial.txt`、`Temp/T30/cargo-test-offline-release-parallel-after-fixtures.txt`、`docs/reports/T30-environment.md`。
+- 决策：接受当前旧代码 Rust 环境基线；不是新特性或完整交付验收。
+- 下一步：架构契约返回后需求矩阵及独立审阅；无需用户再次确认继续。
+- 阻塞：架构规范仍执行中；清理 Temp 需重建真实夹具。
+
+## [2026-12-03 14:38] T30 架构契约收回并送审
+- 来源：language-architect 交付规范。
+- 完成：核读214行contract与架构师STATUS；三spec diff检查通过，确认src/tests仍未动。生成spec diff包，并行派verifier独立审阅与requirements-analyst增量矩阵。
+- 产出：`docs/spec/T30-contract.md` 与三spec §30；审阅会话 `ses_dc55f5bc3ffe4vz9JWplFws1P1`；需求会话 `ses_dc55f1100ffeYQheB035SGahkK`。
+- 下一步：收审阅结论，若缺陷先修契约；GO后开展RED→GREEN实施。
+- 阻塞：尚无独立规范GO，不将文档结构自查当实现验收。
+
+## [2026-12-03] T30 需求矩阵首轮核读与返修
+- 来源：requirements-analyst 首轮报告。
+- 完成：核读新增R141–144/R306/R417/R512与成员STATUS；要求消除新示范应用额外200行及冻结候选混用debug运行两点，并标明未创建runner只是待交付接口。原verifier审阅增补最终矩阵，不另派重复席位。
+- 决策：既有课程应用≥200行完整保留，不对T30订单示范静默新增行数要求；不改变用户确认范围。
+- 下一步：收小修与独立审阅结论，再实施。
+
+## [2026-12-03] T30 需求编写小修签收
+- 来源：requirements-analyst 小修完成。
+- 完成：核读最终T30矩阵532–558行与成员STATUS，确认示范行数/候选模式/runner待交付标识均已修正。
+- 产出：REQUIREMENTS七条新待办需求与评分矩阵，T30-03编写完成；不代表功能通过。
+- 下一步：收T30-04原verifier独立审阅后派实现，不重复委派。
+
+## [2026-12-03] T30 独立NO-GO与架构首次修正
+- 来源：verifier契约及需求补审完成。
+- 完成：核读217行报告和成员STATUS，读取真实对象索引循环与make_closure跳过globals，确认G01/G02成立；将两问题交原架构师修ABI与措辞，不削弱资源承诺或改变原捕获规则。
+- 产出：`docs/reports/T30-contract-review.md`（需求GO、工程NO-GO），架构修正原会话继续执行。
+- 下一步：修后定向复审，GO后才实施。
+- 阻塞：G01/G02未闭合，当前源码仍未变。
+
+## [2026-12-03] T30 G01/G02首次修订送定向复审
+- 来源：架构师完成修订。
+- 完成：核本人STATUS与契约修订锚点，259行contract补泛型可中断ABI、内部双8192计数和全局/局部捕获判据；续派原verifier仅复审G01/G02，不再全量重审或重跑基线。
+- 产出：T30-contract §2/§5.1及semantics/interface §30修订；原报告将保留初审NO-GO历史。
+- 下一步：独立GO后实施，不冒称新ABI已运行或取消已验证。
+
+## [2026-12-03] T30 设计GO与首个运行时实现切片
+- 来源：verifier定向复审GO。
+- 完成：核报告§7 G01/G02闭合与新ABI细则；编写精确任务书T30-05A-BRIEF.md并派runtime-dev仅实现env/value基础接口，先独立可编译，RED→GREEN和旧726+新增全回归。
+- 产出：运行时会话 `ses_dc54dcbc4ffeYMRod2hzb0NSwm`（6 Sol medium）；看板细分05A/05B/05C。
+- 下一步：收运行时测试证据与独立审阅，再推进CSV与前端集成，不把设计GO冒称实现GO。
+
+## [2026-12-03] T30-05A 实现核读及独立审阅
+- 来源：runtime-dev首切片交付。
+- 完成：核报告与成员STATUS，实际读取全量test result确认549+58+124=731/0；diff仅env/value161新增行。用cmd原生git重定向生成UTF8审阅包避免先前PowerShell乱码；派独立verifier任务审阅，不重复已跑回归。
+- 产出：T30-05A-review.diff、审阅会话 `ses_dc547de42ffefwpJRB876Q4CEB`，下阶段T30-05B-BRIEF.md准备就绪。
+- 下一步：05A审阅GO后继续纯std CSV状态机，再注册与AST集成。
+- 阻塞：本切片未接evaluator/CSV，新语言端到端仍未通过。
+
+## [2026-12-03] T30-05A F01测试见证补强
+- 来源：verifier任务审阅规范GO/质量NO-GO。
+- 完成：核读F01反例与生产循环，未发现生产缺陷；派原runtime仅追加8193空键成功路径恰3次poll测试，保留全部旧测试与实现，不为红绿流程故意改坏生产代码。
+- 产出：`docs/reports/T30-foundation-review.md`，原runtime首次修正继续。
+- 下一步：收定向输出后原reviewer只复审F01，05B仍待质量GO。
+
+## [2026-12-03] T30-05A F01补测送定向复核
+- 来源：runtime-dev补测交付。
+- 完成：核报告F01节及成员STATUS，新增成功路径恰3次poll，定向1/1；保留首次0用例无效记录，731全套不改时点。原verifier续派只复核F01，不全量重审。
+- 下一步：质量GO后立即启动05B共享CSV reader。
+
+## [2026-12-03] 05A双GO与共享CSV实现派发
+- 来源：verifier关闭F01，规范/质量双GO。
+- 完成：核报告§6，续派runtime按05B-BRIEF实现纯std CSV；并行派core只读接口/TDD编译交接计划，避免后续新增AST变体跨写者不编译陷阱，不并发改源码。
+- 产出：runtime原会话执行05B；core会话 `ses_dc53f6af4ffeeONuUOyciMT2K5` 准备T30-core-plan.md。
+- 下一步：收CSV测试与前端交接计划，先审后串行集成。
+
+## [2026-12-03] T30 前端只读交接计划收回
+- 来源：core-dev preflight完成。
+- 完成：核读T30-core-plan.md及成员STATUS，确认error/AST/parser/modules、evaluator图防御/while/执行与tooling注册分界；隔离harness只能验证前端，不可代产品GREEN。
+- 决策：05B仍跑Cargo，当前不并发新增Stmt破坏其构建；等05B收工审阅后派core实施。
+- 下一步：等待共享CSV reader结果，后按已核接缝计划串行推进。
+
+## [2026-12-03] T30-05B reader核收与独立审阅
+- 来源：runtime-dev共享CSV切片交付。
+- 完成：核报告、STATUS、文件SHA、独立12/12与Cargo各目标732/0，确认两项覆盖分开；派verifier切片审阅，不重跑旧全套。
+- 产出：`docs/reports/T30-csv-reader.md`、新csv.rs、审阅会话 `ses_dc5326d1dffef9SUUcAsRzGnNZ`；前端实施05C1-BRIEF准备好。
+- 决策：先reader审阅→tooling注册/全回归，再core新增AST→runtime真实接线，防编译中间态混入基线。
+- 下一步：收审阅后直接继续，无需用户再次确认。
+
+## [2026-12-03] T30-05B 两实际缺陷首次修正
+- 来源：verifier reader审阅双NO-GO。
+- 完成：核读238行报告与成员STATUS、实际decode无control/map循环及逗号先消费后next_field，确认F01/F02；转原runtime写失败回归后修复。规范保持，原复现工件保留。
+- 产出：`docs/reports/T30-csv-reader-review.md`；runtime首修进行中。
+- 决策：不以原12/12掩盖新增反例，修后定向复审；05A已通过结论不扩审。
+- 下一步：收修复证据，再tooling注册与前端集成。
+
+## [2026-12-03] T30-05B 首修送定向复审
+- 来源：runtime-dev F01/F02修复交付。
+- 完成：核报告首修节及成员STATUS，真实RED/GREEN与16独立/732未注册Cargo统计分开；续派原verifier只核两项通过条件及直接影响。注册brief准备好。
+- 下一步：独立双GO→tooling唯一注册并统一串行/并行与182既有黑盒；之后core前端集成。
+
+## [2026-12-03] T30-05B 测试隔离第二次收窄修正
+- 来源：verifier定向复审F01/F02关闭、规范GO/质量NO-GO。
+- 完成：核F03外线程真实反例与裸指针静态风险；第二次修正改策略为仅测试设施线程局部owned状态与RAII解除，原reader生产逻辑不变，严禁再靠全局原子/串行配置证明隔离。
+- 决策：拆小纯测试设施目标，要求外线程负控RED、自身正控/guard清理与独立串行并行GREEN；不实际触发UAF。再失败升级而非无限重试。
+- 下一步：收F03修正和定向复验后注册集成。
+
+## [2026-12-03] T30-05B F03修正交定向复审
+- 来源：runtime-dev第二次收窄修正。
+- 完成：核报告F03节与成员STATUS，TLS owned+RAII无全局裸指针，外线程负控真实RED→GREEN；生产段哈希不变，独立串行/并行18/18。续原verifier只审F03，不重做已关闭F01/F02。
+- 产出：原reader报告追加证据、注册brief计数更新18条；当前不声称750全套已运行。
+- 下一步：双GO后tooling唯一注册/统一回归，接续前端。
+
+## [2026-12-03] T30 reader双GO后统一注册派发
+- 来源：verifier F03关闭、reader双GO。
+- 完成：核报告§7全部通过条件及独立定向日志描述，派tooling原会话仅lib注册与统一覆盖核验，避免重读环境或重开实现任务。
+- 产出：05B-register执行中；其它源码停写以便串行/并行全套及现黑盒可绑定同一候选。
+- 下一步：收真实列表/750预期与182旧黑盒后，再core前端。
+
+## [2026-12-03] T30 CSV统一注册核收与前端正式实施
+- 来源：tooling注册完成。
+- 完成：核报告/日志实际15目标750及默认并行750、CSV列表18、黑盒JSON182全部PASS、候选SHA、lib仅1行；未把旧黑盒当新语法通过。
+- 产出：T30-csv-registration.md；core原会话正式执行05C1前端TDD，05C2运行时brief已备。
+- 下一步：core停写后runtime真实求值；跨owner源码不同时修改，不以隔离harness代正式产品。
+
+## [2026-12-03] T30 解构前端交接与运行时接线
+- 来源：core前端交接就绪。
+- 完成：核报告/STATUS、实际日志1/1及280/0、diff 230增7删；core停写后续runtime按C2接真实RecordDecl与图/while/捕获消费者。C1/C2作为同一集成任务源齐后独立审阅，不跳过未测深度项。
+- 产出：T30-core-implementation.md、runtime原会话05C2执行；perf会话ses_dc4fafeecffeFW1Hv7fXeCIsrs仅并行准备数据协议，不跑LFZ或整编。
+- 下一步：收完整真实语法运行与回归，派独立语法集成审阅，再CSV内置。
+
+## [2026-12-03] T30 性能准备核读
+- 来源：perf-engineer基准准备交付。
+- 完成：核90行计划与STATUS，固定三规模合法CSV/stdlib参考/i64/JSON及print传输LF口径，区分native融合API比较与通用吞吐。启动非计时Python selftest复核，未获结果前不自称通过。
+- 产出：T30-performance-plan.md、benchmarks/t30/{generate,reference,selftest}.py、三档输入；05D内置任务书准备。
+- 下一步：等selftest通知及05C2运行时交付；候选冻结前禁止LFZ正式计时。
+
+### 自检复核命令修正
+- 首次后台timeout=1000导致1秒终止143，无输出，不计验收；改120秒后台重跑同selftest，待自动结果通知。未把超时误报为产品缺陷或自检通过。
+
+### 自检复核成功
+- 第二轮selftest成功完成，三规模输入与oracleSHA逐项匹配协议表；只接受非计时Python准备证据，LFZ计时仍禁止，runtime语法接线仍在进行。
+
+## [2026-12-03] T30 RecordDecl实现核读与补时序证据
+- 来源：runtime部分交付与用户“继续推进”。
+- 完成：核报告、实际日志14目标新测试通过/全Rust773，前端11深度项正式运行；授权补原本必需的提交前cancel/deadline确定性证明，不追加确认、不伪造入口测试为提交前证据。
+- 调度：原runtime补测试；ai-dx会话ses_dc4091a30ffeW2veg15sSdNK6S只并行准备最多4学生经济对照，不跑LFZ或构建，不消耗学生试跑。
+- 下一步：C1/C2源齐后整体独立审阅→CSV两内置→公开新黑盒与tooling回归，正式性能仍待冻结GO。
+
+## [2026-12-03] T30 Agent同题题包核读
+- 来源：ai-dx准备完成。
+- 完成：核汇总与STATUS，统一共用指南/旧组允许完整校验、最多4独立会话/小样本如实报告；SHA只作准备快照，不冒充正式派发或结果。
+- 产出：docs/validation/t30-agent-eval四文档与T30-agent-eval-plan.md；未派学生/运行产品。
+- 下一步：继续等runtime提交前定向证明，语法与CSV内置完整通过后再冻结题包/候选/预算wrapper及oracle。
+
+## [2026-12-03] T30 语法整体独立审阅派发
+- 来源：runtime提交前补证完成。
+- 完成：核报告/STATUS、实际775两全套与16定向；生成原生UTF8 C1/C2 diff包，派独立verifier审语法及测试设施直接风险，不重复reader生产审阅。先前TLS abort原件保留。
+- 调度：语法审阅ses_dc3fe33b7ffekTj8lwcWa1lfRt；test-engineer ses_dc3fd5454ffewv2HZW84XU5eYf仅准备暂存公开黑盒，不运行产品/构建或改变当前发现集合。
+- 下一步：语法GO后05D两内置→统一正式候选/黑盒实跑→独立功能与两亮点评测。
+
+## [2026-12-03] T30 语法双GO与CSV内置实施
+- 来源：verifier记录语法集成双GO。
+- 完成：核独立报告前130行及成员交付，31/0与4/0交叉覆盖不相加，删除precommit poll的真实变异失败支持见证有效。Q01非阻塞unused import记待清理，不额外开修复回合。
+- 调度：新runtime会话ses_dc3f71526ffeiA36xBzlcl5j93执行05D，沿共享reader/错误/value接口接csvRead/csvGroupSum，唯一源码writer；控制上下文重读与无关清理开销。
+- 下一步：收CSV内置真实RED/GREEN/全回归，独立审阅及公开测试实跑，再完整故事应用/指南/两路测评。
+
+## [2026-12-03] T30 公开黑盒暂存核读
+- 来源：test-engineer准备交付。
+- 完成：核33行计划与STATUS，实际self-check与diff检查通过；55进程案例/20脚本+1模块都待运行，docs暂存不影响递归tests发现或既有182。
+- 产出：tests/t30_csv_cli.py、docs/validation/t30-blackbox与T30-blackbox-plan；未宣称新功能PASS。
+- 下一步：等待05D真实内置完成后独立审阅及公开实跑/自动集合接入，资源同宿主证据另验。
+
+## [2026-12-03 21:27] T30 两内置初步核收与固定功能候选
+- 来源：runtime05D部分交付。
+- 完成：核报告/STATUS，实际15目标783/0与定向8/8；原必测运行中取消/构造期间中断/返回前释放缺口明确，不等“审阅是否要求”才做。
+- 调度：tooling先唯一构建固定功能副本与旧回归/CLI专项；所有源码暂时停写。RESOURCE-BRIEF准备，候选固定后55公开黑盒与仅测试补证并行，版本归属明确。
+- 下一步：资源证据齐备后05D统一独立审阅，新候选必要时重新实跑；性能窗口未授权。
+
+## [2026-12-03 22:14] 团队模型回退 DeepSeek Flash 并恢复三路并行
+- 来源：用户指令“把这个智能体团队再改回DeepSeek flash，然后继续跑”。此前三个子任务因 ChatGPT usage limit 中断，均未产生新产物。
+- 完成：14 个角色 model 行全部恢复为 `deepseek/deepseek-flash`，移除 opencode.json 的 GPT 默认模型覆盖；静态核查 14/14、JSON 可解析、diff 无错误。工具链已完成固定功能候选01（SHA F95889A6…BEEA374，旧黑盒182/REPL37/fmt27及CSV smoke通过）。
+- 调度：续派原会话恢复 55 新黑盒实跑、CSV 运行中资源补证、订单示范应用三项任务，不新建重复任务；均绑定固定候选或明确源码时点。
+- 下一步：收三路真实结果后再统一 05D 审阅与公开集合接入；正式性能/学生会话仍未授权。
+
+### [2026-12-03 22:20] 旧会话模型残留与全新会话派发
+- 发现：续派旧会话再次返回 ChatGPT usage limit——子会话保留其创建时模型，不随 agent 配置文件更新而切换；三个续派均无新产物。
+- 处置：改开全新 DeepSeek 会话：test-engineer ses_dc3bd7509ffdf1TLyoxZBHC1AB、runtime-dev ses_dc3bd7507ffeS17BGxZkiWAVR6、app-dev ses_dc3bd7504ffefd9cEWfkz4Ecn2，附完整任务书/固定候选 SHA/禁区；不沿用旧会话为完成状态。
+- 经验：模型配置变更只影响新建会话；后续跨 provider 切换必须新开会话并重述任务，不把旧会话额度错误计为产品失败。
+
+## [2026-12-03 22:30] 新黑盒与订单示范回收、独立复核派发
+- 来源：test-engineer、app-dev DeepSeek新会话完成。
+- 完成：核55黑盒summary（51/55→55/55，4夹具失败分类、oracle未改）与订单示范results（15/15、SHA前后一致、155行）；保留首跑证据。两作者结论未经独立复核前不记验收。
+- 调度：verifier两个独立会话分别审计黑盒证据/夹具修正（ses_dc3b92f28ffehEu3LBPqDrhMm1）与R-512应用复核（ses_dc3b92f28ffdYFv2ycU30j3tlU）；runtime资源补证仍跑。
+- 下一步：复核回后决定默认测试集合迁移与05D审阅；仍无性能/学生正式窗口。
+
+## [2026-12-03 22:36] R-512订单应用独立GO
+- 来源：verifier按R-512复核完成。
+- 完成：核报告结论/证据边界，独立复跑15/15、SHA前后一致、成功例字节与手算、8错误例exit2与§6消息、SHA守卫负控、DEV_RECORD指纹；范围限候选01且不含性能/55黑盒/资源补证。O1 `--explain`未断言记Low deferred，不因此开修复回合。
+- 调度：requirements-analyst新会话仅记录R-512通过；黑盒审计与runtime资源补证继续。
+- 下一步：收黑盒审计→迁默认一键集合；收资源证据→05D统一审阅；随后指南与两路正式测评。
+
+### R-512矩阵记录
+- requirements-analyst仅更新R-512为“通过（限候选01）”并追加独立证据/范围/O1注记；其余T30条目、评分映射、R-304不变。27行增量且diff-check通过，未改spec/src/tests/看板。
+
+## [2026-12-03 22:44] 55黑盒审计GO与默认集合迁移
+- 来源：verifier审计报告完成。
+- 完成：核两闸门GO证据：候选SHA前后一致、两轮55×3流SHA0不符、独立重生成输入并重跑10例+2探针字节一致；`.class`保留token与limit_n1字段1修正合规、无skip。记录旧runner无归档/后续字段溢出缺口/恰N仅csvRead/CSV span未断言四项风险，不阻塞。
+- 调度：test-engineer新会话ses_dc3b57c42ffeG54CWi40JNht0F迁移默认lfz test：正例/负例按真实schema、补后续字段溢出与CSV span、扩展runner56、旧182不改；候选01绑定。
+- 下一步：迁移回后由tooling统一构建/一键全套；runtime资源补证仍在跑，05D未审结。
+
+## [2026-12-03 22:52] CSV资源补证交付与05D独立审阅
+- 来源：runtime资源补证完成。
+- 完成：核报告资源节与STATUS：定向14/14、789两全套；构造首键32<40000且有前段负控、deadline/cancel优先、attempt不吞span、Windows同宿主负/正控；仅cfg(test)改动、候选01未重建。保留非Windows/硬实时/csvRead构造内单独注入限制。
+- 调度：verifier `ses_dc3b206acffeME1POpJ8gdSIgH` 独立审阅功能+资源，含生产未改结构核验与必要Temp变异；不重开C1/C2/reader。
+- 下一步：收05D审阅与默认集合迁移；两GO后tooling统一构建正式候选并全套复验；性能/学生仍冻结。
+
+## [2026-12-03 23:00] 默认测试迁移完成与独立审计
+- 来源：test-engineer迁移完成。
+- 完成：核after-default 229/229（182旧+47新）、扩展56/56、cases.json 157仅追加、候选SHA不变；字段3溢出与CSV脚本侧span已补，schema限制已说明。
+- 调度：verifier `ses_dc3aea0b6ffexyHatoW5Ewudkl` 独立复跑两次默认/扩展、比对旧182与139条cases、抽查新例判别力；05D审阅并行。
+- 下一步：两GO后tooling统一构建正式候选并跑一键/扩展/旧回归；随后指南与两路测评。
+
+## [2026-12-03 23:07] 05D独立双GO与指南启动
+- 来源：verifier CSV内置/资源审阅完成。
+- 完成：核报告两GO、生产字节级还原6C046F9D与manifest一致、资源定向/变异/Windows释放证据；O-1/O-2低危deferred，不扩修复回合。
+- 调度：docs-writer `ses_dc3aca0f4ffe7RRSH0x5o6Jdv9`、ai-dx `ses_dc3aca0f4ffdqxjdheC40cOOQu` 更新人类指南与SKILL，示例统一候选01实跑；迁移审计继续。
+- 下一步：迁移审计GO→tooling重建候选02并全套复验→R141-144矩阵→两路测评/指南最终复跑。
+
+## [2026-12-03 23:14] 迁移审计GO与候选02构建
+- 来源：verifier迁移审计完成。
+- 完成：核GO证据：两次229逐例稳定、扩展56、旧182零缺失、139 cases仅追加、229构成唯一、新增脚本无弱断言、字段3反例真实FAIL、CSV span/终止/16MiB；残余风险记录。
+- 调度：tooling `ses_dc3ab2fc0ffexjJBCO5TwXI1Le` 从当前源码重建候选02并跑全回归；docs/ai-dx指南继续。
+- 下一步：候选02通过→requirements更新R141-144→冻结性能窗口/R304与AI对照；不沿用01成绩。
+
+## [2026-12-03 23:24] 候选02冻结与R141-143记录
+- 来源：tooling候选02完成。
+- 完成：核报告与summary：SHA E7C2CD40…、Rust789两全套、229、56、REPL37、fmt27、应用202+15、源0变化、生产与01等价、.text无差异；toolplan缺fixture已披露。
+- 调度：requirements-analyst `ses_dc3a6db80ffe9rNMS4dXiLugVd` 写R141-143通过/R144部分；perf `ses_dc3a69ed7ffe04Uyi2XSH1PAQB` 先准备driver/verify/manifest与三档正确性dry-run，不启动计时；docs/ai指南继续。
+- 下一步：收矩阵与指南；确认无其它重负载后启动正式计时；源码冻结，任何改动需03。
+
+## [2026-12-03 23:30] R141-143矩阵记录与R144缺口
+- 来源：requirements-analyst完成。
+- 完成：核R141-143通过限02、R144部分（资源/旧回归过，R304与独立资源脚本未）、R306/417待办；证据绑定SHA与三报告。发现docs/guide既有行尾空白导致全仓diff-check exit2，待docs-writer完成后修，不归因本记录。
+- 下一步：等docs/ai/perf-prep结束→perf独占CSV窗口→R304另窗；verifier最终交付verify_resources.py。
+
+## [2026-12-03 23:38] 人类指南首版与候选02首修
+- 来源：docs-writer完成。
+- 完成：核报告：36run/4check/1REPL候选01全过、边界/错误/check说明准确、不宣收益。发现证据绑01及行尾空白致diff-check exit2，已续派同会话用候选02重跑、更新证据、只清理其文件空白；不把首版直接记通过。
+- 下一步：docs/ai完成且diff-check干净→perf独占GO；R304另窗。
+
+## [2026-12-03 23:44] AI Skill首版与候选02重跑
+- 来源：ai-dx完成。
+- 完成：核SKILL§6.9/模板/README/VERIFICATION与16主例2探针、diff-check干净、不宣收益；证据绑01，已续派同会话用02重跑更新SHA/路径，不覆盖01证据。
+- 下一步：与docs首修一起收；两者干净后发perf独占窗口。
+
+### AI Skill候选02重跑
+- ai-dx完成18例重跑：check17/18、run11/18、7预期失败、与01逐项diff0、候选02 SHA前后一致、diff-check干净；DISPATCH/PROTOCOL快照留待派学生前刷新。
+
+## [2026-12-03 23:56] 人类指南候选02证据完成
+- 来源：docs-writer首修完成。
+- 完成：核41/41候选02符合预期、与01的123文件逐字节一致；证据/SHA已更新02。实际行尾空白0；`git diff --check`仅三份历史-text CRLF文件的CR-at-EOL；`-c core.whitespace=cr-at-eol`全仓exit0，不改.gitattributes/换行。
+- 下一步：等perf-prep→正式CSV计时GO→R304另窗；R144脚本待verifier。
+
+## [2026-12-04 00:05] 正式CSV性能窗口GO
+- 来源：perf harness准备完成。
+- 完成：核driver/harness/verify、三档dry-run字节一致、候选SHA不变、dry-run拒绝当measured；发正式GO到ses_dc3a69ed7ffe04Uyi2XSH1PAQB。
+- 要求：formal freeze→预热+≥7轮交替→启动/峰值真实OS+64MiB负控；失败不择优；窗口内不跑R304/构建/学生；完成交verifier独立复算。
+- 下一步：收measure报告与manifest，派独立复算；R304另窗；Agent学生会话待计时结束。
+
+### Agent材料刷新
+- ai-dx完成PROTOCOL/DISPATCH/TASKS绑02+DeepSeek Flash、快照非正式冻结；隐藏oracle/预算wrapper未建，R417待办。性能窗口进行中，不派学生。
+
+## [2026-12-04 00:20] CSV性能窗口完成与R304另窗
+- 来源：perf CSV窗口完成。
+- 完成：核verify自检、freeze/manifest SHA、候选SHA；54/54正式；三档LFZ/Python 14.632/92.120、57.483/250.512、498.906/1844.824ms；启动8.94/65ms；峰值5.7/15.7MiB；失败窗口01-03为工具问题保留，04独立重开。口径限native融合vs stdlib循环，非通用吞吐。
+- 调度：R304另窗GO到同一perf会话，原19项/旧线不改；期间不跑学生/构建。
+- 下一步：R304回→verifier独立复算CSV+R304→R306/R144矩阵→Agent学生对照。
+
+## [2026-12-04 00:35] R304复验完成与Agent准备
+- 来源：perf R304窗口完成。
+- 完成：核19/19、0不确定、532+152、struct8k 17.9315/降79.9558%、输入冻结副本披露；未冒称独立通过。两份性能证据派两个verifier独立复算（CSV/R304各一）。
+- 调度：新增非团队`t30-student`受控评估agent（steps30，仅沙箱/skill/lfz命令），ai-dx建hidden oracle+verify；未运行学生。
+- 下一步：收复算→更新R306/R144→派4学生→独立评分→PPT/发布。
+
+## [2026-12-04 00:42] CSV性能独立复算GO
+- 来源：verifier CSV审计完成。
+- 完成：核哈希/样本/统计/114流/内存负控全一致、失败窗口未消费；O-1/O-2低危deferred；离线manifest不自证时钟，不冒称外部见证。
+- 下一步：R304复算回→R306/R144矩阵更新→派4学生→独立评分→PPT/发布。
+
+## [2026-12-04 00:48] R304独立复算GO
+- 来源：verifier R304审计完成。
+- 完成：核684条/19项/阈值/输入/源一致、struct8k 17.9315降79.9558%、EOL等价裁定；O-1/O-2/O-3低危deferred。
+- 调度：R-144资源脚本派verifier `ses_dc3b206acffeME1POpJ8gdSIgH` 交付并实跑02；Agent harness仍准备。
+- 下一步：脚本回→更新R306/R144→派4学生→独立评分→PPT/发布。
+
+## [2026-12-04 00:55] Agent hidden/oracle与wrapper补件
+- 来源：ai-dx harness交付。
+- 完成：核hidden 42case/oracle/verify接口；发现协议wrapper/封存/6次/20min未实现，不能直接派学生；续派ai-dx补student_wrapper+prepare freeze并改DISPATCH。token不可强制须如实记录，不宣称完全受控。
+- 下一步：wrapper+资源脚本回→更新R306/R144→改t30-student shell白名单→freeze/掷币→4学生→独立评分。
+
+## [2026-12-04 01:02] R-144资源脚本通过
+- 来源：verifier交付并实跑。
+- 完成：核results：28源/14测试/构造变异/负控/反向控制全真实；R-144接口闭合。派requirements写R306/R144通过限02；app-dev改订单默认SHA为02复跑。
+- 下一步：等wrapper→改student白名单→freeze/掷币→4学生→独立评分→PPT/发布。
+
+## [2026-12-04 01:08] 订单应用改绑候选02
+- 来源：app-dev完成02复跑。
+- 完成：核15/15、SHA一致、01↔02字节同、main/sample/oracle未改；派原R512 verifier独立重跑02。
+- 下一步：requirements脚本/矩阵、wrapper、R512-02复验三线回收后派学生。
+
+## [2026-12-04 01:12] R306/R144通过、R417唯一待办
+- 来源：requirements-analyst完成。
+- 完成：核其实跑verify_results exit0、verify_resources exit0，R306/R144写通过限02并保留历史；R417待四学生。全仓cr-at-eol diff-check exit0。
+- 下一步：wrapper→student白名单→冻结/掷币→4学生→评分→独立审计→R417；发布前重建候选+PPT/交付。
+
+## [2026-12-04 01:17] R512候选02独立通过
+- 来源：verifier复核完成。
+- 完成：核15/15、SHA前后一致、01↔02成功例6/6字节同、错误exit2、verify.py仅绑定变更；派requirements更新R512限02。
+- 下一步：等wrapper→学生白名单→冻结/掷币→4学生→评分审计→R417。
+- 矩阵更新：R-512改“通过（限候选02）”并保留01历史；T30仅R-417待办。
+
+## [2026-12-04 01:30] 四名受控学生派发
+- 来源：ai-dx wrapper/prepare完成；用户持续要求推进。
+- 完成：核wrapper封存/预算/拒绝路径、prepare回执；生成freeze-receipt（9文件+22hidden，模型/预算/哈希齐），掷币2026-12-03 23:18:36 bit=0，顺序A-OLD→B-NEW→B-OLD→A-NEW；四独立agent/沙箱/public CSV建立并派发四会话。
+- 限制：token上限工具不可强制，PROTOCOL已写明不宣称完全受控/统计显著；wrapper非OS沙箱。
+- 下一步：收四提交→verify.py评分→verifier独立审计→R417状态；发布前重建候选+PPT/交付。
+
+## [2026-12-04 01:45] Agent对照评分完成、未证实收益
+- 来源：四名学生交卷并评分。
+- 完成：导出真实转录/构建manifest/运行verify；首次评分器bytes/str bug exit2无成绩，修marker_bytes后PASS：4/4、21/21×4、误用0、首跑4/4、无debug。两组均全对→按协议“新增语法，未证实Agent防错收益”，不包装。
+- 限制：token不可观测（记上限+note）；wrapper非OS沙箱。
+- 调度：ai-dx写结果报告；verifier独立审计评分/转录/ledger/修复；R417按审计实情。
+- 下一步：R417记录→发布前重建候选+PPT/交付清单。
+
+### Agent结果报告
+- ai-dx交T30-agent-eval-results.md：4/4、21/21、误用0、首跑4/4；结论“未证实收益”；披露bug/限制。manifest SHA 1CAD78A2…6141C；verifier独立审计中。
+
+## [2026-12-04 02:00] Agent审计与报告修订
+- 来源：verifier审计完成。
+- 完成：核独立重跑逐字段一致、哈希/封存/无绕过、bug修复仅marker bytes；数据GO、负结论成立。报告完整性NO-GO，D1并发实际顺序、D2 tokens超32k、D3 transcript非法JSON、D4 budget_ok恒true、D5 verify SHA、D6 wall口径、D7 42case×4=84 runs需披露。
+- 调度：ai-dx修订报告；R417记“对照执行完成、未证实收益、预算未强制”；修订后最终发布。
+- 下一步：报告修订→R417矩阵→release-manager提交/标签/dist+ppt更新。
+
+### Agent报告修订
+- ai-dx完成D1–D7披露（results SHA 184DD603…、harness 4DE7FAFA…），保留负结论与4/4/21/21/误用0/首跑4/4；verifier复验中。
+
+## [2026-12-04 02:18] Agent审计最终GO与PPT
+- 来源：verifier复验修订报告GO。
+- 完成：报告完整性/数据/负结论GO，D1–D7关闭；R417建议措辞已给。派requirements写R417、ppt更新答辩材料。
+- 下一步：R417回→release-manager分支提交/标签/dist/交付清单（不push/merge，待用户确认）。
+
+## [2026-12-04 02:24] R417记录完成
+- 来源：requirements-analyst完成。
+- 完成：R417“对照已执行（未证实收益）”：4/4、21/21、误用0、首跑4/4；N=4、tokens超32k、顺序未控；不记收益/预算PASS。T30需求全部记录。
+- 下一步：PPT回→release-manager在分支提交/tag v1.4.0/dist/交付清单；不push/merge。
+
+## [2026-12-04 02:35] PPT完成与发布收尾
+- 来源：ppt-presenter完成。
+- 完成：25页pptx（T30语法/性能/R304/测试/负结论/应用/限制）、demo-script、30问QA；候选02实测关键命令；未做视觉/PDF。
+- 调度：release-manager `ses_dc36c67f1ffeLmbsPzURHIIe9o` 做分支原子提交/tag v1.4.0/dist/229+订单smoke/交付清单；不push/merge。
+- 下一步：收发布结果→向用户汇报并问是否合并/推送main。

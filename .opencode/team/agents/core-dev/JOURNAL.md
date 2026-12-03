@@ -229,3 +229,17 @@ C快照后root GO；仅error.rs新增reason/variant/helper及映射，机械精�
 
 ### [2026-11-21] 错误模型与解析职责注释修正
 纠正 LzError/LfzError 名称与泛型 Result 大小推断，精简消息枚举计数注释。按验证反馈明确 parse_stmt_seq 的模块限制检查职责。两文件非注释字节一致且反向替换精确还原，diff检查通过。未编译。
+## [2026-12-03 15:15] T30-05C-preflight 前端只读接口核查与实施拆解
+- 来源: team-lead 子任务 T30-05C-preflight（用户在本会话下达的只读范围）。
+- 完成: 对照权威 T30 契约 §1/§2/§6/§8、三 spec §30 与实际 AST/parser/error/modules；定点核 runtime evaluator 图校验/穷尽 match/while/attempt、tooling formatter/CLI 接缝。整理可重复 RED/GREEN 的项目内真实前端 rustc 临时 harness 及单一写者顺序；未修改产品源/测试/权威规范。
+- 产出: `docs/reports/T30-core-plan.md`；编译/测试本轮未执行（按任务禁令），不得作通过证据。
+- 决策: 无跨角色新决策；仅引用已独立设计 GO 的契约，不追加 ADR。
+- 下一步: 经 team-lead GO 后按计划先 core 前端隔离 TDD，再 runtime 真语义消费者、最后 tooling 唯一整编/完整回归。
+- 阻塞: 实现前需 runtime 接入 `src/evaluator.rs` 穷尽分支；否则全库 E0004 是已说明的交接状态。
+## [2026-12-03 16:25] T30-05C1 记录解构前端真实TDD与交接
+- 来源: team-lead `.opencode/team/agents/team-lead/T30-05C1-BRIEF.md` 正式GO。
+- 完成: 仅四个授权前端源码及内嵌测试，实现 RecordDecl/RecordBinding/RecordType、记录声明解析/Soft和REPL/深度、九新诊断模板、模块所有字段静态声明与字段span；不改 runtime/tooling/规范或旧测试。按计划先真实正常 crate 错误RED E0599→GREEN，再项目内真实源码隔离harness AST缺接口RED、parser行为RED→GREEN、modules前向export RED→GREEN。
+- 产出: `src/ast.rs`、`src/parser.rs`、`src/error.rs`、`src/modules.rs`、`docs/reports/T30-core-implementation.md`；`Temp/T30/core-front/` 全套原日志。错误正常crate1/1，前端隔离新增9/9，适用前端回归280/280（11项栈/负载过滤）；`git diff --check` exit0。尚未运行全库正常crate、运行语义、CLI/黑盒，不混淆旧750基线。
+- 决策: 测试夹具按现有lexer把无效 `# note` 改为 `// note`；REPL `load_source` 不含文件 `#42` 前导；未改权威文法、无跨角色新ADR。
+- 下一步: 停写交runtime处理 evaluator 穷尽执行/图防御/while/capture/dump/attempt；tooling 于两方停写后唯一完整Rust/CLI/check/fmt/REPL回归及真实大栈深度边界。
+- 阻塞: `src/evaluator.rs` 尚无新变体真实执行导致全库E0004，刻意不以空分支绕过；尚非完整产品通过。

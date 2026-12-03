@@ -390,3 +390,21 @@
 - 来源：team-lead 轻量启动。
 - 产出：三 spec §28、T27-contract.md 与 ADR。审阅名字遮蔽、filter 快照和 join。
 - 证据：文档 diff 检查通过。委托 runtime 实现及验收。
+
+## [2026-12-03 14:36] T30-01 记录解构与CSV权威契约定稿
+- 来源: team-lead完整启动任务；已确认T30提案，不重复泛化设计。
+- 完成: 读启动/三spec/任务计划/只读主区提案与实际AST/env/evaluator/builtins/parser/reader/error接口；先追加ADR再写三spec§30与T30-contract八节。
+- 产出: docs/spec/{syntax,semantics,interface-contract}.md、docs/spec/T30-contract.md（214行/26561B）；本人STATUS已覆盖更新。
+- 证据: git diff --check -- docs/spec .opencode/team/DECISIONS.md exit0；python -B内联检查五EBNF相等/新引用闭合/围栏成对/八节与接口锚点PASS；git diff --name-only -- src tests为空。未源码/测试写入、未cargo/commit/push。
+- 决策: 四标签精确匹配、独立AST与双span、验证后原子发布新immutable槽；统一CSV四状态/BOM/CR/16MiB逻辑记录raw/字节位置/标题/配置/i64/取消/RAII与确定性JSON；新增累计溢出细分仅显式加入attempt白名单。
+- 下一步: team-lead安排独立/core/runtime评审和下游同步后RED→GREEN，性能与Agent同题分别验，不挪用旧成绩、不弱化R304或旧测试。
+- 阻塞: 本文档目标无；产品实现/实跑/收益尚未验证，不宣称评审冻结或产品通过。
+
+## [2026-12-03 14:53] T30-01 第一次修正：G01/G02实施闸门
+- 来源: team-lead轻量启动；完整读取独立review，聚焦G01/G02，不重写需求或扩设计。
+- 完成: 只读核实from_fields全表无poll、make_closure跳过globals；先追加ADR，再修T30-contract §2/3/5/新增5.1/8及semantics/interface §30，syntax无需改动。
+- 产出: 可中断owned字段批构造ABI（泛型E/host闭包、内部键复制/字段双8192计数、first-match与插入序、失败丢弃/取消不发布、旧API保留）；实际局部/继承捕获与动态globals/REPL边界及全局2/局部1程序判据。
+- 证据: git diff --check -- docs/spec .opencode/team/DECISIONS.md exit0；python -B内联最终核查ABI/阈值/捕获判据/围栏/原源码基点PASS。首轮因semantics缺具体API名称锚点失败，补名后重跑通过，不是产品测试。src/tests/Cargo diff为空。
+- 决策: DECISIONS追加「T30 G01/G02 首次闸门修正裁决」；范围/错误类/需求/旧测试与R304不变，无源码测试修改、无cargo/提交/委派。
+- 下一步: verifier定向复审两项，通过前不得GO实现；新ABI需后续真实构造中取消/截止及丢弃验证。
+- 阻塞: 独立闸门仍待复审，本文不宣称产品或复审通过。

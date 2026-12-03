@@ -1,3 +1,263 @@
+## 2026-12-04 02:35 PPT完成、发布收尾中
+
+ppt-presenter更新`docs/slides/LFZ-defense.pptx`至25页（SHA B04667B7…CA670，127,424B，ZIP_OK、python-pptx可开、页脚连续）：新增T30故事/记录解构/CSV内置/测试789-229-56/CSV性能窗口04/R304/订单应用/Agent负结论/限制；同步demo-script（17,447B）与qa-prep（37,774B，30问）。候选02上实测hello、--explain、解构成功/失败、订单15/15、test229、verify_results OK；关键文本断言16组true。未做PowerPoint视觉渲染/PDF（本机无LibreOffice），需答辩机目检。release-manager `ses_dc36c67f1ffeLmbsPzURHIIe9o` 已派：分支原子提交、tag v1.4.0、dist/lfz.exe=候选02、test229+订单smoke、交付清单；不push/merge。
+
+## 2026-12-04 02:24 R417记录完成、仅PPT/发布
+
+requirements-analyst将R-417写为“对照已执行（未证实收益）”：4/4、每会话21/21、误用0、首跑4/4；OLD2/2、NEW2/2全对；结论“新增语法，未证实Agent防错收益”；N=4无统计/因果；input tokens 39,140/36,077/38,112/39,419超32k、累计40,078–44,227；并发/顺序未受控、transcript raw export、budget_ok恒true、评分SHA B6564A4C…；不记收益/预算/顺序PASS。T30所有需求条目已记录（R-141/142/143/144/306/512通过限02、R-417未证实收益）。仅剩PPT更新（进行中）与发布经理提交/标签/dist/交付清单（不push/merge）。现有tag至v1.3.0，T30预计v1.4.0。
+
+## 2026-12-04 02:18 Agent审计最终GO、PPT更新中
+
+verifier复验修订报告：报告完整性GO、数据完整性GO、负结论成立；D1–D7逐项关闭（并发/顺序、tokens超32k、raw transcript、budget_ok、评分SHA、wall、84 runs）；residual仅标签串位/usage_note旧措辞/normalized transcript缺失等非阻塞。R-417建议措辞已给。已派requirements写“对照已执行（未证实收益）”并派ppt-presenter更新答辩PPT/演示稿/QA（T30语法、性能/R304、测试、Agent负结论、订单应用、限制）。release-manager待R-417文档稳定后提交/标签/dist/交付清单。
+
+## 2026-12-04 02:10 Agent报告修订完成、复验中
+
+ai-dx按审计D1–D7修订：results报告SHA 184DD603…56DA、harness SHA 4DE7FAFA…3B05；明确抽签列表与实际并发顺序不同、四会话input tokens 36,077–39,419均超32k（input+output+reasoning 40,078–44,227）、transcript为raw export非合法JSON、manifest usage为上限且budget_ok恒true、实际评分verify SHA B6564A4C…、wall 2/2/2/9为wrapper和而会话跨度22.63/22.33/19.05/29.31s、42不同case×4=84 runs；保留4/4/21/21/误用0/首跑4/4与“未证实收益”。verifier复验`ses_dc3811ed0ffe2bLVo16ZJqk2pG`进行中；R-417待其GO后记录。
+
+## 2026-12-04 02:00 Agent审计：数据GO、报告需修订
+
+verifier `T30-agent-eval-audit.md`：独立重跑verify exit0，4/4、每会话21/21（10 CSV+11 function）、误用0、首跑4/4、产品调用2、debug0，与作者日志逐字段同；manifest/材料/hidden/transcript/sealed/ledger哈希全对；bug修复仅marker bytes+decode，逆向还原冻结版；封存/首跑/无绕过；负结论成立。报告完整性NO-GO需披露：D1四会话实际并发、产品调用顺序非抽签；D2 input tokens 39,140/36,077/38,112/39,419均超32k名义预算，原“不可观测”不准；D3四份transcript导出非法JSON但内容真实；D4 manifest usage是配置上限、verify budget_ok恒true；D5评分实际verify SHA b6564a4c…非冻结BAA924F2…；D6 wall 2/2/2/9是wrapper和、会话跨度约22.63/22.33/19.05/29.31s；D7实际42 case×4会话=84次运行，非“42×4”算术。已派ai-dx修订报告；R-417将记“对照执行完成、未证实收益、预算未强制”。修正本人前文“42 case×4”表述为42不同case、84次运行。
+
+## 2026-12-04 01:52 Agent结果报告交付、独立审计中
+
+ai-dx交`T30-agent-eval-results.md`：四会话4/4、每会话21/21、误用0、首跑4/4；OLD2/2与NEW2/2全对；结论按协议“新增语法，未证实Agent防错收益”，N=4个案无统计显著；记录候选02/材料/hidden/verify/wrapper SHA、bit=0顺序、预算、逐会话源码/首终/事件；披露verify-run-01 bytes/str bug（exit2无成绩）与marker_bytes修复、token仅配置上限、wrapper非OS沙箱、hidden非穷尽、A-NEW一次未创建文件的reject无产品调用。manifest SHA 1CAD78A2…6141C。verifier独立审计`ses_dc3811ed0ffe2bLVo16ZJqk2pG`进行中；R-417待审计后按实情记录。
+
+## 2026-12-04 01:45 Agent对照评分PASS但未证实收益
+
+四名学生（A-OLD/B-NEW/B-OLD/A-NEW，DeepSeek flash，各2次产品调用、首版=终版）全部交卷。导出真实会话转录、构建manifest（材料/hidden/候选/顺序/transcript/ledger事件）后运行`verify.py`：首次因评分器bytes/str `startswith` bug exit2（无成绩），修复marker_bytes后第二次PASS——4/4会话、每会话21/21 hidden（42 case×4）、field_misuse=0、first_run 4/4、无debug迭代。**OLD与NEW均全对，未观察到解构防错优势；按协议结论必须是“新增语法，未证实Agent防错收益”，不判亮点通过**。限制：token用量工具不可观测（manifest记配置上限+usage_note）；wrapper非OS沙箱。已派ai-dx写结果报告，待verifier独立审计评分/转录/ledger/harness修复；R-417待审计后按实情记录。
+
+## 2026-12-04 01:30 四名受控学生已派发
+
+ai-dx补齐student_wrapper（首稿自动封存、固定候选/cwd、6次产品调用、20min、ledger/raw流）与prepare_eval；verify.py修复SHA大小写；DISPATCH改为确切wrapper命令；token上限不可强制已在PROTOCOL如实记录。team-lead执行prepare_eval生成`freeze-receipt.json`（9文件+22 hidden、候选/指南/题包/协议/wrapper哈希、模型DeepSeek flash、budgets），掷币时间2026-12-03 23:18:36、bit=0、顺序A-OLD→B-NEW→B-OLD→A-NEW。四个独立受控agent（各仅自己沙箱、SKILL+addendum、wrapper命令）与沙箱/公开orders.csv已建，四会话已派：A-OLD `ses_dc382d480ffdzd9OcpbFTTjlb3`、B-NEW `ses_dc382d47fffeKrFsSGsrFc3IMq`、B-OLD `ses_dc382d47bffewhyAu6MAD2yI14`、A-NEW `ses_dc382d47affeSaLXiIYxyAaGyp`。未预记R-417；评分仍待verify.py。
+
+## 2026-12-04 01:20 R512矩阵更新为限候选02
+
+requirements-analyst仅更新R-512状态为“通过（限候选02）”，追加独立02证据（15/15、SHA、01↔02字节一致、verify.py仅绑定变更）并保留01历史/O1/O3；R-417仍待办；其它条目不动。全仓cr-at-eol diff-check exit0。T30仅剩R-417。
+
+## 2026-12-04 01:17 R512候选02独立通过
+
+verifier在候选02独立运行`app/t30_orders/verify.py`：15/15、exit0、SHA前后一致；与候选01成功例输出6/6字节同、8错误例exit2同，仅output_io_fail路径含新证据目录；verify.py仅docstring/默认目录/EXPECTED_SHA/5行注释变，main.lfz/sample/oracle/断言未变。报告追加02节，01历史保留。已派requirements将R-512更新为“通过（限候选02）”。T30仍仅R-417待四学生会话；wrapper补件进行中。
+
+## 2026-12-04 01:12 R306/R144通过、仅R417待测
+
+requirements-analyst完成：R-306通过（限候选02），证据窗口04/54正式/114流/三档/启动/峰值/独立复算；R-144通过（限候选02），verify_resources.py实跑exit0（28源/14测试/变异/反向控制）+R304 audit GO，保留22:40部分通过历史；R-417仍待办；其它条目不动。本人实跑`verify_results.py` exit0（ratio 0.1588/0.2295/0.2704）、`verify_resources.py` exit0（run-20261203-231401）。全仓cr-at-eol diff-check exit0；默认diff-check仅三份历史-text CRLF提示。下一步仅剩R-417四学生会话+独立评分、发布前重建候选复验、PPT/交付。
+
+## 2026-12-04 01:08 订单应用改绑候选02
+
+app-dev将app/t30_orders/verify.py默认EXPECTED_SHA/证据目录改为候选02，保留--expected-sha覆盖；main.lfz/sample/oracle/断言未改。候选02复跑15/15、exit0、SHA前后一致；01↔02成功例expected/output各6/6字节同、15/15 exit同；新证据Temp/T30-orders-candidate-02不覆盖01。已派原R-512 verifier独立重跑02并更新报告/范围。requirements-analyst仍在独立跑资源脚本写R306/R144。
+
+## 2026-12-04 01:02 R-144资源脚本通过、R306/R144记录中
+
+verifier `verify_resources.py` 在候选02实跑exit0：候选SHA/字节、source-manifest 28/28、14条资源测试全过、构造copies=30032<40000、last-agg=0、deadline=30032、priority=Cancelled、live Some(false)、read=1；Temp删内部poll变异真实failed且负控pass；错SHA exit2、缺binary exit3。报告T30-resource-witness.md。R-144接口闭合。已派requirements-analyst写R-306/R-144通过（限02）、R-417仍待办；app-dev将订单应用默认SHA改02并复跑15/15。Agent wrapper补件仍在进行。
+
+## 2026-12-04 00:55 Agent隐藏oracle与评分器、补wrapper
+
+ai-dx交hidden 42 case（A/B各21：20 CSV+22函数probe）、oracle.py与verify.py（候选/SHA/manifest/材料/hidden校验、逐case隔离运行、first_run/functional/field_misuse/budget输出、失败非零）；self-check纯Python PASS、未运行LFZ/未生成成绩。审查发现协议要求的统一wrapper/首稿封存/6次产品调用/20分钟限制尚未实现（verify.py仅评分器），已续派ai-dx补`student_wrapper.py`与prepare freeze receipt，并更新DISPATCH为确切wrapper命令；token上限工具不可强制，须如实记录为不可完全受控。学生agent `t30-student`（steps30、仅沙箱/skill/wrapper）待wrapper落地后改shell白名单。R-417仍待真实四会话+独立评分。
+
+## 2026-12-04 00:48 R304独立复算GO
+
+verifier `T30-R304-audit.md`：协议SHA/19阈值/组序/2预热+7正式未改；684条（532+152）独立重算19 PASS/0 FAIL/0 ENV；struct8k 17.9315≤62.62186、降79.9558%；old/t12/候选/冻结输入SHA三方一致；run副本仅3处路径；28源=候选manifest、窗口source=end=当前源；能力组未混入。worktree t12与冻结副本内容逐字节同、仅CRLF/LF差，裁定为已披露等价偏差。低危O-1 EOL可复现建议、O-2 source_hashes 25/28、O-3 BOM记deferred。R304-20261203通过限候选02/本机/原协议。CSV与R304均独立GO；R-306可更新，R-144仍待资源脚本。已派verifier交付`verify_resources.py`并实跑候选02。
+
+## 2026-12-04 00:42 CSV性能独立复算GO
+
+verifier `T30-performance-audit.md`：候选/freeze/manifest哈希与源码28项0不符；formal54/warmup6/startup54/mem30真实，轮次交替唯一；独立重算三档中位14.6320/92.1202、57.4826/250.5119、498.9063/1844.8235ms及比率/净时/启动占比逐项一致；114/114流exit0/stderr0/raw=oracle+1LF；内存30样本marker存活、峰值与负控一致；作者verify_results实跑OK；失败窗口01-03未消费。低危O-1（peak==current在100k/1M亦3/5，报告仅举10k）与O-2（旧验证器字节已变不可复跑但数据未消费）记deferred；离线manifest不能自证时钟，未冒称外部见证。R-306待与R304一起更新。
+
+## 2026-12-04 00:35 R304复验完成、独立复算中
+
+R304-20261203在候选02上：19/19 PASS、0 FAIL/不确定；532正式+152预热全部exit0/oracle/stderr0；struct8k 17.9315ms vs old89.4598ms，降79.9558%，低于62.62186上限；noop/numeric_loop/struct_small等new慢于基线但未超原绝对线，报告如实披露。协议SHA 74934a4e…；worktree benchmarks/t12输入与协议不符，使用父项目只读冻结副本+仅改3处路径的run副本，未改历史；旧/t12 BASELINE SHA已列。CSV窗口与R304均待verifier独立复算（两个新会话并行）。Agent对照准备：新增非团队评估agent `t30-student`（steps30、仅沙箱/skill/固定lfz命令），ai-dx正在建隐藏oracle+verify.py；未派学生/未运行。R306/R417/R144仍需独立复算后再更新。
+
+## 2026-12-04 00:20 CSV性能窗口完成、R304另窗复验中
+
+正式窗口T30-CSV-20261203-04：freeze SHA 7F1B8E1E…390B、manifest SHA AD9BBA51…E16A、候选02 SHA全程E7C2CD40…。1预热+9正式/侧/档，54/54正式、6/6预热、30/30内存样本有效；LFZ/Python整进程中位：10k 14.632/92.120ms、100k 57.483/250.512ms、1M 498.906/1844.824ms（LFZ快3.7–6.3×）；启动8.94/65ms；峰值5.6–5.7/15.7MiB；64MiB负控peak>current。报告明确native融合API vs stdlib循环，不是通用解释吞吐；失败窗口01-03为工具缺陷保留，04独立重开。已发R304另窗GO（原19项/旧线不改）。CSV结果待verifier独立复算，R-306暂不记通过。
+
+## 2026-12-04 00:08 Agent对照材料刷新（未派学生）
+
+ai-dx完成PROTOCOL/DISPATCH/TASKS/GUIDE-ADDENDUM刷新：绑定候选02 SHA、统一DeepSeek flash（原GPT因额度不可用，记录模型变更，不跨模型比较）、保留同构双条件/首次封存/旧组可正确手写校验/隐藏答案；准备快照SKILL 93,310B等已列，非正式冻结。隐藏oracle、可强制预算wrapper与随机分组回执尚未创建，R-417仍待办。性能窗口进行中，学生/LFZ/构建均未运行；待计时结束后再准备派发。
+
+## 2026-12-04 00:05 正式CSV性能窗口启动
+
+perf-prep完成并核：driver.lfz仅csvGroupSum+print、check exit0；harness含dry-run/freeze/measure且无授权拒绝；verify_results六步防篡改；三档dry-run各1次，payload与oracle逐字节一致（10k/100k/1M），raw stdout=payload+恰一LF，候选02前后SHA不变；dry-run manifest被verify拒绝当measured。已发正式GO到perf会话 `ses_dc3a69ed7ffe04Uyi2XSH1PAQB`：先formal freeze再1-2预热+≥7正式/侧/档交替、启动noop、真实OS峰值+64MiB负控，失败不择优；窗口期间无R304/构建/学生运行。R304另窗。完成后再由verifier独立复算。
+
+## 2026-12-03 23:56 人类指南候选02证据完成
+
+docs-writer用候选02重跑41用例（36 run+4 check+1 REPL）全部符合预期，与候选01的123个out/err/exit文件逐字节一致；证据目录Temp/T30-docs/evidence-02，README/records-csv/guide README/errors/证据报告路径与SHA已改02。行尾检查：实际空格/TAB为0；`git diff --check`仅对docs/guide/{README,errors,reference}.md报CR-at-EOL，因三文件在.gitattributes为历史`-text` CRLF；`git -c core.whitespace=cr-at-eol diff --check`全仓exit0，不判为缺陷也不改换行。AI Skill与人类指南均完成；perf-prep仍未回，正式计时待其结束。
+
+## 2026-12-03 23:50 AI Skill候选02证据完成
+
+ai-dx已在候选02重跑18例：16主例check15/16、run10/16、6预期失败；2探针17_int_strings输出12后预期ValueError、18_int_matrix成功；合计check17/18、run11/18、7预期失败，与01逐项diff_count=0；候选02前后SHA一致，证据目录Temp/T30-skill-candidate-02，SKILL/README/VERIFICATION/prompt与GUIDE-ADDENDUM路径已改02，diff-check干净。DISPATCH/PROTOCOL快照仍待派学生前统一刷新。正式计时待docs首修与perf-prep结束。
+
+## 2026-12-03 23:44 AI Skill首版交付、候选02重跑中
+
+ai-dx交SKILL §6.9（记录解构/CSV速查、常见坑、最小基线）、prompt-template/README/VERIFICATION与`T30-skill-evidence.md`：16主例+2边界探针在候选01实跑，check15/16（1例故意语法错）、run10/16（6例预期失败）；关键输出含捕获2/1、csvRead string、group JSON、错误位置、最小基线。diff-check对skill文件exit0；明确不宣收益。因证据绑01，已续派同会话用候选02重跑并更新SHA/路径；DISPATCH/PROTOCOL快照留待派学生前统一刷新。
+
+## 2026-12-03 23:38 人类指南首版交付、候选02重跑中
+
+docs-writer交`docs/guide/records-csv.md`、README/guide更新及`T30-human-guide-evidence.md`：36 run+4 check+1 REPL在候选01全过，涵盖四类型/原子/捕获、csvRead全string、config预检、i64/溢出、错误/边界、check不执行IO；明确全量物化/非流式/非硬实时，不宣称性能/Agent收益。审查发现指南证据仍绑候选01且多处行尾空白使全仓diff-check exit2；已续派同会话用候选02（SHA E7C2CD40…）重跑全部示例、更新证据、仅清理其文件行尾空白。完成前不记指南通过；AI SKILL更新仍在进行。
+
+## 2026-12-03 23:30 R141-143通过、R144部分
+
+requirements-analyst已核写：R-141/R-142/R-143“通过（限候选02）”，绑定SHA E7C2CD40…、789两全套、229、56及三份独立报告；R-144“部分通过（R304待复验）”，明确资源14/14与变异FAIL已过、旧回归全过，但独立资源脚本 `docs/reports/T30-independent-evidence/verify_resources.py` 未交付且R304未在02复跑；R-306/R-417仍待办；R-512仍限候选01。全仓`git diff --check`因docs/guide既有行尾空白exit2（非本轮，docs-writer进行中，待其完成后处理）。perf harness准备中；正式计时待独占GO。
+
+## 2026-12-03 23:24 候选02冻结、R141-143记录中
+
+tooling从当前源码重建候选02：1,209,344B、SHA E7C2CD40…A8194；28项源manifest构建后0变化。实测Rust串行/默认并行789/0；默认`test` 229/229；扩展56/56；REPL37/37；fmt27/27；既有10应用202/202+订单15/15。生产代码与01等价（evaluator还原6C046F9D、csv前缀BC52），`.text`段无差异；未沿用01运行证据。唯一失败为toolplan缺本地fixture，复制同字节后7/7并披露，无产品失败。候选02冻结供性能/AI使用；源码再改必须建03。已派requirements-analyst写R141-143通过（限候选02）、R144部分通过（R304待复验），不碰R306/R417。性能与R304需独占窗口，待docs/ai轻任务结束及冻结确认后启动。
+
+## 2026-12-03 23:14 迁移审计GO、候选02构建中
+
+verifier `T30-migration-review.md`：GO。独立两次默认`test`均229/229、逐例稳定；扩展56/56、SHA不变；旧182 `old_missing=0/old_nonpass=0/name_diffs=0`，cases.json 139条逐项相等仅追加18；229构成43+139+29+18全唯一；新增29脚本assert 1–4个、0弱断言/0 skip；字段3期望改错的Temp探针真实FAIL证明判别力；CSV span/终止/16MiB真实。残余风险（schema仅断类、旧runner无归档副本、无迁移前src快照、01构建于测试设施改动前）已记录不阻塞。已派tooling新会话 `ses_dc3ab2fc0ffexjJBCO5TwXI1Le` 从当前源码重建候选02，跑789/229/56/REPL37/fmt27/10应用；01不覆盖，不测性能。
+
+## 2026-12-03 23:07 CSV内置与资源独立双GO
+
+verifier `docs/reports/T30-csv-builtins-review.md`：规范符合性GO、代码质量GO；契约§3–7逐项符合（79/65/8/6、遮蔽/管道/非一等、预检顺序、共享reader、csvRead全string、group单遍/i64/checked、try_object内部poll、attempt仅CsvSum、13类/span）。资源定向14/14复跑、构造内copies=32<40000与前段负控、deadline/cancel优先、attempt不吞、Windows同宿主释放均核；Temp变异删内部poll真实失败。生产未改获字节级证明：当前evaluator去测试模组后SHA 6C046F9D…F2D3E与候选manifest一致，csv生产前缀BC52不变，候选01未重建。O-1/O-2低危deferred。正式发布前tooling仍须重建候选并全套复验；迁移审计仍在进行。
+
+## 2026-12-03 23:00 测试迁移完成、独立审计中
+
+test-engineer将55项黑盒迁入默认一键：固定候选01上`test` 229/229（旧182全PASS+新增47=29个tests/csv/*.lfz+18条cases.json负例）、exit0且两次逐例稳定；扩展runner 56/56、SHA前后一致。cases.json 139→157仅追加，旧条目不动；补字段3 N+1（record2/line2/byte-col16777217/field3/offset16777237）与CSV脚本侧span；schema不支持精确span的部分放脚本/扩展runner并注明。team-lead已核after-default/ext-56 totals与cases.json 157、候选SHA，派verifier独立复核旧182保全/新增判别力/两次默认运行（新会话ses_dc3aea0b6ffexyHatoW5Ewudkl）。05D审阅仍在进行；两份GO后才统一构建正式候选并全套复验。
+
+## 2026-12-03 22:52 CSV资源补证交付、05D独立审阅中
+
+runtime交6条端到端资源测试：csvGroupSum在最终对象索引构造首键复制处cancel（prefix=30000、copies=32<total=40000，删内部检查会失败）、pre负控证明构造分界、csvRead打开后首行字段解码注入、deadline同路径与cancel优先、attempt不吞且span准确、构造暂停时Windows share_mode(0)重开负控→返回后正控。定向14/14；完整串行/默认并行各789/0。作者称仅改cfg(test)与csv测试helper，csv生产前缀BC52CFA5…ABC1BB不变；候选01二进制未重建、SHA F95889A6…BEEA374未变。已派verifier独立审阅功能+资源证据（含生产未改的结构核验与必要的Temp变异），报告未回前05D不审结；最终发布须重建候选再全套复验。
+
+## 2026-12-03 22:44 55黑盒审计双GO、迁移默认测试中
+
+verifier `docs/reports/T30-blackbox-audit.md`：G1证据真实性GO（候选SHA前后一致、两轮55×3流逐例SHA 0不符、独立重生成输入并重跑10例+2探针字节一致）；G2夹具修正GO（`.class`为LFZ保留token访问错误、limit_n1为首超限字节字段1契约修正且oracle未改、无skip/删断言）。非阻塞风险：旧runner无归档副本无法字节级复算before-SHA；迁移前应补“首个超限字节在后续字段”判别例；恰N仅csvRead、CSV数据错误未断言脚本侧span。已派test-engineer新会话迁入默认`lfz test`并补上述用例，保留扩展runner56例；旧182逐字节不改。迁移回前不算一键集合完成。
+
+## 2026-12-03 22:36 R-512订单应用独立通过
+
+verifier独立复跑 `app/t30_orders/verify.py --binary Temp/T30/functional-candidate-01/lfz.exe`：15/15、exit0、候选SHA前后一致；6个成功例字节一致，手算4例正确；8类错误例真实exit2且消息符合§6，失败不残留输出；SHA守卫负控拒绝错候选。DEV_RECORD指纹与实测吻合，main 155行（134有效）未强凑200，既有sortviz 362行未改，未改src/tests/spec。结论R-512通过，范围限订单应用+候选01；O1 `--explain`未断言为低风险deferred，O2换候选需更新/传expected-sha，O3不含性能/55黑盒/资源补证。待requirements-analyst将R-512写入需求矩阵；55黑盒审计与CSV资源补证仍在进行。
+
+## 2026-12-03 22:30 新黑盒与订单示范已交、独立复核中
+
+固定候选01上：55项T30黑盒首次51/55（4项为测试夹具问题：`.class`保留token误用、limit_n1字段位置与固定oracle不符），仅改夹具/runner后55/55、0产品失败、oracle未改；16MiB N/N+1与--timeout-ms 0终止真实执行。订单示范 app/t30_orders 15/15、候选SHA前后一致，155行（134有效），不凑200行、不替代既有应用。team-lead已核 summary/results 与候选哈希，派两名 verifier 分别独立审计黑盒证据/夹具修正合规、按R-512复核应用；两报告未回前不把作者自测记验收，也不迁入默认一键集合。CSV运行中资源补证仍在另一会话执行；正式性能/学生对照未授权。
+
+## 2026-12-03 22:14 模型回退与固定功能候选01
+
+依用户指令，14 角色模型统一恢复 `deepseek/deepseek-flash`，移除项目 GPT 默认覆盖；静态核查 14/14 通过。tooling 已构建固定功能候选01（`Temp/T30/functional-candidate-01/lfz.exe`，SHA256 F95889A6…BEEA374），同一候选旧黑盒182/182、REPL37/37、fmt27/27及新增CSV smoke通过；28项源码清单构建后未变，非发布/非性能冻结。续派旧会话因保留旧GPT模型再次ChatGPT额度失败且无产物；已改开全新DeepSeek会话恢复55新黑盒、CSV资源补证、订单示范三项（会话ID见本人STATUS/JOURNAL），绑定固定候选或仅测试补证。05D仍保持“内置初接、资源必测未关闭”状态，三路结果回收前不宣称完整通过。
+
+## 2026-12-03 T30 CSV两内置已接、功能候选构建中
+
+runtime交两个LFZ内置，team-lead核报告/STATUS及实际8/8、15目标783/0；真实NameError RED保留。尚缺运行中取消、最终对象构造内终止及取消后同宿主句柄释放定向证据，原必测项未关闭。源码暂全停写，tooling唯一构建独立功能候选拷贝与check/fmt/REPL/旧黑盒，之后固定候选用于55新黑盒，可与仅测试资源补证并行而不混版本。资源补证brief已备；功能候选不代表正式发布/性能窗口。
+
+## 2026-12-03 T30 公开黑盒暂存准备完成
+
+team-lead核 `T30-blackbox-plan.md` 与成员STATUS，并实际执行 `python -B tests/t30_csv_cli.py --self-check` 得 `STATIC ONLY: 55 cases / 20 scripts; LFZ NOT RUN`，diff检查无错误。21个LFZ文件含1模块依赖放docs/validation，避免tests递归自动发现影响当前182用例。55个进程案例为待执行断言，不是PASS；真实同宿主资源/内部轮询归Rust与独立verifier。05D内置继续实施，完成后再授权候选实跑与一键集合接入。
+
+## 2026-12-03 T30 语法集成双GO、CSV内置接线中
+
+team-lead核 `T30-record-integration-review.md`：C1/C2规范/代码质量双GO；独立定向31/0与witness4/0有重叠不相加，Temp真实源码副本删precommit poll原测试实际失败exit101，证据有效。Q01未用Spanned低风险非阻塞，暂记后续清理，不为小项另开修复回合。已新开runtime 6Sol medium执行05D两个CSV LFZ内置，按已准备brief接共享reader/value/错误/控制；唯一源码写者，测试工程师仅暂存准备，不启动产品。此GO仅记录解构，不认证CSV LFZ端到端或两亮点收益。
+
+## 2026-12-03 T30 语法集成实现齐备、独立审阅中
+
+runtime补齐提交前终止证据，team-lead核报告/STATUS与实际日志：定向16/16、正式串行/默认并行各775/0；字段验证后257字节分配触发、RHS负控与旧槽cell无发布检查具备。保留TLS abort/断言夹具失败原件，不作生产RED。生成C1/C2原生UTF8 diff包，派verifier整体语法审阅（含新增testhelper直接风险，不重审reader生产）。test-engineer并行只准备暂存用例/CLI runner，不运行LFZ/整编、不改变当前自动发现列表，避免候选变动。
+
+## 2026-12-03 T30 Agent对照题包准备交付
+
+ai-dx交 `docs/validation/t30-agent-eval/` 四文档及 `T30-agent-eval-plan.md`，team-lead已核报告与本人STATUS。两任务×新旧字段读取4独立会话，统一6 Sol medium与完整共用指南，旧组可手写正确校验；材料SHA仅准备快照，不是正式冻结。未派学生/运行LFZ/构建/创建成绩；正式候选、隐藏oracle和可强制预算wrapper齐备后再执行，四个案不得包装为统计显著收益。运行时提交前终止定向证明仍在执行。
+
+## 2026-12-03 T30 RecordDecl真实求值已交、补提交前终止证据
+
+runtime交真实解构执行及graph/while/capture/attempt，team-lead核定向14/14及正式完整Rust773/0（15目标，前端11项不再skip）。仍缺RHS/字段验证后提交前才出现取消/deadline的确定性证明；按用户继续指令已授权补原必测项，无需再确认，保持生产逻辑，仅安全TLS拥有值测试见证可最小复用。源齐补证后C1/C2整体独立审阅，再05D两个CSV内置。并行ai-dx只准备最多4学生会话的经济同题协议，不执行学生/LFZ/构建。
+
+## 2026-12-03 T30 Python oracle自检复核通过
+
+team-lead实际执行 `python -B benchmarks/t30/selftest.py` 成功完成，10k/100k/1M输入SHA与输出SHA、64组及paid/void数均与冻结准备协议一致；仅非计时自检。首轮1秒timeout被终止143保留为命令配置失误，第二轮120秒上限内成功。当前仍无LFZ性能测量，05C2运行时接线继续。
+
+## 2026-12-03 T30 性能准备交付（未计时）
+
+perf交付 `T30-performance-plan.md` 与benchmarks/t30生成器/stdlib参考/自检、三档固定输入，作者Python自检exit0；team-lead已核计划与成员STATUS，并启动非计时selftest复核（结果未回前不自称通过）。冻结64组/5÷7匹配/引号Unicode、i64及精确JSON口径；未来两侧print传输一LF、payload无尾LF一致，不能拿native融合API比较称通用解释吞吐。尚无LFZ driver/测窗/验证器，正式窗口需候选冻结与停写后另行GO。05C2运行时语法接线仍进行中。
+
+## 2026-12-03 T30 解构前端交接，真实求值实施中
+
+core完成4源码（230增7删），已核错误正常crate1/1与真实前端隔离280/0，11项栈/大负载留正式全库；新增Stmt使evaluator暂未编译是明示跨owner接缝，不放空分支掩盖。core已停写，runtime按05C2-BRIEF接真实求值、图防御/while/捕获/attempt并跑完整crate；两段作为同一语法集成任务在源码齐备后独立审阅。并行派perf-engineer仅准备基准协议/生成器/Python oracle，不跑LFZ计时或整编，不与源码实施冲突。
+
+## 2026-12-03 T30 CSV注册完成、前端语法实施中
+
+tooling仅lib一行注册，team-lead核实际日志：CSV统一list18条，串行/默认并行各750/0，release候选SHA4235D383…D470F1与既有182黑盒全通过。此为模块集成及旧回归，不认证新语法。已续派core按05C1-BRIEF写error/AST/parser/modules，新增变体后evaluator未接线E0004属明示接缝，不用空分支追绿；前端隔离harness结果不代整库。完成停写后runtime真实求值（05C2任务书已备）。
+
+## 2026-12-03 T30-05B reader双GO，统一注册中
+
+team-lead核读独立报告§7（394–462行）：F01/F02/F03全关闭，reader规范与质量双GO；独立仅三个目标各1/1，本人回读作者串行/并行18/18，不冒称重跑Cargo。已续派tooling唯一改src/lib.rs注册csv，按注册brief核统一列表、串行/默认并行全套及现有黑盒。预计750须等实际结果，不提前宣称；CSV LFZ内置/语法尚待集成。
+
+## 2026-12-03 T30-05B F03 修正送审
+
+runtime仅改测试设施为TLS拥有Arc/Instant及不可跨线程RAII guard，外线程负控真实RED→GREEN、正常/失败unwind清理和自身正控已运行；独立串行与默认并行各18/18，reader生产前缀哈希与已复审快照一致BC52CFA5…ABC1BB。team-lead核报告/成员STATUS后续原verifier只审F03。注册brief相应更新预期18条CSV进入Cargo（届时预计750，但未运行不计通过）；当前旧732不含CSV。
+
+## 2026-12-03 T30-05B F01/F02关闭、F03测试隔离修正
+
+verifier定向复审确认计数/解码生产缺陷关闭、规范GO；新增质量阻塞F03：测试allocator进程全局状态使零reader调用的外线程分配污染token/hit/copies，另有未执行UAF的裸指针生命周期静态风险。team-lead已核报告和测试区，原runtime第二次修正改策略为仅测试设施TLS owned状态+RAII自动解除，先外线程负控RED，再自身正控/外线程负控/退出与失败清理GREEN；reader生产逻辑不得改。修后定向复验；若再失败按重试纪律升级，不无限循环。
+
+## 2026-12-03 T30-05B 首修交付定向复审
+
+runtime已交F01计数推进与F02解码轮询修复，报告/STATUS已核：各有真实RED与GREEN，独立16/16、未注册Cargo732/0（分开统计），当前csv742行SHA3E188DAF…A92ABC。原verifier续派仅按两条件复审及修复直接影响，包括test allocator并行隔离，不重跑旧全套。注册任务书已备，待独立双GO后派tooling统一串行/并行与现黑盒回归。
+
+## 2026-12-03 T30-05B 首次修正中
+
+verifier实际定向复现两项并报告 `T30-csv-reader-review.md`：F01注入field MAX后逗号被消费才溢出，offset1应为0；F02确定性取消后仍复制16385字段，decode长循环无poll。team-lead核读报告、成员STATUS及真实decode/next_record逻辑，已派原runtime回归RED→最小修复→独立suite与当前Cargo；修后仅按两项原条件定向复审。原12/12、732/0保留，不代替缺陷闭合；CSV实际576行、原报告542描述错误已交owner纠正。不得降低冻结控制承诺追绿。
+
+## 2026-12-03 T30-05B CSV reader交付待审
+
+新`src/csv.rs`542行哈希A4A0D129…F89994，独立rustc完整12/12、现有Cargo732/0（CSV未注册、不计入Cargo）。team-lead已核原始日志各目标/文件哈希及src授权范围；保留早期编译RED、内部轮询offset1/8192断言RED和大引号二次方长运行终止记录。派独立verifier只审reader切片，不重跑旧全套或扩为未实现内置验收。前端实施brief已备，待reader审阅与tooling注册后派。
+
+## 2026-12-03 T30 前端接缝计划收回
+
+core-dev只读交付 `docs/reports/T30-core-plan.md`，team-lead核读计划及成员STATUS：新增Stmt将触发evaluator穷尽分支E0004，模块图防御/while可能静默漏处理；core不得代runtime写接线或用空实现追编译绿。后续在CSV当前独立切片结束后，前端error/AST/parser/modules用项目内真实源码隔离harness做TDD，再交runtime实际求值，tooling统一注册/整编。当前尚未放行前端写源码，防并发破坏runtime待跑的完整Cargo回归。
+
+## 2026-12-03 T30-05A 双GO、05B实现中
+
+verifier原foundation报告§6关闭F01，05A规范符合/代码质量双GO，仅基础接口切片。team-lead核读后续派runtime原会话实现共享纯std CSV reader，独立rustc测试后再tooling注册；另派core-dev只读核AST消费者与TDD编译交接点（T30-core-plan.md），不与运行时并发改源码/编译。设计与基础件审阅不等于新语言端到端、性能或Agent收益。
+
+## 2026-12-03 T30-05A F01 补测交付
+
+runtime只新增8193空键成功路径恰3次poll测试，报告F01节与成员STATUS已核；定向1/1、exit0，首次短名exact筛出0用例的无效记录保留。未改生产逻辑，不虚构RED；731全套仍是补测前时点。已续派原verifier只复核F01，待质量GO后继续05B。
+
+## 2026-12-03 T30-05A 定向测试补证
+
+独立审阅 `docs/reports/T30-foundation-review.md`：规范符合性GO，代码质量NO-GO；未发现生产逻辑错误，F01指出8193空键失败路径无法区分内部阈值与末尾poll。team-lead核读真实实现及报告，派原runtime会话仅追加8193空键成功路径恰3次的有效见证，保留原测试/生产代码；只定向运行，不为假造RED改坏实现。补证后原reviewer只复审F01。
+
+## 2026-12-03 T30-05A 实现交付待独立审阅
+
+运行时实现env/value基础接口，新5条测试RED缺接口编译失败→GREEN5/5，完整串行Rust731/0、exit0。team-lead核报告/本人STATUS、实际分目标日志（549+58+124）及两源码161新增行，生成UTF8 diff包并派独立verifier审阅规范符合性与代码质量，不重跑已核全套。此切片未接CSV/evaluator，不代表T30全功能。05B共享CSV reader独立切片任务书已准备，05A审阅通过后才派。
+
+## 2026-12-03 T30 工程设计GO、源码实现启动
+
+verifier原报告§7独立确认G01/G02规范层关闭、工程契约GO，初审NO-GO历史保留；没有编译或新功能认证。team-lead核读复审与契约新ABI后，将实现拆为可独立回归切片，先派runtime-dev（6 Sol medium）实现value/env三个基础接口，任务书 `.opencode/team/agents/team-lead/T30-05A-BRIEF.md`。要求真实RED→GREEN与完整旧726+新增Rust回归；不并发修改AST/evaluator，不代替后续CSV、黑盒、性能及Agent验收。
+
+## 2026-12-03 T30 首次契约修订交付
+
+架构师针对G01/G02交付修订，contract现259行：§5.1新泛型可中断对象批构造（UTF8分块/内部字节与字段双8192检查/失败丢弃/旧API不变），§2明确实际局部与继承捕获旧cell、全局/模块/REPL动态查名以及全局2/局部1判据。team-lead核读定位与本人STATUS后将原verifier会话续派第一次定向复审；只核两问题通过条件，不重复旧726基线或全部CSV审阅。当前仍未取得工程GO。
+
+## 2026-12-03 T30 独立契约审阅 NO-GO
+
+verifier报告 `docs/reports/T30-contract-review.md`：需求范围及最终7条矩阵静态符合性GO；工程实施NO-GO（G01对象索引构造未给内部轮询ABI，G02旧闭包cell承诺未区分局部捕获和全局动态查名）。team-lead核读真实value.rs循环及evaluator跳过globals逻辑，已将两缺口交原架构师首次修正；保留构造期间资源轮询承诺、补明确可中断ABI，沿原捕获语义而非改变全局行为。修后定向复审，产品源码仍未改动，不将设计GO当产品/性能认证。
+
+## 2026-12-03 T30 需求矩阵编写完成
+
+已核读 REQUIREMENTS.md T30最终增量（532–558行）及需求分析师STATUS：新订单示范不额外强制200行，保留原课程应用要求；命令明确冻结release候选，未创建runner标待交付接口。T30-03仅“需求编写完成”，新特性/测评仍待办；verifier仍审契约及矩阵，不因此提前推进产品实施。
+
+## 2026-12-03 T30 需求矩阵首轮核读
+
+需求分析师新增 R-141–144/R-306/R-417/R-512，均待验收。team-lead 核读后要求一次小修：订单示范不额外强制200行（既有课程应用≥200行要求保留），候选固定release字节避免debug cargo run混用，尚未创建的验收runner明确为待交付接口，路径允许传实际候选。已通知进行中的verifier顺带核查最终需求矩阵，尚不记T30-03最终完成或任何新功能通过。
+
+## 2026-12-03 T30 规范交付、独立审阅中
+
+架构师完成三 spec §30 与 `docs/spec/T30-contract.md`（214行），细化记录解构双span/原子绑定、共享CSV状态机/预算/错误/API，声明产品尚未实现。team-lead 核读契约与本人状态，`git diff --check -- docs/spec` 通过，src/tests无改动。按 6.1 Sol medium 派 verifier 做需求符合性与工程可实施性审阅，同时以6 Luna medium派需求分析师更新验收矩阵；报告未回前不宣称规范验收或新功能通过。
+
+## 2026-12-03 T30 既有 Rust 基线通过
+
+`docs/reports/T30-environment.md` 与原始日志确认：在本隔离工作区恢复真实夹具路径后，`cargo test --offline --release -- --test-threads=1` 与默认并行各 **726 passed / 0 failed、exit0**（544 lib +58 main +124 integration）。team-lead 已核两份日志逐目标结果，确认 `git status --short -- src tests Cargo.toml Cargo.lock` 为空；工具链成员 STATUS/JOURNAL 已更新。首轮 532/12、exit101 原样保留。该结论仅为当前旧代码 Rust 基线，不代表新功能或黑盒/性能/Agent 测评通过；夹具依赖 Temp，清理后须重新准备。T30 架构契约仍执行中。
+
+## 2026-12-03 T30 已恢复调度
+
+用户要求继续后，按新模型显式启动 language-architect（6.1 Sol medium）定稿三 spec/T30-contract，tooling-dev（6 Sol medium）探查 Rust 与无源码改动基线。工具链任务已返回：找到现有 Rust 1.90、成功编译；lib 首轮 532 通过/12 失败、exit101，后续目标未运行，不能记录绿基线。报告为 `docs/reports/T30-environment.md`，日志 `Temp/T30/cargo-test-offline-release.txt`。已授权 tooling 在当前项目内补齐真实工具链/夹具依赖并逐项复核，不改源码/测试、不伪造或跳过，保留首轮失败后完整复测。架构师仍执行中；产品实现尚未开始。
+
+## 2026-12-03 团队模型切换
+
+按用户指令，当前隔离工作区 14 名角色已改为 OpenAI GPT-6/6.1：架构/验收 6.1 Sol medium；调度与开发、测试、性能、应用、AI 指南 6 Sol medium；需求 6 Luna medium；人类指南/发布/演示 6 Luna low。默认回退 6 Sol。目录中 ID 与 variant 已核实，但没有价格数据，不保证价格排序或余额恢复。14 引用与 JSON 静态核查通过；没有计费试跑。main 未同步，现有会话模型不自动切换；T30 实现与 Rust 环境阻塞未解。
+
+## 2026-12-03 T30 待实现状态
+
+用户确认 T30 提案：在项目内隔离工作区并列开发 Agent 防错语法与 CSV→JSON 任务性能路径，不预设收益。工作区 `Temp/t30-csv-agent-guard` 独立于主分支未提交记录。team-lead 仅形成 `.opencode/team/agents/team-lead/T30-EXECUTION-PLAN.md`，规范、需求与实现尚未动手。两次专业成员调度返回 `Insufficient Balance`；本环境 `cargo` 不可用，基线测试未能执行。恢复额度与 Rust 工具链后先冻结权威接口契约，再红绿实施与独立评测。
+
 ## 2026-12-01 文档刷新、Linux 实测与交付提交
 
 在 T29 候选基础上完成收口：源码/应用补充中文导读注释；README、人类/AI 指南、测试报告、性能报告、交付清单统一到 2026-12-01 实测口径（77 内置、13 错误类、Windows 726 / Linux 693、182 黑盒、sortviz 362 行）；答辩 PPT 由 14 页更新到 16 页并新增 T29 性能页与 Linux 页，演示脚本与问答预案同步。WSL2 Ubuntu 24.04 实测：构建成功、693/0 Rust、182/182 黑盒、sortviz 与应用自检通过；`exec`/`httpRequest` 保持 Windows 专属 Unsupported。Windows 复跑 726/0 与 182/182。本轮未打新发布标签，完整 Python 对照未在 T29 后重跑，均已在交付清单列为已知缺口。证据见 `docs/reports/linux-compatibility.md`、`docs/reports/delivery-checklist.md`。

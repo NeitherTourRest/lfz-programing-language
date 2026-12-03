@@ -1,5 +1,12 @@
 # test-engineer — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-03 21:10] T30 解构与 CSV 黑盒暂存
+- 来源: team-lead 子任务（完整启动；只准备公开黑盒，不编译/不启动 LFZ，不修改现有自动发现列表）。
+- 完成: 读取项目状态/看板/本人和 tooling STATUS、T30 契约/R-141–144/runner 发现规则；确认 `tests/t30/` 会被自动发现，遂在 `docs/validation/t30-blackbox/` 暂存 21 个 LFZ 文件；新建 Python 静态/候选执行双模式 runner 与按 ID 追溯计划。未改源码/旧 182 用例/cases/REPORT/矩阵。
+- 产出: `tests/t30_csv_cli.py`、`docs/validation/t30-blackbox/`、`docs/reports/T30-blackbox-plan.md`；`python -B tests/t30_csv_cli.py --self-check` → `STATIC ONLY: 55 cases / 20 scripts; LFZ NOT RUN`，exit0；Python AST → `PY_AST_OK`；`git diff --check` exit0，仅静态检查，不曾启动 LFZ。
+- 决策: 无新增 ADR（按已有发现规则选择暂存目录，不更改跨角色契约）。
+- 下一步: 等实现与 team-lead GO，执行显式 `--binary`，记录逐例原始结果；经授权再迁入默认发现并更新旧报告/矩阵。
+- 阻塞: 新 CSV 内置未接入，不得称当前案例通过；同宿主释放/轮询由 Rust/独立 verifier 验证。
 ## [2026-12-01] 证据入库：Temp 日志复制到 tests/evidence/2026-12-01/
 - 来源: team-lead 追问（Temp/ 被 .gitignore 忽略，提交后证据丢失）。
 - 完成: 新建 `tests/evidence/2026-12-01/`；`Temp/lead-verify-blackbox.txt` → `windows-dist-blackbox.txt`、`Temp/lead-verify-blackbox-newbuild.txt` → `windows-target-blackbox.txt`；REPORT §0.1 三处证据引用改为仓库内相对路径（Linux 行改为 `docs/reports/linux-compatibility-evidence/`），新增节内 `Temp/` 引用归零；`Temp/2026-12-01/facts.md` 不再被引用。
@@ -323,3 +330,19 @@
 - Oracle：64条追加后首16条页保持原容器；captured callback按序生成记录；push首参发布[10]并将目标改为[20]，最终[20,[10]]，修改发布旧数组后嵌套值同步为11；局部push返回[9,[1,2]]且只调用一次。
 - 产出：用例 SHA1e1ff505645875c3a8ddc4f0827811630c4ff28c9e9d9989b0622a8db8d02359，标准发现无需manifest接入。
 - 下一步：交team-lead跑T28新产物，当前绿色仅属于旧T27候选。未Cargo/Git。
+
+## [2026-12-03 22:18] T30 55 项新黑盒实跑
+- 来源: 子任务书（team-lead）要求正式运行暂存 55 项 T30 黑盒并保留逐例证据
+- 完成: 固定候选 01 前后 SHA 复核；首次 as-is 实跑 51/55（exit1），4 个失败逐条归因为测试夹具/runner 缺陷（2 个 `.class` 保留字误用、2 个 limit_n1 夹具字段与固定 oracle 不一致），0 产品失败；仅修正夹具、oracle 未改，复跑 55/55（exit0）；16MiB 恰 N/N+1 与 `--timeout-ms 0` 均实际执行
+- 产出: `docs/reports/T30-blackbox-results.md`；`Temp/T30-blackbox/{candidate-pre-run,candidate-post-run,fixture-fixes,summary}.json` 与 `case-summary.md`；`Temp/T30-blackbox/run-01-as-is/`、`run-02-fixture-fixed/` 原始逐例 stdout/stderr/json/input/hash；`tests/t30_csv_cli.py` 仅修 limit_n1 夹具
+- 决策: 首次失败保留不删；不改 oracle 求绿；未迁入 tests 默认发现，未改旧 cases.json/REPORT/矩阵；资源同宿主证据不由 CLI 冒充
+- 下一步: 等 team-lead 复核后授权迁入与全量重跑
+- 阻塞: `share_mode(0)`/Drop spy/内部 poll/取消时序仍归 Rust 与独立 verifier
+
+## [2026-12-03 22:29] T30 55 项黑盒迁入默认一键集合
+- 来源: 子任务书（team-lead）要求按 runner 契约迁移、补字段3判别与 span、保留扩展 runner
+- 完成: 默认 `lfz test` 182→**229/229 PASS、exit 0**（新 47 = 29 自动 `.lfz` + 18 `cases.json`）；扩展 `tests/t30_csv_cli.py` 路径更新至 `tests/fixtures/t30/ext` 并增至 **56/56 PASS、exit 0、候选 SHA 前后一致**；保留字段1 N+1，新增字段3（field 3/offset 16777237）；CSV 数据错误脚本侧 span 由默认 attempt 用例与扩展 `script_pos` 断言
+- 产出: `tests/csv/`、`tests/fixtures/t30/{data,record,csv_neg,ext}/`、`tests/cases.json`（+18，旧139不动）、`tests/t30_csv_cli.py`、`docs/reports/T30-blackbox-migration.md`、计划/结果注记、`Temp/T30-migration/` 全套证据
+- 决策: cases.json 无 line/col/message/span，精确位置不进清单；argv 脚本放 fixtures 由扩展 runner 跑；旧审计/旧原始证据/旧182 不动；本任务不改 src
+- 下一步: 交 team-lead/verifier 独立复跑 229+56
+- 阻塞: 同宿主资源/内部 poll/取消时序仍归 Rust 与 verifier；无产品缺陷

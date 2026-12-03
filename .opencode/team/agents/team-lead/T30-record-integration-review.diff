@@ -1,0 +1,810 @@
+diff --git a/src/ast.rs b/src/ast.rs
+index 2ba0d56..8774891 100644
+--- a/src/ast.rs
++++ b/src/ast.rs
+@@ -99,6 +99,9 @@ pub enum StmtKind {
+         init: Expr,
+     },
+ 
++    /// `let {field: type, ...} = expression`；字段名/类型标签分别保留起点。
++    RecordDecl { bindings: Vec<RecordBinding>, init: Expr },
++
+     /// 赋值 `lvalue op= expr`（`assign_stmt`；`op` ∈ `= += -= *= /= %=`）。
+     Assign {
+         /// 赋值目标（受限 lvalue 形式）。
+@@ -160,6 +163,17 @@ pub enum StmtKind {
+     Expr(Expr),
+ }
+ 
++#[derive(Clone, Debug, PartialEq)]
++pub struct RecordBinding {
++    pub name: String,
++    pub name_span: Span,
++    pub type_span: Span,
++    pub expected: RecordType,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum RecordType { Int, Float, String, Bool }
++
+ /// 赋值运算符（`syntax.md` §7：`assign_op`）。
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum AssignOp {
+@@ -1061,6 +1075,25 @@ mod tests {
+         assert_eq!(stmts[18].span, sp(21, 1));
+     }
+ 
++    #[test]
++    fn t30_record_shape_and_spans() {
++        let binding = RecordBinding {
++            name: "x".into(),
++            name_span: sp(1, 6),
++            type_span: sp(1, 9),
++            expected: RecordType::Int,
++        };
++        let statement = Spanned::new(
++            StmtKind::RecordDecl { bindings: vec![binding.clone()], init: int(1, 1, 20) },
++            sp(1, 1),
++        );
++        assert_eq!(statement.span, sp(1, 1));
++        let StmtKind::RecordDecl { bindings, init } = statement.node else { panic!("record declaration"); };
++        assert_eq!(bindings, vec![binding]);
++        assert_eq!(init.span, sp(1, 20));
++        assert_eq!([RecordType::Int, RecordType::Float, RecordType::String, RecordType::Bool].len(), 4);
++    }
++
+     #[test]
+     fn dump_scope_uses_env_scope_id() {
+         let dump = Spanned::new(StmtKind::Dump { scope: ScopeId(42) }, sp(1, 1));
+diff --git a/src/error.rs b/src/error.rs
+index 3123031..9ce5d74 100644
+--- a/src/error.rs
++++ b/src/error.rs
+@@ -25,6 +25,8 @@ pub type R<T> = Result<T, Box<LzError>>;
+ /// `SyntaxError` 的细分消息，涵盖基础语法、模块和 REPL 契约。
+ #[derive(Clone, PartialEq, Eq, Debug)]
+ pub enum SyntaxMsg {
++    RecordDuplicate { name: String },
++    RecordType { name: String },
+     ModuleDeclTopLevel,
+     ImportOrder,
+     ModulePath,
+@@ -87,6 +89,8 @@ impl SyntaxMsg {
+     #[must_use]
+     pub fn message(&self) -> String {
+         match self {
++            SyntaxMsg::RecordDuplicate { name } => format!("记录解构重复绑定：{name}"),
++            SyntaxMsg::RecordType { name } => format!("记录解构不支持类型标签：{name}"),
+             SyntaxMsg::ModuleDeclTopLevel => "模块声明只能出现在文件顶层".into(),
+             SyntaxMsg::ImportOrder => "import 必须位于其它顶层语句之前".into(),
+             SyntaxMsg::ModulePath => "模块路径必须是非空的相对 .lfz 字符串（不含插值或 NUL）".into(),
+@@ -141,6 +145,9 @@ impl SyntaxMsg {
+ /// `TypeError` 的细分消息，见 `semantics.md` §8.1。
+ #[derive(Clone, PartialEq, Eq, Debug)]
+ pub enum TypeMsg {
++    RecordSource { actual: String },
++    RecordField { name: String, expected: String, actual: String },
++    CsvConfigType { name: String, actual: String },
+     /// `运算符 '{op}' 不支持 {lt} 与 {rt}`
+     BadOperands { op: String, lt: String, rt: String },
+     /// `条件必须是 bool，得到 {t}`
+@@ -163,6 +170,9 @@ impl TypeMsg {
+     #[must_use]
+     pub fn message(&self) -> String {
+         match self {
++            TypeMsg::RecordSource { actual } => format!("记录解构需要 struct 实例，得到 {actual}"),
++            TypeMsg::RecordField { name, expected, actual } => format!("记录解构字段 '{name}' 期待 {expected}，得到 {actual}"),
++            TypeMsg::CsvConfigType { name, actual } => format!("CSV 配置字段 '{name}' 必须是 string，得到 {actual}"),
+             TypeMsg::BadOperands { op, lt, rt } => {
+                 format!("运算符 '{op}' 不支持 {lt} 与 {rt}")
+             }
+@@ -193,6 +203,7 @@ impl TypeMsg {
+ /// 运行时可分配上限（`range` 超大 `n` / `repeat` 结果过长），与「`i64` 数值溢出」区分。
+ #[derive(Clone, Copy, PartialEq, Eq, Debug)]
+ pub enum OverflowMsg {
++    CsvSum { offset: u64, line: u64, column: u64, record: u64, field: usize },
+     /// `整数溢出：结果超出 i64 范围`（涵盖 `int` 运算溢出与 `int(float)` 的 `±Inf` / 截断超界）。
+     IntegerOutOfRange,
+     /// `容量溢出：所需容量超出可分配上限`（**无字段**；容器 / 字符串构造所需容量超出可分配上限，
+@@ -205,6 +216,7 @@ impl OverflowMsg {
+     #[must_use]
+     pub fn message(&self) -> String {
+         match self {
++            OverflowMsg::CsvSum { offset, line, column, record, field } => format!("CSV 求和超出 i64 范围（记录 {record}，行 {line}，字节列 {column}，字段 {field}，字节偏移 {offset}）"),
+             OverflowMsg::IntegerOutOfRange => "整数溢出：结果超出 i64 范围".to_string(),
+             OverflowMsg::Capacity => "容量溢出：所需容量超出可分配上限".to_string(),
+         }
+@@ -214,6 +226,9 @@ impl OverflowMsg {
+ /// `ValueError` 子消息 —— 既有值/JSON消息及 §23.2/§24.3/§25.3 的子进程、HTTP、逐行消息。
+ #[derive(Clone, PartialEq, Eq, Debug)]
+ pub enum ValueMsg {
++    CsvConfig { reason: String, name: String },
++    CsvPathNul,
++    CsvData { offset: u64, line: u64, column: u64, record: u64, field: usize, reason: String },
+     /// `无法把 {src} 转换为 {dst}（'{text}'）`
+     Convert {
+         src: String,
+@@ -290,6 +305,10 @@ impl ValueMsg {
+     #[must_use]
+     pub fn message(&self) -> String {
+         match self {
++            ValueMsg::CsvConfig { reason, name } => format!("CSV 配置{reason}字段：{name}"),
++            ValueMsg::CsvPathNul => "CSV 路径不能包含 NUL".into(),
++            ValueMsg::CsvData { offset, line, column, record, field, reason } =>
++                format!("CSV 错误（记录 {record}，行 {line}，字节列 {column}，字段 {field}，字节偏移 {offset}）：{reason}"),
+             ValueMsg::Convert { src, dst, text } => {
+                 format!("无法把 {src} 转换为 {dst}（'{text}'）")
+             }
+@@ -590,6 +609,28 @@ pub fn execution_limit(reason: ExecutionLimitReason, span: Span) -> Box<LzError>
+ 
+ #[cfg(test)]
+ mod tests {
++    #[test]
++    fn t30_record_and_csv_messages() {
++        use super::*;
++        let call = Span::new(3, 7);
++        let rows = [
++            (LzError::Syntax { msg: SyntaxMsg::RecordDuplicate { name: "x".into() }, span: Span::new(2, 14) }, "SyntaxError", "记录解构重复绑定：x", Span::new(2, 14)),
++            (LzError::Syntax { msg: SyntaxMsg::RecordType { name: "array".into() }, span: Span::new(2, 9) }, "SyntaxError", "记录解构不支持类型标签：array", Span::new(2, 9)),
++            (LzError::Type { msg: TypeMsg::RecordSource { actual: "struct definition".into() }, span: call }, "TypeError", "记录解构需要 struct 实例，得到 struct definition", call),
++            (LzError::Type { msg: TypeMsg::RecordField { name: "x".into(), expected: "int".into(), actual: "string".into() }, span: Span::new(2, 6) }, "TypeError", "记录解构字段 'x' 期待 int，得到 string", Span::new(2, 6)),
++            (LzError::Type { msg: TypeMsg::CsvConfigType { name: "sumField".into(), actual: "int".into() }, span: call }, "TypeError", "CSV 配置字段 'sumField' 必须是 string，得到 int", call),
++            (LzError::Value { msg: ValueMsg::CsvConfig { reason: "缺少".into(), name: "whereField".into() }, span: call }, "ValueError", "CSV 配置缺少字段：whereField", call),
++            (LzError::Value { msg: ValueMsg::CsvConfig { reason: "含多余".into(), name: "extra".into() }, span: call }, "ValueError", "CSV 配置含多余字段：extra", call),
++            (LzError::Value { msg: ValueMsg::CsvPathNul, span: call }, "ValueError", "CSV 路径不能包含 NUL", call),
++            (LzError::Value { msg: ValueMsg::CsvData { offset: 5, line: 2, column: 4, record: 2, field: 1, reason: "闭合引号后只能是逗号或记录结束".into() }, span: call }, "ValueError", "CSV 错误（记录 2，行 2，字节列 4，字段 1，字节偏移 5）：闭合引号后只能是逗号或记录结束", call),
++            (LzError::Overflow { msg: OverflowMsg::CsvSum { offset: 5, line: 2, column: 4, record: 2, field: 1 }, span: call }, "OverflowError", "CSV 求和超出 i64 范围（记录 2，行 2，字节列 4，字段 1，字节偏移 5）", call),
++        ];
++        for (error, class, message, span) in rows {
++            assert_eq!(error.class_name(), class);
++            assert_eq!(error.message(), message);
++            assert_eq!(error.span(), Some(span));
++        }
++    }
+     use super::*;
+ 
+     /// 13 个具体错误类的样本（旧12项顺序不改，§22.1 的第13类追加）。
+diff --git a/src/evaluator.rs b/src/evaluator.rs
+index 91108dd..98ccd56 100644
+--- a/src/evaluator.rs
++++ b/src/evaluator.rs
+@@ -57,7 +57,7 @@
+ //! 节点）。故求值器不存在管道分支——它只看到 `Call`，data-last 注入已由 parser 完成。
+ 
+ use crate::ast::{
+-    AssignOp, BinaryOp, Block, Body, ElseBranch, Expr, ExprKind, FnDecl, IfExpr, InterpString,
++    AssignOp, BinaryOp, Block, Body, ElseBranch, Expr, ExprKind, FnDecl, IfExpr, InterpString, RecordBinding, RecordType,
+     LogicalOp, Lvalue, LvalueBase, LvalueSeg, LvalueSegKind, Program, Stmt, StmtKind, StrPart,
+     StructDecl, StructLit, StructMember, UnaryOp,
+ };
+@@ -198,7 +198,16 @@ fn validate_execution_graph(g:&crate::modules::ModuleGraph)->Result<(),GraphExec
+   for s in &u.program.stmts {match &s.node{
+    StmtKind::ImportDecl(d)=>{if other{return Err(invalid_graph("导入顺序无效"));}imports.push((d,s.span));bindings.insert(d.alias.as_str());},
+    StmtKind::ExportDecl(d)=>{other=true;for name in &d.names{exports.push(name);}},
+-   StmtKind::Decl{name,..}=>{other=true;bindings.insert(name.as_str());},
++    StmtKind::Decl{name,..}=>{other=true;bindings.insert(name.as_str());},
++    StmtKind::RecordDecl{bindings:fields,..}=>{
++     other=true;
++     if fields.is_empty(){return Err(invalid_graph("空记录解构"));}
++     let mut local=HashSet::new();
++     for b in fields {
++      if !local.insert(b.name.as_str()){return Err(invalid_graph("记录解构重复名字"));}
++      bindings.insert(b.name.as_str());
++     }
++    },
+    StmtKind::FnDecl(d)=>{other=true;bindings.insert(d.name.as_str());},
+    StmtKind::StructDecl(d)=>{other=true;bindings.insert(d.name.as_str());},_=>{other=true;}
+   }}
+@@ -208,7 +217,15 @@ fn validate_execution_graph(g:&crate::modules::ModuleGraph)->Result<(),GraphExec
+    let target=r.target.0 as usize;
+    if target>=n||position[target]>=position[index]||d.alias!=r.alias||d.alias_span!=r.alias_span||d.path_span!=r.path_span||*span!=r.span||!aliases.insert(d.alias.as_str()){return Err(invalid_graph("导入元数据无效"));}
+   }
+-  for s in &u.program.stmts{let name=match &s.node{StmtKind::Decl{name,..}=>Some(name.as_str()),StmtKind::FnDecl(d)=>Some(d.name.as_str()),StmtKind::StructDecl(d)=>Some(d.name.as_str()),_=>None};if name.is_some_and(|n|aliases.contains(n)){return Err(invalid_graph("导入绑定冲突"));}}
++   for s in &u.program.stmts{
++    let names:Vec<&str>=match &s.node {
++     StmtKind::Decl{name,..}=>vec![name],StmtKind::FnDecl(d)=>vec![&d.name],
++     StmtKind::StructDecl(d)=>vec![&d.name],
++     StmtKind::RecordDecl{bindings,..}=>bindings.iter().map(|b|b.name.as_str()).collect(),
++     _=>vec![],
++    };
++    if names.iter().any(|name|aliases.contains(name)){return Err(invalid_graph("导入绑定冲突"));}
++   }
+   let mut seen=HashSet::new();for (d,r) in exports.iter().zip(&u.exports){if d.name!=r.name||d.span!=r.span||!bindings.contains(d.name.as_str())||!seen.insert(d.name.as_str()){return Err(invalid_graph("导出元数据无效"));}}
+  }
+  Ok(())
+@@ -1007,6 +1024,24 @@ impl Interp {
+     }
+ 
+     /// [`Interp::exec_stmt`] 的执行体（不含帧 `span` 覆盖）。
++    fn validate_record_bindings(bindings:&[RecordBinding],span:Span)->R<()> {
++        if bindings.is_empty(){
++            return Err(Box::new(LzError::Syntax{msg:crate::error::SyntaxMsg::UnexpectedToken{
++                expected:"记录字段".into(),got:"}".into(),
++            },span}));
++        }
++        let mut seen=std::collections::HashSet::new();
++        for binding in bindings {
++            if !seen.insert(binding.name.as_str()){
++                return Err(Box::new(LzError::Syntax{
++                    msg:crate::error::SyntaxMsg::RecordDuplicate{name:binding.name.clone()},
++                    span:binding.name_span,
++                }));
++            }
++        }
++        Ok(())
++    }
++
+     fn exec_stmt_inner(&mut self, stmt: &Stmt, scope: &Scope) -> R<Flow> {
+         match &stmt.node {
+             StmtKind::Decl {
+@@ -1021,6 +1056,46 @@ impl Interp {
+                 scope.env.borrow_mut().define_named(name, v, *mutable);
+                 Ok(Flow::Value(Value::Nil))
+             }
++            StmtKind::RecordDecl { bindings, init } => {
++                Self::validate_record_bindings(bindings, stmt.span)?;
++                let source=match self.eval_expr(init,scope)? {
++                    Flow::Value(value)=>value,
++                    flow=>return Ok(flow),
++                };
++                let Value::Struct(object)=source else {
++                    let actual=if matches!(source,Value::StructDef(_)) {
++                        "struct definition"
++                    } else {source.type_name()};
++                    return Err(type_error(TypeMsg::RecordSource{actual:actual.into()},stmt.span));
++                };
++                let mut prepared=Vec::with_capacity(bindings.len());
++                {
++                    let fields=object.borrow();
++                    for binding in bindings {
++                        let value=fields.get(&binding.name)
++                            .ok_or_else(||field_error(binding.name.clone(),binding.name_span))?;
++                        let expected=match binding.expected {
++                            RecordType::Int=>"int",RecordType::Float=>"float",
++                            RecordType::String=>"string",RecordType::Bool=>"bool",
++                        };
++                        let valid=matches!((binding.expected,value),
++                            (RecordType::Int,Value::Int(_)) |
++                            (RecordType::Float,Value::Float(_)) |
++                            (RecordType::String,Value::Str(_)) |
++                            (RecordType::Bool,Value::Bool(_)));
++                        if !valid {
++                            return Err(type_error(TypeMsg::RecordField{
++                                name:binding.name.clone(),expected:expected.into(),
++                                actual:value.type_name().into(),
++                            },binding.name_span));
++                        }
++                        prepared.push((binding.name.clone(),value.clone()));
++                    }
++                }
++                self.line_native_poll(stmt.span)?;
++                scope.env.borrow_mut().define_immutable_batch(prepared);
++                Ok(Flow::Value(Value::Nil))
++            }
+             StmtKind::Assign { target, op, value } => {
+                 self.exec_assign(target, *op, value, scope)
+             }
+@@ -1076,7 +1151,7 @@ impl Interp {
+     fn exec_while(&mut self, cond: &Expr, body: &Block, scope: &Scope) -> R<Flow> {
+         // 仅直接声明在此块创建绑定；嵌套块自行管理其作用域。
+         let binds_locals = body.stmts.iter().any(|s| matches!(s.node,
+-            StmtKind::Decl { .. } | StmtKind::FnDecl(_) | StmtKind::StructDecl(_)));
++            StmtKind::Decl { .. } | StmtKind::RecordDecl { .. } | StmtKind::FnDecl(_) | StmtKind::StructDecl(_)));
+         loop {
+             let c = match self.eval_expr(cond, scope)? {
+                 Flow::Value(v) => v,
+@@ -1929,7 +2004,7 @@ impl Interp {
+         matches!(error, LzError::Name { .. } | LzError::Type { .. } | LzError::Index { .. }
+             | LzError::Field { .. } | LzError::DivZero { .. } | LzError::Value { .. }
+             | LzError::Io { .. } | LzError::Assert { .. }
+-            | LzError::Overflow { msg: OverflowMsg::IntegerOutOfRange, .. })
++            | LzError::Overflow { msg: OverflowMsg::IntegerOutOfRange | OverflowMsg::CsvSum{..}, .. })
+     }
+ 
+     /// 用户函数调用：新调用帧 + 参数绑定 +（A2 捕获链）+ 函数体求值。
+@@ -5389,3 +5464,285 @@ mod t29_frame_tests {
+         assert_eq!(frame.borrow().get_local(0).unwrap().as_int(),Some(20));
+     }
+ }
++
++#[cfg(test)]
++mod t30_record_tests {
++    use super::*;
++    use crate::ast::{RecordBinding, RecordType, Spanned};
++    use std::sync::{Arc, atomic::{AtomicBool, Ordering as AtomicOrdering}};
++
++    fn parsed(src: &str) -> Program {
++        crate::parser::parse(&crate::lexer::lex(src, 0).unwrap()).unwrap()
++    }
++    fn run(src: &str) -> TracedRun {
++        on_eval_stack(move || eval_module_traced_on_thread(&parsed(src)))
++    }
++    fn binding(name: &str, expected: RecordType, line: u32, col: u32) -> RecordBinding {
++        RecordBinding { name: name.into(), name_span: Span::new(line, col),
++            type_span: Span::new(line, col + name.len() as u32 + 2), expected }
++    }
++    #[test]
++    fn record_executes_four_types_and_preserves_global_and_local_capture() {
++        let source = "let x=1\nfn old()=>x\nlet {x:int, f:float, s:string, b:bool}={x:2,f:1.5,s:\"ok\",b:true}\nassert(old()==2)\nfn localCase(){let x=1\nfn oldLocal()=>x\nlet {x:int}={x:2}\nassert(oldLocal()==1)\nx}\nassert(localCase()==2)\nassert(f==1.5 && s==\"ok\" && b)\nx";
++        assert_eq!(run(source).result.unwrap().to_string(), "2");
++    }
++    #[test]
++    fn record_missing_and_wrong_field_have_name_span_and_source_has_let_span() {
++        for (source, class, span, message) in [
++            ("let {x:int,y:bool}={x:1}", "FieldError", Span::new(1,12), "y"),
++            ("let {x:int,y:bool}={x:1,y:2}", "TypeError", Span::new(1,12), "bool"),
++            ("let {x:int}=1", "TypeError", Span::new(1,1), "struct"),
++            ("struct X{}\nlet {x:int}=X", "TypeError", Span::new(2,1), "struct definition"),
++        ] {
++            let r=run(source); let e=r.result.unwrap_err();
++            assert_eq!(e.class_name(),class,"{source}: {e}");
++            assert_eq!(e.span(),Some(span),"{source}: {e}");
++            assert!(e.message().contains(message),"{source}: {e}");
++        }
++    }
++    #[test]
++    fn hand_built_invalid_pattern_does_not_evaluate_rhs() {
++        on_eval_stack(|| {
++            for bindings in [vec![], vec![binding("x",RecordType::Int,2,6),
++                binding("x",RecordType::Bool,2,12)]] {
++                let mut p=parsed("var n=0\nlet {x:int}={x:1}");
++                let StmtKind::RecordDecl{bindings: slot,..}=&mut p.stmts[1].node else {panic!()};
++                *slot=bindings;
++                let mut i=Interp::new();
++                let scope=Scope{env:Rc::clone(&i.globals),captured:Rc::new(Vec::new()),self_val:None};
++                assert!(i.exec_stmt(&p.stmts[0],&scope).is_ok());
++                assert!(i.exec_stmt(&p.stmts[1],&scope).is_err());
++                assert!(i.lookup(&scope,"x").is_none());
++            }
++        });
++    }
++    #[test]
++    fn record_attempt_does_not_publish_partial_targets_and_rhs_runs_once() {
++        let src="var n=0\nfn bump(){n+=1\nn}\nlet x=9\nlet r=attempt(()=>{let {x:int,y:bool}={x:bump(),y:1}})\nassert(!r.ok)\nassert(n==1 && x==9)\nlet {x:int,y:bool}={x:2,y:true}\nassert(x==2 && y)\n1";
++        assert_eq!(run(src).result.unwrap().to_string(),"1");
++    }
++    #[test]
++    fn record_precommit_cancel_and_deadline_leave_old_binding_untouched() {
++        on_eval_stack(|| {
++            for deadline in [false,true] {
++                let token=Arc::new(AtomicBool::new(false));
++                let mut i=Interp::new();
++                i.limits.cancel=Some(token.clone());
++                let p=parsed("let {x:int}={x:2}");
++                let scope=Scope{env:Rc::clone(&i.globals),captured:Rc::new(Vec::new()),self_val:None};
++                scope.env.borrow_mut().define_named("x",Value::Int(1),false);
++                // This is a control for the non-publishing path; integration tests
++                // exercise cancellation after the RHS independently.
++                if deadline { i.limits.deadline=Some(std::time::Instant::now()); }
++                else { token.store(true,AtomicOrdering::Release); }
++                let Err(e)=i.exec_stmt(&p.stmts[0],&scope) else {panic!("expected limit")};
++                assert_eq!(e.class_name(),"ExecutionLimitError");
++                assert_eq!(i.lookup(&scope,"x").unwrap().to_string(),"1");
++            }
++        });
++    }
++    #[test]
++    fn record_precommit_stop_after_rhs_and_field_validation_never_publishes() {
++        use crate::csv::tests::WitnessGuard;
++        use std::time::{Duration, Instant};
++        on_eval_stack(|| {
++            // Only binding.name.clone() in the successful field-validation path
++            // requests this exact 257-byte allocation. Parsing, row creation,
++            // declaration and old-cell capture finish before arming the witness.
++            let name="p".repeat(257);
++            let program=parsed(&format!(
++                "var side=0\nfn make(){{side+=1\nrow}}\nlet {{{name}:int}}=make()"));
++            for deadline_case in [false,true] {
++                let mut interp=Interp::new();
++                let root=Scope{env:interp.globals.clone(),captured:Rc::new(vec![]),self_val:None};
++                assert!(interp.exec_stmts(&program.stmts[..2],&root).is_ok());
++                root.env.borrow_mut().define_named("row",
++                    Value::object(vec![(name.clone(),Value::Int(42))]),false);
++                let scope=root.child();
++                let old_slot=scope.env.borrow_mut().define_named(&name,Value::Int(9),false);
++                let old_cell=scope.env.borrow_mut().capture_local(0).unwrap();
++                let old_slots=scope.env.borrow().slot_count();
++                let token=Arc::new(AtomicBool::new(false));
++                let deadline=Instant::now()+Duration::from_secs(1);
++                interp.limits.cancel=Some(token.clone());
++                interp.limits.deadline=deadline_case.then_some(deadline);
++
++                // Negative control: real RHS evaluation on the same interpreter,
++                // under the same 257-byte witness, cannot trip it. Reset the
++                // RHS side effect before exercising the whole statement.
++                let StmtKind::RecordDecl{init,..}=&program.stmts[2].node else {panic!()};
++                let rhs_guard=WitnessGuard::record_cancel_on_allocation(name.len(),token.clone());
++                let rhs=interp.eval_expr(init,&scope);
++                assert!(matches!(rhs,Ok(Flow::Value(Value::Struct(_)))));
++                assert_eq!(rhs_guard.copies(),0,"RHS must not trigger witness");
++                assert!(!token.load(AtomicOrdering::Acquire));
++                drop(rhs_guard);
++                assert_eq!(interp.lookup(&root,"side").unwrap().as_int(),Some(1));
++                assert!(root.env.borrow_mut().set_local(0,Value::Int(0)));
++
++                assert!(!token.load(AtomicOrdering::Acquire));
++                assert!(Instant::now()<deadline,"deadline must be future at statement entry");
++                let guard=if deadline_case {
++                    WitnessGuard::record_deadline_on_allocation(name.len(),deadline)
++                } else {
++                    WitnessGuard::record_cancel_on_allocation(name.len(),token.clone())
++                };
++                let result=interp.exec_stmt(&program.stmts[2],&scope);
++                let hits=guard.copies();
++                drop(guard);
++                let Err(error)=result else {panic!("without precommit poll the new slot is published")};
++                assert_eq!(hits,1,"only the validated binding clone should trigger");
++                assert_eq!(error.class_name(),"ExecutionLimitError");
++                assert_eq!(error.span(),Some(program.stmts[2].span));
++                assert!(matches!(*error,LzError::ExecutionLimit{
++                    reason:crate::error::ExecutionLimitReason::Deadline,..}) == deadline_case,
++                    "{error}");
++                assert!(matches!(*error,LzError::ExecutionLimit{
++                    reason:crate::error::ExecutionLimitReason::Cancelled,..}) != deadline_case,
++                    "{error}");
++                assert_eq!(interp.lookup(&root,"side").unwrap().as_int(),Some(1),
++                    "the RHS side effect is not rolled back");
++                assert_eq!(scope.env.borrow().slot_count(),old_slots);
++                assert_eq!(scope.env.borrow().local_index(&name),Some(0));
++                assert_eq!(scope.env.borrow().get_local(0).unwrap().as_int(),Some(9));
++                assert_eq!(old_cell.borrow().as_int(),Some(9));
++                assert_eq!(old_slot,scope.env.borrow().first_slot());
++            }
++        });
++    }
++    #[test]
++    fn record_allocation_witness_ignores_foreign_thread_and_disarms() {
++        use crate::csv::tests::WitnessGuard;
++        let token=Arc::new(AtomicBool::new(false));
++        let guard=WitnessGuard::record_cancel_on_allocation(257,token.clone());
++        std::thread::spawn(|| unsafe {
++            let layout=std::alloc::Layout::from_size_align(257,1).unwrap();
++            let p=std::hint::black_box(std::alloc::alloc(layout));
++            assert!(!p.is_null());
++            std::ptr::write_volatile(p,7);
++            assert_eq!(std::ptr::read_volatile(p),7);
++            std::alloc::dealloc(p,layout);
++        }).join().unwrap();
++        assert_eq!(guard.copies(),0);
++        assert!(!token.load(AtomicOrdering::Acquire));
++        drop(guard);
++        unsafe {
++            let layout=std::alloc::Layout::from_size_align(257,1).unwrap();
++            let p=std::hint::black_box(std::alloc::alloc(layout));
++            assert!(!p.is_null());
++            std::ptr::write_volatile(p,9);
++            assert_eq!(std::ptr::read_volatile(p),9);
++            std::alloc::dealloc(p,layout);
++        }
++        assert!(!token.load(AtomicOrdering::Acquire));
++    }
++    #[test]
++    fn record_method_field_is_visible_and_new_closure_sees_new_local_slot() {
++        let source="fn local(){let x=1\nfn old()=>x\nlet {x:int}={x:2}\nfn fresh()=>x\nassert(old()==1 && fresh()==2)\nold()+fresh()}\nassert(local()==3)\nstruct Box {fn read()=>1}\nlet {read:int}=Box{}\n";
++        let result=run(source);
++        let err=result.result.unwrap_err();
++        assert_eq!(err.class_name(),"TypeError");
++        assert!(err.message().contains("function"),"{err}");
++    }
++    #[test]
++    fn record_while_iterations_escape_without_leaking_binding() {
++        let src="var i=0\nvar fs=[]\nwhile i<3 {let {x:int}={x:i}\nfs=push(()=>x,fs)\ni+=1}\nassert(map((f)=>f(),fs)==[0,1,2])\nlet r=attempt(()=>x)\nassert(!r.ok)";
++        let result=run(src);assert!(result.result.is_ok(),"{:?}",result.result);
++    }
++    #[test]
++    fn record_repl_rebinding_and_error_recovery() {
++        on_eval_stack(||{
++            let mut repl=ReplSession::new(ReplConfig::default()).unwrap();
++            for src in ["let x=1","fn old()=>x","let {x:int}={x:2}"] {
++                assert!(repl.eval_cell(src).unwrap().unwrap().result.is_ok(),"{src}");
++            }
++            assert_eq!(repl.eval_cell("old()").unwrap().unwrap().result.unwrap().to_string(),"2");
++            assert_eq!(repl.eval_cell("let {x:int,y:bool}={x:3,y:4}")
++                .unwrap().unwrap().result.unwrap_err().class_name(),"TypeError");
++            assert_eq!(repl.eval_cell("x").unwrap().unwrap().result.unwrap().to_string(),"2");
++        });
++    }
++    #[test]
++    fn record_graph_all_names_export_and_invalid_patterns_preflight() {
++        on_eval_stack(||{
++            let mut g=super::t16_c_tests::graph(&[
++                "import lib from \"./lib.lfz\"\nassert(lib.x==2 && lib.y==true)",
++                "let {x:int,y:bool}={x:2,y:true}\nexport x,y"]);
++            let out=eval_graph_traced_on_thread_with_args(&g,&[]).unwrap();
++            assert!(out.result.is_ok(),"{:?}",out.result);
++            for invalid in 0..2 {
++                let StmtKind::RecordDecl{bindings,..}=&mut g.units[1].program.stmts[0].node else {panic!()};
++                if invalid==0 { bindings.clear(); }
++                else { *bindings=vec![binding("x",RecordType::Int,1,6),binding("x",RecordType::Bool,1,12)]; }
++                assert!(matches!(eval_graph_traced_on_thread_with_args(&g,&[]),
++                    Err(GraphExecutionError::InvalidGraph{..})));
++            }
++        });
++    }
++    #[test]
++    fn record_exact_type_and_ordered_dump_visible_chain() {
++        let result=run("let {z:int,a:string}={z:1,a:\"s\"}\nassert(z==1 && a==\"s\")");
++        assert!(result.result.is_ok(),"{:?}",result.result);
++        let err=run("let {v:float}={v:1}").result.unwrap_err();
++        assert_eq!(err.class_name(),"TypeError");
++        assert!(err.message().contains("float"));
++        on_eval_stack(||{
++            let p=parsed("let x=0\nlet {z:int,a:string}={z:1,a:\"s\"}");
++            let mut i=Interp::new();
++            let scope=Scope{env:i.globals.clone(),captured:Rc::new(vec![]),self_val:None};
++            assert!(i.exec_stmts(&p.stmts,&scope).is_ok());
++            assert_eq!(render_dump(&i.visible_entries(&scope)),
++                "x ： 0\nz ： 1\na ： s\n");
++        });
++    }
++    #[test]
++    fn hand_built_invalid_bindings_precede_effectful_rhs() {
++        on_eval_stack(|| {
++            for duplicate in [false,true] {
++                let mut p=parsed("var n=0\nfn bump(){n+=1\n{x:1}}\nlet {x:int}=bump()");
++                let StmtKind::RecordDecl{bindings,..}=&mut p.stmts[2].node else {panic!()};
++                if duplicate {bindings.push(binding("x",RecordType::Bool,4,12));}
++                else {bindings.clear();}
++                let mut i=Interp::new();
++                let scope=Scope{env:i.globals.clone(),captured:Rc::new(vec![]),self_val:None};
++                assert!(i.exec_stmts(&p.stmts[..2],&scope).is_ok());
++                let err=match i.exec_stmt(&p.stmts[2],&scope){Err(e)=>e,Ok(_)=>panic!("must reject")};
++                assert_eq!(err.class_name(),"SyntaxError");
++                if duplicate {assert_eq!(err.span(),Some(Span::new(4,12)));}
++                assert_eq!(i.lookup(&scope,"n").unwrap().to_string(),"0");
++            }
++        });
++    }
++    #[test]
++    fn graph_defense_rejects_record_second_name_import_collision() {
++        on_eval_stack(||{
++            let mut g=super::t16_c_tests::graph(&[
++                "import lib from \"./lib.lfz\"\nlet {x:int,y:int}={x:1,y:2}\n1",
++                "let n=1"]);
++            let StmtKind::RecordDecl{bindings,..}=&mut g.units[0].program.stmts[1].node else {panic!()};
++            bindings[1].name="lib".into();
++            assert!(matches!(eval_graph_traced_on_thread_with_args(&g,&[]),
++                Err(GraphExecutionError::InvalidGraph{..})));
++        });
++    }
++    #[test]
++    fn record_module_global_rebinding_and_inherited_local_capture() {
++        on_eval_stack(|| {
++            let g=super::t16_c_tests::graph(&[
++                "import lib from \"./lib.lfz\"\nassert(lib.old()==2)",
++                "let x=1\nfn old()=>x\nlet {x:int}={x:2}\nexport old"]);
++            let result=eval_graph_traced_on_thread_with_args(&g,&[]).unwrap();
++            assert!(result.result.is_ok(),"{:?}",result.result);
++        });
++        let result=run("fn outer(){let x=1\nfn mid(){fn inner()=>x\ninner}\nlet old=mid()\nlet {x:int}={x:2}\nassert(old()==1)\nold}\nlet f=outer()\nassert(f()==1)");
++        assert!(result.result.is_ok(),"{:?}",result.result);
++    }
++    #[test]
++    fn attempt_only_recovers_csvsum_not_capacity_or_execution_limits() {
++        let span=Span::new(1,1);
++        assert!(Interp::attempt_recoverable(&overflow(span,OverflowMsg::CsvSum{
++            offset:0,line:1,column:1,record:1,field:1})));
++        assert!(!Interp::attempt_recoverable(&crate::error::execution_limit(
++            crate::error::ExecutionLimitReason::StepBudget,span)));
++    }
++}
+diff --git a/src/modules.rs b/src/modules.rs
+index fe8b340..e1e29ee 100644
+--- a/src/modules.rs
++++ b/src/modules.rs
+@@ -42,19 +42,21 @@ fn local(program:&Program)->Result<Vec<ExportBinding>,Box<LzError>> {
+     let mut all=HashSet::new(); let mut imported=HashSet::new();
+     for s in &program.stmts { match &s.node {
+         StmtKind::Decl{name,..}=>{all.insert(name.clone());},
++        StmtKind::RecordDecl{bindings,..}=>{for b in bindings {all.insert(b.name.clone());}},
+         StmtKind::FnDecl(f)=>{all.insert(f.name.clone());},
+         StmtKind::StructDecl(f)=>{all.insert(f.name.clone());},
+         StmtKind::ImportDecl(i)=>{all.insert(i.alias.clone());imported.insert(i.alias.clone());},_=>{}
+     }}
+     let mut seen=HashSet::new();let mut exports=HashSet::new();let mut out=vec![];
+     for s in &program.stmts {
+-        let binding=match &s.node {
+-            StmtKind::ImportDecl(i)=>Some((&i.alias,i.alias_span)),
+-            StmtKind::Decl{name,..}=>Some((name,s.span)),
+-            StmtKind::FnDecl(f)=>Some((&f.name,s.span)),
+-            StmtKind::StructDecl(f)=>Some((&f.name,s.span)),_=>None
++        let bindings: Vec<(&String, Span)> = match &s.node {
++            StmtKind::ImportDecl(i)=>vec![(&i.alias,i.alias_span)],
++            StmtKind::Decl{name,..}=>vec![(name,s.span)],
++            StmtKind::RecordDecl{bindings,..}=>bindings.iter().map(|b|(&b.name,b.name_span)).collect(),
++            StmtKind::FnDecl(f)=>vec![(&f.name,s.span)],
++            StmtKind::StructDecl(f)=>vec![(&f.name,s.span)],_=>vec![]
+         };
+-        if let Some((name,span))=binding {if imported.contains(name)&&!seen.insert(name.clone()){return Err(error::syntax(SyntaxMsg::ImportConflict{name:name.clone()},span));}}
++        for (name,span) in bindings {if imported.contains(name)&&!seen.insert(name.clone()){return Err(error::syntax(SyntaxMsg::ImportConflict{name:name.clone()},span));}}
+         if let StmtKind::ExportDecl(e)=&s.node {for n in &e.names {
+             if !exports.insert(n.name.clone()){return Err(error::syntax(SyntaxMsg::DuplicateExport{name:n.name.clone()},n.span));}
+             if !all.contains(&n.name){return Err(error::syntax(SyntaxMsg::MissingExport{name:n.name.clone()},n.span));}
+@@ -138,6 +140,21 @@ pub fn build_graph(entry:ParsedEntry)->Result<ModuleGraph,GraphFailure> {
+ #[cfg(test)]
+ mod tests {
+     use super::*;
++    #[test]
++    fn t30_record_export_and_import_conflict() {
++        let p = parse("export y\nlet {x: int, y: bool} = row").unwrap();
++        assert_eq!(local(&p).unwrap().iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), vec!["y"]);
++        let p = parse("import x from \"./a.lfz\"\nlet {x: int} = row").unwrap();
++        let err = local(&p).unwrap_err();
++        assert!(matches!(&*err, LzError::Syntax { msg: SyntaxMsg::ImportConflict { name }, .. } if name == "x"));
++        assert_eq!(err.span(), Some(Span::new(2, 6)));
++        let p = parse("import y from \"./a.lfz\"\nlet {x: int, y: bool} = row").unwrap();
++        assert_eq!(local(&p).unwrap_err().span(), Some(Span::new(2, 14)));
++        let p = parse("export z\nlet {x: int} = row").unwrap();
++        let err = local(&p).unwrap_err();
++        assert!(matches!(&*err, LzError::Syntax { msg: SyntaxMsg::MissingExport { name }, .. } if name == "z"));
++        assert_eq!(err.span(), Some(Span::new(1, 8)));
++    }
+     use std::sync::atomic::{AtomicU64,Ordering};
+     static SERIAL:AtomicU64=AtomicU64::new(0);
+     fn parse(text:&str)->crate::error::R<Program>{crate::lexer::lex(text,0).and_then(|t|crate::parser::parse(&t))}
+diff --git a/src/parser.rs b/src/parser.rs
+index 266a43b..6a72720 100644
+--- a/src/parser.rs
++++ b/src/parser.rs
+@@ -264,7 +264,8 @@ impl<'a> DepthNode<'a> {
+     fn child(self, i: usize) -> Option<DepthNode<'a>> {
+         match self {
+             DepthNode::Stmt(s) => match &s.node {
+-                StmtKind::Decl { init, .. } => nth1(i, DepthNode::Expr(init)),
++                StmtKind::Decl { init, .. } | StmtKind::RecordDecl { init, .. } =>
++                    nth1(i, DepthNode::Expr(init)),
+                 StmtKind::Assign { target, value, .. } => {
+                     nth2(i, DepthNode::Lvalue(target), DepthNode::Expr(value))
+                 }
+@@ -696,6 +697,9 @@ impl<'a> Parser<'a> {
+     fn parse_decl(&mut self, span: Span) -> R<Stmt> {
+         let mutable = matches!(self.peek(), TokenKind::KwVar);
+         self.bump(); // let / var
++        if !mutable && *self.peek() == TokenKind::LBrace {
++            return self.parse_record_decl(span);
++        }
+         let name = match self.peek().clone() {
+             TokenKind::Ident(name) => {
+                 self.bump();
+@@ -712,6 +716,56 @@ impl<'a> Parser<'a> {
+         Ok(Spanned::new(StmtKind::Decl { mutable, name, init }, span))
+     }
+ 
++    fn parse_record_decl(&mut self, span: Span) -> R<Stmt> {
++        let brace = self.expect(&TokenKind::LBrace)?;
++        self.enter_nesting(brace)?;
++        self.nl_stack.push(NlMode::Ign);
++        let bindings = (|| {
++            let mut bindings = Vec::new();
++            let mut seen = std::collections::HashSet::new();
++            loop {
++                self.skip_ign_newlines();
++                let name_span = self.peek_span();
++                let TokenKind::Ident(name) = self.peek().clone() else {
++                    return Err(self.unexpected("记录字段"));
++                };
++                self.bump();
++                if !seen.insert(name.clone()) {
++                    return Err(syntax(SyntaxMsg::RecordDuplicate { name }, name_span));
++                }
++                self.skip_ign_newlines();
++                self.expect(&TokenKind::Colon)?;
++                self.skip_ign_newlines();
++                let type_span = self.peek_span();
++                let expected = match self.peek().clone() {
++                    TokenKind::Ident(label) => match label.as_str() {
++                        "int" => RecordType::Int,
++                        "float" => RecordType::Float,
++                        "string" => RecordType::String,
++                        "bool" => RecordType::Bool,
++                        _ => return Err(syntax(SyntaxMsg::RecordType { name: label }, type_span)),
++                    },
++                    _ => return Err(self.unexpected("类型标签")),
++                };
++                self.bump();
++                bindings.push(RecordBinding { name, name_span, type_span, expected });
++                self.skip_ign_newlines();
++                if *self.peek() != TokenKind::Comma { break; }
++                self.bump();
++                self.skip_ign_newlines();
++                if *self.peek() == TokenKind::RBrace { break; }
++            }
++            self.expect(&TokenKind::RBrace)?;
++            Ok(bindings)
++        })();
++        self.nl_stack.pop();
++        self.leave_nesting();
++        let bindings = bindings?;
++        self.expect(&TokenKind::Assign)?;
++        let init = self.parse_expr()?;
++        Ok(Spanned::new(StmtKind::RecordDecl { bindings, init }, span))
++    }
++
+     // ------------------------------------------------------------------
+     // 声明：fn / struct（§7：fn_decl / struct_decl / member / params / body）
+     // ------------------------------------------------------------------
+@@ -1939,6 +1993,84 @@ mod tests {
+     use crate::env::ScopeId;
+     use crate::error::LzError;
+ 
++    fn t30_parse(text: &str) -> R<Program> {
++        parse(&crate::lexer::lex(text, 0)?)
++    }
++
++    #[test]
++    fn t30_record_ast_spans() {
++        let p = t30_parse("let {x: int, y: bool,} = row").unwrap();
++        assert_eq!(p.stmts.len(), 1);
++        assert_eq!(p.stmts[0].span, Span::new(1, 1));
++        let StmtKind::RecordDecl { bindings, init } = &p.stmts[0].node else { panic!("record"); };
++        assert_eq!(bindings, &vec![
++            RecordBinding { name: "x".into(), name_span: Span::new(1, 6), type_span: Span::new(1, 9), expected: RecordType::Int },
++            RecordBinding { name: "y".into(), name_span: Span::new(1, 14), type_span: Span::new(1, 17), expected: RecordType::Bool },
++        ]);
++        assert_eq!(init.span, Span::new(1, 26));
++        assert_eq!(init.node, ExprKind::Ident("row".into()));
++        let p = t30_parse("let {i: int, f: float, s: string, b: bool} = row").unwrap();
++        let StmtKind::RecordDecl { bindings, .. } = &p.stmts[0].node else { panic!("record"); };
++        assert_eq!(bindings.iter().map(|b| b.expected).collect::<Vec<_>>(),
++            vec![RecordType::Int, RecordType::Float, RecordType::String, RecordType::Bool]);
++    }
++
++    #[test]
++    fn t30_record_let_only() {
++        assert_syntax(&t30_parse("var {x: int} = row").unwrap_err(),
++            SyntaxMsg::UnexpectedToken { expected: "变量名".into(), got: "'{'".into() }, 1, 5);
++    }
++
++    #[test]
++    fn t30_record_duplicate_and_type() {
++        assert_syntax(&t30_parse("let {x: int, x: int} = row").unwrap_err(),
++            SyntaxMsg::RecordDuplicate { name: "x".into() }, 1, 14);
++        assert_syntax(&t30_parse("let {x: array} = row").unwrap_err(),
++            SyntaxMsg::RecordType { name: "array".into() }, 1, 9);
++        assert_syntax(&t30_parse("let {x: 1} = row").unwrap_err(),
++            SyntaxMsg::UnexpectedToken { expected: "类型标签".into(), got: "'1'".into() }, 1, 9);
++    }
++
++    #[test]
++    fn t30_record_grammar_negative() {
++        for text in [
++            "let {} = row", "let {x: int,, y: bool} = row",
++            "let {\"x\": string} = row", "let {_: int} = row",
++            "let {let: int} = row", "let {x: {y: int}} = row",
++            "let {x: int = 1} = row", "let {x: int,} = row extra",
++        ] {
++            let err = t30_parse(text).expect_err(text);
++            assert_eq!(err.class_name(), "SyntaxError", "{text}");
++        }
++        assert_syntax(&t30_parse("let {} = row").unwrap_err(),
++            SyntaxMsg::UnexpectedToken { expected: "记录字段".into(), got: "'}'".into() }, 1, 6);
++        assert_eq!(t30_parse("let {x: int,, y: bool} = row").unwrap_err().span(), Some(Span::new(1, 13)));
++        assert_eq!(t30_parse("let {\"x\": string} = row").unwrap_err().span(), Some(Span::new(1, 6)));
++    }
++
++    #[test]
++    fn t30_record_soft_sig_repl() {
++        t30_parse("let {\n x: int,\n // note\n y: bool,\n} = row").unwrap();
++        let err = t30_parse("let {x: int}\n= row").unwrap_err();
++        assert_eq!(err.class_name(), "SyntaxError");
++        for text in ["let {\nx: int", "let {x: int} ="] {
++            assert_eq!(probe_repl_input(text).unwrap(), ReplInputStatus::Incomplete, "{text}");
++        }
++        for text in ["let {x: array", "let {x: int, x: int}", "let {x: int,,"] {
++            assert!(probe_repl_input(text).is_err(), "{text}");
++        }
++    }
++
++    #[test]
++    fn t30_record_depth_init_only() {
++        let p = t30_parse("let {x: int, y: bool} = 1+2").unwrap();
++        let StmtKind::RecordDecl { bindings, init } = &p.stmts[0].node else { panic!("record"); };
++        assert_eq!(bindings.len(), 2);
++        assert!(matches!(init.node, ExprKind::Binary { .. }));
++        assert!(matches!(DepthNode::Stmt(&p.stmts[0]).child(0), Some(DepthNode::Expr(_))));
++        assert!(DepthNode::Stmt(&p.stmts[0]).child(1).is_none());
++    }
++
+     fn tok(kind: TokenKind, line: u32, col: u32) -> Token {
+         Token {
+             kind,

@@ -1,30 +1,28 @@
 # tooling-dev — 工作状态
-> 最后更新：2026-12-01 by tooling-dev
+> 最后更新：2026-12-03 22:55 by tooling-dev
 
 ## 当前状态
-完成 Linux 兼容性测试门禁修复（任务范围仅此一项）。只改 `tests/cli_t18a.rs`、`tests/cli_t18b.rs` 两个 Windows 专属集成测试文件；未改产品源码、未改其他测试、未碰 README/文档、未 git commit/push。
+T30 **正式功能候选 02** 已从当前源码重建，并在该字节上完成本报告所列完整功能/旧回归验证；源码已停写。**非正式发布、非性能冻结结论、非独立验收**；未改 `src/`、`tests/`、`docs/spec/`、需求/看板，未构建 `dist`，未提交/打标签。
 
 ## 本轮产出
-- `tests/cli_t18a.rs`：文件首新增 2 行——`// Windows 专属能力测试，非 Windows 平台由产品返回 Unsupported` + `#![cfg(windows)]`。6 个测试函数、夹具与断言一字未改。
-- `tests/cli_t18b.rs`：同上处理；3 个测试函数、断言一字未改。
-- 换行风格按原文件保持：`cli_t18a.rs` 全 LF（现 24 LF / 0 CRLF），`cli_t18b.rs` 全 CRLF（现 18 CRLF / 0 bare LF）；两文件均 UTF-8 无 BOM。
+- 候选：`Temp/T30/functional-candidate-02/lfz.exe`，**1,209,344 B**，SHA-256 **`E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`**；`target/release/lfz.exe` 同 SHA；**候选 01 未覆盖**（`F95889A6D71898C961256F9177B78A67F8C188FAF3F80ED2B10049B43BEEA374`，前后复核不变）。
+- `Temp/T30/functional-candidate-02/`：`source-manifest.json` + `source-manifest-after.json`（28 项，构建/验证后 0 变化）、`build.log`、`cargo-test-serial.log`、`cargo-test-parallel.log`、`evaluator-reconstructed.rs`、`verification-summary.json`、全部候选实跑证据（test JSON/CSV/REPL/fmt/app/orders）。
+- 报告：`docs/reports/T30-functional-candidate-02.md`。
 
-## 验证证据（2026-12-01）
-- Windows 本机（`Temp/toolchain/cargo/bin/cargo.exe`，CARGO_HOME/RUSTUP_HOME 指向 `Temp/toolchain/{cargo,rustup}`，TEMP/TMP 指向项目 `Temp`）：`cargo test --release` **exit 0，726 passed / 0 failed / 0 ignored**；`tests/cli_t18a.rs` 6 项与 `tests/cli_t18b.rs` 3 项照常执行并全 ok。
-- WSL2 Ubuntu 24.04（cargo/rustc 1.100.1，工作副本 `~/lfz-linux`，md5 与 Windows 侧一致）：`cargo test --release --no-fail-fast` **exit 0，693 passed / 0 failed / 0 ignored**。差额 33 = 24 个 Windows 专属单元测试 + 9 个被整文件跳过的集成测试（6+3），与 facts.md 预期一致。Linux 侧 t18a/t18b 仍作为空 crate 编译并列出 `running 0 tests`，未新增告警（现存 5 条 dead-code 为 Windows 专属分支，修复前既有）。
-- 原始日志（UTF-8 无 BOM）：`Temp/2026-12-01/tooling/windows-cargo-test.txt`（54,351 B）、`Temp/2026-12-01/tooling/linux-cargo-test.txt`（52,451 B）；同步/复跑脚本 `Temp/2026-12-01/tooling/wsl-sync-test.sh`。
+## 实测数字（全部候选 02）
+- Rust：串行与默认并行各 **789/0**，exit 0（lib 607 + main 58 + 集成/单元 124 + doc 0）。
+- `cargo build --offline --release` exit 0（4 条既有 dead-code warning）。
+- `test --json`：**229/229**，exit 0（旧 182 + 新 47）。
+- `tests/t30_csv_cli.py`：**56/56**，exit 0，候选 SHA 前后一致。
+- REPL **37/37**、fmt **27/27**，exit 0。
+- 既有 10 套应用：**202/202，10/10 exit 0**（7/38/40/33/37/14/9/6/11/7）；订单示范附加 15/15。
+- 与 01：26/28 源相同；csv/evaluator 仅 `cfg(test)`（csv 生产前缀 `BC52CFA5…ABC1BB`，evaluator 重建 285,884 B `6C046F9D…F2D3E`）；二进制 24 B 差异仅在 PE 头/.rdata，`.text` 相同。
 
 ## 进行中 / 阻塞
-无。
+无产品失败。唯一环境问题：`verify_toolplan.py` 硬编码 `Temp/T18-A-tooling/fixture.exe`（SHA `51B83F05…7BEE`）在本工作区缺失；已从父级项目 Temp 只读复制同字节夹具补齐后 7/7 通过，失败原件 17 行保留于 `app/toolplan-missing-fixture.error.log`，来源已在报告/ADR 披露。
 
 ## 下一步
-- team-lead 转达 verifier / 文档口径：Linux 计数由 696/6 改为 **693/0**，Windows 仍 **726/0**。
-- 若后续要在非 Windows 保留部分可测语义，应另立任务与方案（不在本轮范围）。
+perf/AI/verifier 可直接把上述候选路径与 SHA 作为冻结字节；任何源码再变更必须新建 `functional-candidate-03`，禁止覆盖 02。正式发布/`dist`/标签仍由 team-lead 决定。
 
 ## 关键经验
-- 平台门禁优先用 crate 级 `#![cfg(windows)]`：Windows 侧零改动、断言不减少；逐测试 `cfg_attr` 容易漏改且噪音大。
-- 集成测试整文件 cfg 掉后不会消失，cargo 仍会编译该 crate 并输出 `running 0 tests`，因此"运行到的二进制数"不变、只有用例数减少 9。
-- 本仓库测试文件换行风格不一致（LF / CRLF 混存），编辑前先按字节统计 CRLF/bare LF，改后复核，避免整文件换行翻转。
-
-## 既有工作提示
-此前 T22 私有 Windows ConPTY 六组对照报告：`docs/reports/T22-tooling.md`；证据索引 `docs/tooling/evidence/T22/manifest.json`。三轮源码阅读注释（2026-11-21）已交主调度，未编译/未跑测试，结论以主调度统一验证为准。
+1) 重建后必须以**逐文件 SHA** 而非文件大小判定源码是否停写；2) release 重链接会使 PE 时间戳/`.rdata` GUID 变化，SHA 不同不等于代码不同——需按段比对并仍以重跑证据为准；3) 既有 verify 脚本参数接口不统一（`--lfz` vs `--binary`，部分无 `--expected-sha`），必须读源码后逐套传真实 SHA/新输出路径；4) 环境夹具缺失要保留原始失败流、记录来源 SHA，不得用不同副本冒充。

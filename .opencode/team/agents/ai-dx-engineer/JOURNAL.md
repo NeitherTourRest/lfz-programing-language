@@ -154,3 +154,73 @@
 - 产出：候选 4816058d…ac636 / 1119744 B。check/run 4/4，预算场景 exit2 和 ExecutionLimitError 指向回调。Temp/T27-ai/results.json 保留原始输出和输入 SHA。
 - 下一步：team-lead 收录交付。测试进程已退出。
 - 阻塞：无。
+
+## [2026-12-03 20:56] T30 Agent 同题双写法对照仅准备
+- 来源: team-lead 子任务「完整启动，仅并行准备T30 Agent对照题包与协议，不运行学生Agent、不启动LFZ、不编译」。
+- 完成: 读取启动三文件及 T30 契约/三spec/R-417/既有完整指南；写两个同构订单任务与四个独立六要素提示、两组完全相同的指南增量、首次封存/预算/隐藏函数类型输入与平衡随机顺序协议；旧组可手写完整校验。未执行任何 LFZ/学生会话/编译，未生成 oracle、随机 bit、manifest 或 PASS。
+- 产出: `docs/validation/t30-agent-eval/{T30-GUIDE-ADDENDUM,TASKS,DISPATCH,PROTOCOL}.md`、`docs/reports/T30-agent-eval-plan.md`；只读 Get-FileHash 输出见报告末段，`git diff --check -- docs/validation/t30-agent-eval docs/reports/T30-agent-eval-plan.md` exit 0（新增未跟踪文件仍需派发前复核）。
+- 决策: 未改现有 SKILL 或他人源码；新语法仅作**未认证**共用规范摘录；N=4 仅报个案，不宣称统计因果/成功率提升。
+- 下一步: 请 lead 在真实候选验收后冻结快照/隐藏 oracle/顺序/预算并派 4 学生；确需 wrapper/verify 时另行串行授权。
+- 阻塞: 真实候选及可执行预算/权限管控尚未就绪，R-417 保持待办。
+
+
+## [2026-12-03 22:39] T30 AI 指南：记录解构与 CSV 并入正式 SKILL 并实跑
+- 来源: team-lead 子任务「更新编程 Agent 向 SKILL/AI 指南，加入记录解构/CSV，示例在候选01 实跑；不派学生」。
+- 完成: 在 SKILL 新增 §6.9（30 秒速查、常见坑前置、解构四类型/原子绑定/字段位置、csvRead 全 string、csvGroupSum 四键与确定性 JSON、attempt/全局终止、最小任务基线）；同步 prompt-template、VERIFICATION、T30-GUIDE-ADDENDUM；顶部版本对齐与内置计数改为 79。
+- 产出: .opencode/skills/lfz-programming/{SKILL.md,README.md,prompt-template.md,VERIFICATION.md}；docs/validation/t30-agent-eval/T30-GUIDE-ADDENDUM.md；docs/reports/T30-skill-evidence.md；Temp/T30-skill/transcript.txt 与 16 个用例。
+- 证据: 候选01 SHA-256 F95889A6D71898C961256F9177B78A67F8C188FAF3F80ED2B10049B43BEEA374，运行前后一致；16 例全部 check/run，check exit0 15、run exit0 10、6 个预期失败（TypeError/FieldError/模板/.class/IO/ExecutionLimitError）。原始 stdout/stderr/exit 见 transcript。
+- 决策: 指南字节已变；若派学生，须按 PROTOCOL 重新冻结四题材料。未做收益/性能测量，不宣称提高通过率。
+- 下一步: 由 team-lead 决定是否重新冻结并派学生；本任务不派。
+- 阻塞: 无（学生对照前置仍待 lead 安排）。
+## [2026-12-03 22:44] T30 Skill 首修：改绑候选02重跑18例
+- 来源: team-lead 轻量启动任务「候选02已冻结，用02重跑16主+2 int探针，同脚本同预期，更新指南与证据，不改示例/预期」。
+- 完成: 核02为1,209,344B/SHA E7C2CD40…CEA8194；复制18个用例到 Temp/T30-skill-candidate-02（逐字节相同），用02全部check/run，前后SHA一致；更新 evidence 的候选路径/SHA/bytes/逐例目录；SKILL/README/VERIFICATION/prompt-template/addendum 的候选01说明改为02；01用例与transcript保留未覆盖。
+- 产出: docs/reports/T30-skill-evidence.md；Temp/T30-skill-candidate-02/transcript.txt + 18用例；.opencode/skills/lfz-programming/{SKILL.md,README.md,prompt-template.md,VERIFICATION.md}；docs/validation/t30-agent-eval/T30-GUIDE-ADDENDUM.md。
+- 证据: 16主用例 check exit0 15/16、run exit0 10/16、6预期失败；2探针 18 run exit0、17先输出12后ValueError exit2；合计18例 check 17/18、run 11/18、预期失败7/18；与01逐例stdout/exit无差异。
+- 决策: 示例/预期未改；未派学生/未测性能/未改src/tests/spec/需求/看板；DISPATCH/PROTOCOL快照留待派发前统一刷新。
+- 下一步: team-lead 决定是否重新冻结并派学生；本任务不派。
+- 阻塞: 无。
+## [2026-12-03 22:46] T30 Agent对照派发前刷新（候选02/模型变更；未运行）
+- 来源: team-lead 轻量启动任务「更新 t30-agent-eval 四文档为可派发状态，候选02+SHA、DeepSeek flash、快照、R-417；不运行学生/LFZ/计时/构建」。
+- 完成: PROTOCOL 绑定候选02并加准备快照表/模型变更/R-417说明；DISPATCH 四份提示填候选02路径与SHA、统一 deepseek/deepseek-flash、扩禁区；TASKS 绑定02并保持 OLD/NEW 同构；addendum 保持02与未做收益对照。隐藏 oracle 未创建，未生成空 manifest/PASS。
+- 产出: docs/validation/t30-agent-eval/{PROTOCOL,DISPATCH,TASKS,T30-GUIDE-ADDENDUM}.md；快照见 PROTOCOL 与 STATUS。
+- 证据: 候选 1,209,344B SHA E7C2CD40…CEA8194；SKILL 6AB24E3A…64CB；增量 8CD81354…57C4；TASKS EB8F9CB9…C582；DISPATCH 231C9C55…3081；PROTOCOL D396A3AC…A97E；required diff --check exit 0。
+- 决策: 原 GPT 模型因额度不可用统一改 DeepSeek flash；两条件同模型同预算，不跨模型比较历史成绩，不宣称显著；预算/封存/隐藏答案/旧组正确校验规则保留。
+- 下一步: lead 复核快照、创建隐藏 oracle、预算 wrapper、随机分组回执后派 4 个独立会话；R-417 仍需 verify 接口+有数据 manifest+独立评分。
+- 阻塞: 无（学生对照未运行，不生成成绩）。
+## [2026-12-03 23:10] T30 隐藏oracle与评分接口准备（未运行）
+- 来源: team-lead 轻量启动任务「创建 hidden oracle 与 verify.py，供四名学生提交后独立评分；不运行学生/LFZ/构建/计时」。
+- 完成: 在 docs/validation/t30-agent-eval/hidden/ 建 oracle.py、20 CSV、README、HIDDEN.sha256（22文件）；实现 verify.py（候选SHA/manifest schema/提交与transcript hash/隔离运行hidden/判分JSON/非零失败）；写 docs/reports/T30-agent-eval-harness.md；PROTOCOL/DISPATCH/TASKS 引用 hidden/verify 并更新快照。
+- 产出: hidden/oracle.py B3E46ACD…18F17；hidden/HIDDEN.sha256 BB29C3F5…F14820；verify.py FB71FB4F…CAF0；候选 E7C2CD40…CEA8194；报告 T30-agent-eval-harness.md。
+- 证据: oracle.py --self-check 与 verify.py --self-check 均 PASS（42 case=20 CSV+22函数层，hidden_sha256 bb29c3f5…850d）；py_compile exit0；缺 manifest 测试 exit2；required diff --check exit0。
+- 决策: 隐藏答案只在 hidden/，不进入学生 Temp 沙箱；每 case 工作目录只放学生程序与该 case CSV；函数层 probe 追加隔离副本并随机 marker；不生成空 manifest/PASS。
+- 下一步: lead 复核快照、随机顺序回执/预算 wrapper、派4独立 deepseek/deepseek-flash 会话；之后 verify.py 实际评分，R-417 仍需独立评分。
+- 阻塞: 无（学生未运行，成绩未生成）。
+## [2026-12-03 23:15] T30 派发前补件：student wrapper/封存/预算/freeze receipt（未运行）
+- 来源: team-lead 轻量启动任务「补齐 student wrapper/封存/预算与 prepare_eval；更新DISPATCH/PROTOCOL/harness；不运行学生/LFZ」。
+- 完成: 新增 student_wrapper.py（学生唯一入口，自动封存 sealed/first.lfz、固定候选02/cwd、ledger/events、6产品调用+1200s wall、拒绝候选路径/非solution.lfz/绝对/../越界、记录原始流）；新增 prepare_eval.py（lead-only freeze receipt，含候选/指南/题包/协议/hidden/verify/wrapper hash、模型/budgets、seed/order占位，不生成manifest/PASS）；DISPATCH四份提示换精确wrapper命令；PROTOCOL记录30 agent steps/产品与wall强制/token不可强制/不跨模型；harness报告更新。
+- 产出: student_wrapper.py 15,944B SHA 2CF8BF6A…F02B；prepare_eval.py 5,882B SHA B405FBF6…DB6F；verify.py 25,557B SHA BAA924F2…A9ED；PROTOCOL 12,065B SHA CAACBD51…FAF7；DISPATCH 12,364B SHA 23ADFDEF…7BFF。
+- 证据: 纯Python测试 wrapper 坏路径/../直接候选token/会话不匹配/预算超限/wall超限拒绝并写ledger，seal首次复制二次不覆盖；verify.py --self-check PASS（42 case）；py_compile exit0；prepare仅--help未生成回执；required diff --check exit0。未运行LFZ/学生/计时/构建。
+- 决策: 首次product check/run运行封存副本，之后运行当前solution.lfz；wrapper不读hidden/不改源码；直接绕过wrapper由宿主审计；token上限不可强制，不宣称完全受控/统计显著。
+- 下一步: lead复核快照、执行prepare_eval、掷币/顺序回执、预算wrapper环境、派4独立 deepseek/deepseek-flash；之后verify.py评分。R-417仍未验收。
+- 阻塞: 无。
+
+## [2026-12-03 23:22] T30 Agent 对照真实结果报告（未重跑）
+- 来源: team-lead 轻量启动「T30 Agent对照已完成，写真实结果报告，不重跑学生/不改数据」。
+- 完成: 写 docs/reports/T30-agent-eval-results.md；核对 manifest、verify-run-02、转录、ledger、源码；记录协议/候选/材料/顺序/模型/预算/逐会话首终SHA/事件/首跑/21case/误用/评分器bug/限制。
+- 结果: 4/4 sessions PASS、每会话21/21 hidden、field_misuse=0、first_run=4/4；OLD 2/2与NEW 2/2均全对；每会话2次产品调用、首版=终版、debug 0；结论“新增语法，未证实Agent防错收益”；N=4无统计显著/因果/普遍提升。
+- 证据: manifest SHA 1CAD78A2…D6141C；verify-run-02 SHA B525D335…96E1D PASS；verify-run-01 SHA 18A90CCA…419530 因 bytes/str marker bug exit2未产生成绩，修复后重评分且不影响学生/题面/oracle/材料。
+- 限制: token/tool/agent steps仅配置上限（usage_note）；wrapper非OS沙箱；hidden 42非穷尽；仅DeepSeek flash/Windows/两任务；独立验收待verifier/lead。
+- 未改: 学生提交/manifest/verify/hidden/需求/看板；未提交/委派；未重跑学生。
+- 下一步: lead/verifier 复核报告与原始证据；R-417 最终验收不由本报告替代。
+- 阻塞: 无。
+
+
+## [2026-12-03 23:32] T30 结果报告按独立审计修订（D1–D7）
+- 来源: team-lead 轻量启动「按 docs/reports/T30-agent-eval-audit.md 修订结果报告，披露 D1–D7；不重跑学生/不改学生提交/hidden」。
+- 完成: 修订 docs/reports/T30-agent-eval-results.md 与 harness；保留 4/4、21/21、误用0、首跑4/4 与负结论；披露并发/实际顺序、token 超限、transcript 非法JSON、budget_ok空校验、评分器实际SHA、wall口径、84次运行。
+- 产出: results 14,378B SHA 184DD603…56DA；harness 11,617B SHA 4DE7FAFA…3B05。未改 manifest/verify/hidden/学生/需求/看板。
+- 证据: D1 B-OLD 最先 15:19:37/39；D2 input 39,140/36,077/38,112/39,419 超32k；D3 json.loads 2543/2558/2578/2587；D4 budget_ok恒true；D5 实际评分 B6564A4C 25,649B vs 冻结 BAA924F2 25,557B；D6 会话跨度 22.63/22.33/19.05/29.31s；D7 84 runs。
+- 决策: R-417 记录“对照已执行；新增语法，未证实Agent防错收益”，不记预算/顺序全部PASS；负结论不变。
+- 下一步: lead/verifier 复核修订报告。
+- 阻塞: 无。

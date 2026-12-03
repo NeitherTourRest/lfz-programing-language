@@ -233,3 +233,46 @@ reader/lib实现，reader11+runtime5+core新测试同编全验；首515/1新增�
 - 决策：平台门禁用 crate 级属性而非逐测试 `cfg_attr`，保证 Windows 侧零改动、Linux 侧整文件不参与；如需在 Linux 保留可测部分须另提方案，不在本轮范围。
 - 下一步：交主调度转达 verifier / 文档口径（Linux 计数改为 693）；WSL 侧复验 `lfz test` 与 build 结论沿用 facts.md。
 - 阻塞：无。
+## [2026-12-03 14:32] T30-02 定位 Rust 工具链并运行未改源码基线
+- 来源: team-lead 派发的 T30-02 隔离工作区环境探查任务。
+- 完成: 完整启动后核对项目历史、Cargo、构建脚本、PATH 与 WSL；找到父级已有 Rust 1.90.0 直连二进制。将全部 Cargo/临时写入定位本项目 `Temp/T30`，未改全局环境，实际运行 `cargo test --offline --release`。
+- 产出: `docs/reports/T30-environment.md`；`Temp/T30/cargo-test-offline-release.txt`（46,258 B，665 行）：编译成功，lib 532 passed / 12 failed，exit 101；后续测试目标未运行。`git status --short -- src tests Cargo.toml Cargo.lock` 为空。
+- 决策: 无跨角色契约改动；保持首次失败原件，不把工具缺 PATH 或旧 726/0 冒充当前绿基线。
+- 下一步: 请求 team-lead 确认项目内夹具路径准备后完整复测。
+- 阻塞: 当前工作区不含既有测试硬编码的 `Temp/toolchain/cargo/bin/rustc.exe`；12 项表现为 OS code 3 NotFound，原因需复核。
+## [2026-12-03 14:36] T30-02 第一次修正：项目内真实夹具与完整基线
+- 来源: team-lead 授权在当前项目内恢复真实测试夹具路径、先定向后完整串行及默认并行复测。
+- 完成: 核对首轮 12 项的真实源码失败点：T19 父目录 3、T18-B 父目录 1、硬编码 rustc 代理 8；仅项目内准备目录、复制已装真实 rustup 代理（源目标 SHA256 一致）并在项目内 RUSTUP_HOME 建指向已有工具链的 junction。定向验证 5 命令全 exit 0；真实全套串行与默认并行各 exit 0。
+- 产出: `docs/reports/T30-environment.md`；原 `Temp/T30/cargo-test-offline-release.txt` 保持不变；新增 `Temp/T30/{targeted-fixture-validation,cargo-test-offline-release-serial,cargo-test-offline-release-parallel-after-fixtures}.txt`。串行 `cargo test --offline --release -- --test-threads=1` 和默认 `cargo test --offline --release` 均 726 passed/0 failed/0 ignored，涵盖 lib 544、main 58、集成 124，doc-tests 0；`git status --short -- src tests Cargo.toml Cargo.lock` 空。
+- 决策: 无跨角色契约或产品修改；保留首轮失败及测试间目录初始化依赖的边界。
+- 下一步: team-lead 可采用当前隔离工作区的实际绿基线；新的空 worktree 需按报告重建项目内路径。
+- 阻塞: 无；未下载/安装、未改项目外文件或全局 PATH。
+## [2026-12-03 16:14] T30-05B-register：CSV reader 接入统一 Cargo
+- 来源: team-lead `T30-05B-REGISTER-BRIEF.md`；reader 独立复审双 GO、F01/F02/F03 已关闭。
+- 完成: 先以 `cargo test --offline --release --lib -- --list` 保存 CSV 缺席证据（550 项、0 CSV），再仅为 `src/lib.rs` 加 `pub(crate) mod csv;`；注册后实际列出 `csv::tests::` 18 条（lib 568）；全套串行 750/0/0 exit 0、默认并行另跑 750/0/0 exit 0；`cargo build --offline --release` exit 0；同项目内候选跑既有 `test --json`，182/182 exit 0。
+- 产出: `src/lib.rs`、`docs/reports/T30-csv-registration.md`、`Temp/T30/register-{before-list,after-list,serial,parallel,build,blackbox-json}.txt`。实际 release exe SHA-256 `4235D383EBA200574F03CBFD26EC957D6A38F8648362946C69C60FF8D4D470F1`；`git diff --check -- src/lib.rs` exit 0。
+- 决策: 只认证模块注册、18 个 reader 测试和原有黑盒；不把新语法/内置/性能视为已验收；没有跨角色契约变更。
+- 下一步: team-lead 可转 runtime-dev 接入后续内置；另立新功能验收，不复用本次旧黑盒当新特性证明。
+- 阻塞: 无；构建中存在 dead-code 警告（尚未接入内置），未动其他 owner 的 `src/csv.rs`、`src/value.rs`、`src/env.rs`。
+## [2026-12-03 21:32] T30 固定字节功能候选 01 与既有回归
+- 来源: team-lead T30 功能候选准备；所有源码 writer 停写，仅授权工具链构建与验证。
+- 完成: 先将 `src/**/*.rs` + Cargo 两文件的路径/长度/SHA 冻结为项目内 28 项源码清单；配置原有 T30 项目内缓存执行 `cargo build --offline --release` exit 0，只复制到未存在的 `Temp/T30/functional-candidate-01/lfz.exe`；构建后清单逐项不变。使用该拷贝实跑旧 `test --json` 182/182、REPL 既有公开脚本37/37、fmt公开脚本27/27，全部 exit 0；最小新check/fmt/REPL/CSV smoke 最终 exit 0。
+- 产出: `docs/reports/T30-functional-candidate.md`；候选 1,209,344 B，SHA-256 `F95889A6D71898C961256F9177B78A67F8C188FAF3F80ED2B10049B43BEEA374`；清单 SHA-256 `D341AD29D7D091C74C974885534576029E9587C3255750C294F8FC43369AC780`；候选目录原始日志与 `smoke-results.json`。smoke 自写 JSON 键误用首次/第二次原件备份后修项目内临时运行器，最终验证真实 `error/message/line/col` 字段。
+- 决策: 功能候选仅用于后续黑盒，不是正式发布或性能认证；CLI 无 token dump，报告只列可观察 fmt 保真，不伪造内部 token 逐项比较。无跨角色契约变更。
+- 下一步: team-lead 提供固定候选完整路径给新 55 黑盒负责人；后续重编另建 02，保护 01。
+- 阻塞: 无本轮阻塞；运行中取消资源定向证明及 55 新黑盒仍待其负责人。
+
+## [2026-12-03 22:55] T30 正式功能候选 02 重建与完整验证
+- 来源: 用户任务书（team-lead 调度），源码 writer 全停后重建候选 02 供性能窗口冻结。
+- 完成:
+  1. 记录 `git status --short -- src tests`（14 行，均为预期 T30 改动）与 28 项源码 manifest（src/**/*.rs + Cargo.toml/lock）。
+  2. 独立验证生产代码与候选 01 等价：csv 生产前缀 14,269 B / `BC52CFA5…ABC1BB`；evaluator 删 5637–5638、5840–6129 后 285,884 B / `6C046F9D…F2D3E`（与 01 manifest 一致）。
+  3. `cargo test --offline --release -- --test-threads=1` 789/0 exit0；默认并行同为 789/0 exit0，日志分别保存。
+  4. `cargo build --offline --release` exit0；复制候选 02（1,209,344 B，SHA `E7C2CD40…CEA8194`）；01 未覆盖。
+  5. 候选 02 实跑：`test --json` 229/229（182 旧+47 新）、扩展 CSV 56/56、REPL 37/37、fmt 27/27、10 套应用 202/202、订单示范 15/15，全部 exit0。
+  6. 构建/验证后 28 项源码 0 变化；git status 不变；01 SHA 复核对齐；target 与候选同 SHA。
+- 产出: `Temp/T30/functional-candidate-02/{lfz.exe,source-manifest.json,source-manifest-after.json,verification-summary.json,*.log,evaluator-reconstructed.rs,app/**,csv-cli-run/**}`；`docs/reports/T30-functional-candidate-02.md`。
+- 决策: 候选 02 为该源码状态唯一固定字节；与 01 的二进制 24 B 差异仅在 PE 头/.rdata，`.text` 相同但不得沿用 01 运行证据。追加 ADR。
+- 风险披露: toolplan 首跑因缺 `Temp/T18-A-tooling/fixture.exe`（需 SHA 51B83F05…7BEE）exit1，原始 17 行流保留；从父级项目 Temp 只读复制同字节夹具后 7/7 通过并通过恢复后复跑。
+- 下一步: 停写，供 perf/AI/verifier 绑定 02；后续源码变更须新建候选 03。
+- 阻塞: 无（未做性能计时、独立验收、Linux，均已在报告边界列明）。

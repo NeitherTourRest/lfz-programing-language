@@ -107,3 +107,37 @@ benchmarks/t19/measure.py、stream.lfz、whole.lfz、reference.py已落。prepar
 
 ## [2026-11-20] T28 剩余开销诊断已准备
 - 总调度报告正式窗部分结果后追加单独诊断脚本，仅项目内轻量文件操作。SHA256 90cbad5d05d46e27b2321d8b904a00b44172da967b98a64afbbdbbead9df8a06，待主调度在正式窗结束后执行。
+
+## [2026-12-03 16:32] T30 CSV→JSON 性能准备与 Python oracle
+- 来源: team-lead 本轮并行准备任务；只设计协议/输入/参考，不启动 LFZ、编译或计时。
+- 完成: 按 T30-contract §3–7 与 R-306/R-144 冻结三档10k/100k/1M、种子20261203、64组与5/7匹配、引号/Unicode/BOM/未匹配非法金额、i64检查及无尾 LF JSON；生成器、DictReader/dict/json 参考和索引公式独立自检已完成。计划详细说明 print 传输与无尾 LF payload、启动/近似净时、峰值 OS 负控和待交付验证器 schema。
+- 产出: `benchmarks/t30/{generate,reference,selftest}.py`、`benchmarks/t30/results/inputs/orders-{10000,100000,1000000}.csv`、`docs/reports/T30-performance-plan.md`；`python -B benchmarks/t30/selftest.py` exit0；输入 SHA `2d6d12d2…3badebb`/`5a7dd39d…48216a`/`4838160a…d0878`，完整哈希及 Python oracle 见计划表；`git diff --check` exit0。
+- 决策: 无跨角色 ADR；本任务未定义新语义或改动原 R-304 门槛。
+- 下一步: runtime 接线及功能/资源验收后，由 team-lead 冻结候选/停源码并明确 GO，再开发 LFZ driver、正式 runner/verify_results.py，执行唯一窗口与独立复验。
+- 阻塞: 尚无冻结候选/测窗 GO；本轮未有 LFZ 计时数据。
+
+## [2026-12-03 22:44] T30 CSV 性能 harness 准备与三档 dry-run
+- 来源: team-lead 子任务（候选02上准备 driver/harness/verify，只做正确性 dry-run，不启动正式计时）
+- 完成: 写 `benchmarks/t30/driver.lfz`（#42，一次 csvGroupSum 四键 config + argv()[0]，print(jsonStringify(result))）；写 `noop.lfz`/`noop.py`、`harness.py`（dry-run/freeze/受保护 measure）、`verify_results.py`（manifest v1 六步验证，要求外部 freeze）；候选02上三档各执行1次（非计时），剥离恰一传输 LF 后 payload 与 oracle 逐字节一致，exit 0，stderr 0B。
+- 产出: `benchmarks/t30/{driver.lfz,noop.lfz,noop.py,harness.py,verify_results.py}`；`benchmarks/t30/results/dry-run/{dryrun.json,freeze-dryrun.json,independent-check.txt,orders-*/{stdout,stderr,payload}.bin}`；`docs/reports/T30-performance-harness.md`；计划末尾加准备进展链接。driver SHA `3377fbb7…2a8e`，harness `05fe0285…709d4`，verify `587d18dc…4fa83`；dry-run 10k/100k/1M payload SHA 分别 `a35f9e98…b2fae`/`0e604f11…d210bd`/`a7d488b1…808f3`，raw stdout 为 payload+1B LF。
+- 决策: 无跨角色 ADR；正式 freeze 仍待 GO 后生成，dry-run freeze 明确 mode=dry-run 不可当正式回执。
+- 下一步: 等源码停写、候选02冻结、无并发重负载与 team-lead GO；先 formal freeze 并外部记录 SHA，再 measure（1预热+≥7正式/侧/档、交替、启动、内存/负控），最后独立 verify；R304 另窗。
+- 阻塞: 正式窗口未 GO；内存采样代码未实跑（需 64MiB 负控）；verify 成功路径尚无真实 measured manifest 可跑。
+## [2026-12-03 22:54] T30 CSV 正式性能窗口 window-04 完成
+- 来源: team-lead 正式 GO（候选02冻结、源码停写、无并发重负载；仅此窗口，不测 R304）
+- 完成: formal freeze + measure + verify 自检。三档 10k/100k/1M 各 1 预热 + 9 正式/侧/档，交替 L,P/P,L；整进程 perf_counter_ns；启动 noop 9/侧/档；内存 5/侧/档 + 64MiB 负控（peak 79,892,480 > current 12,394,496，marker 存活）。54 正式 + 6 预热 + 54 启动全部 exit 0、stderr 0 B；30 内存样本 marker 存活。
+- 结果（整进程中位）: 10k LFZ 14.6320ms / Python 92.1202ms（0.1588，6.296×）；100k 57.4826 / 250.5119（0.2295，4.358×）；1M 498.9063 / 1844.8235（0.2704，3.698×）。近似净时 LFZ 5.6919/48.5529/489.9693ms，Python 27.0859/186.4890/1779.6129ms；峰值中位 LFZ 5.633/5.719/5.746MiB，Python 16.023/15.898/15.695MiB。诚实口径：native 融合 CSV 路径 vs Python stdlib+用户层循环，不是通用解释吞吐。
+- 产出: `docs/reports/T30-performance.md`；`benchmarks/t30/results/window-20261203-04/freeze.json`（SHA `7F1B8E1E…390B`）；`.../run/manifest.json`（SHA `AD9BBA51…CE16A`）；`.../run/verify-selfcheck.txt`；原始证据 261 文件/242,816B。候选 SHA 前后 `E7C2CD40…CEA8194`。
+- 失败/中止窗口（保留、未复用）: window-01 noop.py 文本模式 CRLF 导致 Python 启动探针失败；window-02 验证器不兼容源码 manifest UTF-8 BOM；window-03 验证器对 source-manifest 大写 SHA 大小写敏感。每次修复验证器/探针后独立重开窗口；window-04 为唯一有效窗口。
+- 决策: 无跨角色 ADR；报告只给 runtime-dev 优化建议，未改产品；R304 另窗。
+- 下一步: 交 team-lead/verifier 独立复算；不自行宣称独立验收；R304 按原协议另窗。
+- 阻塞: 无（正式窗口完成）；独立验收与 R304 未做。
+## [2026-12-03 23:04] T30 候选02 原 R304 独立窗口复验
+- 来源: team-lead 正式 GO（另窗 R304，不与 CSV 窗口拼接/复用；无其它重负载/构建/学生）
+- 完成: 按 `benchmarks/t13/protocol.json` 原 19 项、old/t12/new 三标签、2 预热 + 7 正式、5s settle、15s timeout、case index mod 3 标签旋转运行唯一完整窗口 `R304-20261203`。当前 worktree 的 t12 输入字节与协议 SHA 不一致且不改历史文件；从父项目只读复制原字节到 `Temp/T30-r304/frozen/`，并用原 `run.py` 逐字副本 `benchmarks/t30/r304_run_frozen.py`（仅改三处路径，SHA `fceef2ba…ef64`）运行。冻结基线 old `Temp/t12-perf/lfz-before.exe` / t12 `Temp/t13-perf/lfz-t12.exe` 哈希均与协议一致。
+- 结果: **19 PASS / 0 FAIL / 0 ENVIRONMENT_INDETERMINATE**；532 正式 + 152 预热全部 exit 0、stdout 符合 oracle、stderr 0B；源码与候选前后不变。`struct_ops 8000` new 17.9315ms vs before 89.4598ms，降 79.9558%，原 30% 目标 PASS（上限 62.62186ms）。
+- 产出: `docs/reports/T30-R304-revalidation.md`；`benchmarks/t30/results/R304-20261203/{preflight.json,window.json,assessment.json}`；window SHA `9d931894…131a`，assessment `97ffb42e…1955`，protocol `74934a4e…f1bb`；runner `fceef2ba…ef64`；原始 window 401,437B。作者 assessment 仍为 `REQUIRES_INDEPENDENT_REVIEW`。
+- 诚实比较: 19 项均在原绝对线内，但 `noop`、`numeric_loop 100000`、`struct_small 4` 等 new 慢于 old/t12；逐项 new/old、new/t12 已在报告表中给出，未重设阈值/未择优/未重试。
+- 决策: 无跨角色 ADR；不改产品/测试/规范/需求/看板；不跑学生/CSV 窗口；不提交/委派。
+- 下一步: 交 team-lead/verifier 独立复算 684 条记录、阈值、基线与源码不变性；不自行宣称独立验收通过或 R304 关闭。
+- 阻塞: 无（窗口完整）；独立验收未做。

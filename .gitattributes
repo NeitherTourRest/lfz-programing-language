@@ -46,3 +46,4 @@
 /docs/validation/t30-blackbox/** -text
 /docs/validation/t30-agent-eval/** -text
 /benchmarks/t30/results/** -text
+/.opencode/team/agents/team-lead/*.diff whitespace=-blank-at-eol

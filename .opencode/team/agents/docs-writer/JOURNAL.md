@@ -1,5 +1,24 @@
 # docs-writer — 工作日志
 > 只追加，最新条目在最上方。
+
+## [2026-12-03 22:58] T30 人类指南首修：候选 02 重跑与引用更新
+
+- 来源: team-lead 首修任务（证据改用候选 02；清理本人文件行尾空白）
+- 完成: 同一批 36 run + 4 check + 1 REPL 在 `Temp/T30/functional-candidate-02/lfz.exe`（1,209,344 B，SHA `E7C2CD40…CEA8194`）重跑，证据写入新目录 `Temp/T30-docs/evidence-02/`；123 个 out/err/exit 文件与 01 证据逐字节一致。更新 `T30-human-guide-evidence.md`、`README.md`、`docs/guide/records-csv.md`、`docs/guide/README.md`、`docs/guide/errors.md` 的候选 02 路径/SHA。
+- 产出: `docs/reports/T30-human-guide-evidence.md`；`Temp/T30-docs/collect-evidence-02.ps1`；候选 02 SHA 跑前跑后一致。
+- 决策: 示例脚本/预期不改；01 证据保留不覆盖。行尾空白逐行核查为 0 个真实空格/TAB；`diff --check` 仅剩三个 `-text` CRLF 文件的 CR-at-EOL（按任务 LF/CRLF 不计），加 `core.whitespace=cr-at-eol` 后 exit 0。
+- 下一步: 交 team-lead 审阅；全仓 CRLF 策略如要统一由 team-lead 决定。
+- 阻塞: 无。
+
+## [2026-12-03 22:38] T30 人类向记录解构与 CSV 指南
+
+- 来源: team-lead T30 文档子任务（更新人类向文档，候选 01 实跑留证）
+- 完成: 新增 `docs/guide/records-csv.md`；更新根 `README.md`、`docs/guide/README.md`、`reference.md`、`errors.md`、`line-processing.md`；36 个 run 示例 + 4 个 check 用例 + 1 个 REPL 会话全部在固定候选 01 实跑。
+- 产出: `docs/guide/records-csv.md`、`docs/reports/T30-human-guide-evidence.md`；候选 `Temp/T30/functional-candidate-01/lfz.exe` SHA-256 `F95889A6D71898C961256F9177B78A67F8C188FAF3F80ED2B10049B43BEEA374` 跑前跑后一致。
+- 决策: 内置数按 `src/builtins.rs` 的 `BUILTIN_NAMES.len()==79` 与 spec §30 记为 79；只改人类向文档，未改 spec/src/tests/需求/看板/AI SKILL。
+- 下一步: 交 team-lead 审阅；正式发布前需重建候选并全套复验。
+- 阻塞: 无。
+
 ## [2026-12-01 15:05] R304 当前口径收口（3 处）
 
 - 来源: team-lead 追加指令，只改当前口径，不批量改功能页、不动历史报告。
