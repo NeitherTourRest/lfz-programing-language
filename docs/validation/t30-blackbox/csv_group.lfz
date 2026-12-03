@@ -1,0 +1,3 @@
+#42
+let totals = csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}, argv()[0])
+print(jsonStringify(totals))

@@ -1,0 +1,4 @@
+#42
+let cfg = {whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}
+let result = "tests/fixtures/t30/data/orders.csv" |> csvGroupSum(cfg)
+assert(result["东"] == 10, "csv_group_pipe_data_last")

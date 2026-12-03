@@ -1,0 +1,6 @@
+#42
+let CAP = 16777216
+writeFile("Temp/t30_mig_limit_n1_field3.csv", "region,amount,status\n" + repeat(CAP - 6, "x") + ",1,paid\n")
+let r = attempt(() => csvRead("Temp/t30_mig_limit_n1_field3.csv"))
+assert(r.ok == false && r.error["class"] == "ValueError", "csv_limit_n1_field3_class")
+assert(indexOf("记录 2，行 2，字节列 16777217，字段 3，字节偏移 16777237", r.error.message) >= 0, "csv_limit_n1_field3_first_over_byte_in_field3")

@@ -1,0 +1,2 @@
+#42
+let rows = csvRead("tests/fixtures/t30/data/blank_header.csv")

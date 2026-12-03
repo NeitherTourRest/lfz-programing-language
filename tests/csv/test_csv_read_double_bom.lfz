@@ -1,0 +1,6 @@
+#42
+let rows = csvRead("tests/fixtures/t30/data/double_bom.csv")
+assert(len(rows) == 3, "csv_read_double_bom_row_count")
+assert(rows[2].amount == "-2", "csv_read_double_bom_amount")
+let r = attempt(() => rows[0]["region"])
+assert(r.ok == false && r.error["class"] == "FieldError", "csv_read_second_bom_is_data")

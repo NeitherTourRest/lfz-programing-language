@@ -1,0 +1,9 @@
+#42
+let rows = csvRead(argv()[0])
+var total = 0
+for row in rows {
+    if row.status == "paid" && row.region == "东" { total += int(row.amount) }
+}
+let groups = csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}, argv()[0])
+assert(groups["东"] == total && total == 10, "read显式求和与group同值")
+print(jsonStringify(groups))

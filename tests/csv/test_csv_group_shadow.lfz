@@ -1,0 +1,3 @@
+#42
+fn csvRead(path) => "shadow"
+assert(csvRead("tests/fixtures/t30/data/orders.csv") == "shadow", "csv_group_shadow_local_binding")

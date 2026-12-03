@@ -1,0 +1,17 @@
+#42
+var calls = 0
+fn source() {
+    calls += 1
+    {a: 3, b: "bad"}
+}
+fn probe() {
+    let a = 9
+    let r = attempt(() => {
+        let {a: int, b: int} = source()
+        a
+    })
+    assert(r.ok == false && r.error["class"] == "TypeError", "record_atomic_field_error_catchable")
+    assert(a == 9, "record_atomic_no_half_publish")
+}
+probe()
+assert(calls == 1, "record_atomic_rhs_evaluated_once")

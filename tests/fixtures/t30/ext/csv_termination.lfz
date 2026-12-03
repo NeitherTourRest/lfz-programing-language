@@ -1,0 +1,3 @@
+#42
+let r = attempt(() => csvRead(argv()[0]))
+print("BAD_TERMINATION_SWALLOWED")

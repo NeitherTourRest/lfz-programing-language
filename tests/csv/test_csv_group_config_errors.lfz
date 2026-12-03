@@ -1,0 +1,8 @@
+#42
+let p = "tests/fixtures/t30/data/orders.csv"
+let a = attempt(() => csvGroupSum({}, p))
+let b = attempt(() => csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount", z: 0}, p))
+let c = attempt(() => csvGroupSum({whereField: 3, equals: "paid", groupField: "region", sumField: "amount"}, p))
+assert(a.ok == false && a.error["class"] == "ValueError" && indexOf("缺少字段：whereField", a.error.message) >= 0, "csv_config_missing_field")
+assert(b.ok == false && b.error["class"] == "ValueError" && indexOf("含多余字段：z", b.error.message) >= 0, "csv_config_extra_field")
+assert(c.ok == false && c.error["class"] == "TypeError" && indexOf("whereField", c.error.message) >= 0, "csv_config_wrong_type")

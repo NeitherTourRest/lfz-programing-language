@@ -1,0 +1,4 @@
+region,amount,status
+x,9223372036854775807,paid
+x,1,paid
+x,-1,paid

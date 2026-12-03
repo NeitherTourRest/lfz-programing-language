@@ -1,0 +1,4 @@
+#42
+let r = attempt(() => csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}, "tests/fixtures/t30/data/overflow.csv"))
+assert(r.ok == false && r.error["class"] == "OverflowError", "csv_group_intermediate_overflow_class")
+assert(indexOf("CSV 求和超出 i64 范围", r.error.message) >= 0, "csv_group_intermediate_overflow_reason")

@@ -1,0 +1,4 @@
+#42
+let rows = csvRead("tests/fixtures/t30/data/only_header.csv")
+assert(len(rows) == 0, "csv_read_only_header_empty_array")
+assert(jsonStringify(rows) == "[]", "csv_read_only_header_json")

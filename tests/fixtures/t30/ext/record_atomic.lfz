@@ -1,0 +1,18 @@
+#42
+var calls = 0
+fn source() {
+    calls += 1
+    {a: 3, b: "bad"}
+}
+fn probe() {
+    let a = 9
+    let r = attempt(() => {
+        let {a: int, b: int} = source()
+        a
+    })
+    assert(r.ok == false && r.error["class"] == "TypeError", "字段错须可捕获")
+    assert(a == 9, "失败不得发布半个绑定")
+}
+probe()
+assert(calls == 1, "RHS仅求值一次")
+print("record_atomic_ok")

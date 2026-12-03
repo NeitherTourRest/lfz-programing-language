@@ -1,0 +1,13 @@
+#42
+let p = "tests/fixtures/t30/data/orders.csv"
+let cfg = {whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}
+let rows = csvRead(p)
+var total = 0
+for row in rows {
+    if row.status == "paid" {
+        total += int(row.amount)
+    }
+}
+let groups = csvGroupSum(cfg, p)
+assert(total == 10, "csv_group_equivalence_read_total")
+assert(groups["东"] == total && groups["东"] == 10, "csv_group_equivalence_matches_read_sum")

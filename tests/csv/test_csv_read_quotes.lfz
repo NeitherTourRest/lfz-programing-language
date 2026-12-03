@@ -1,0 +1,5 @@
+#42
+let rows = csvRead("tests/fixtures/t30/data/quotes.csv")
+assert(len(rows) == 1, "csv_read_quotes_row_count")
+assert(rows[0].region == "e\"f", "csv_read_quotes_escaped_quote")
+assert(jsonStringify(rows) == "[{\"amount\":\"5\",\"region\":\"e\\\"f\",\"status\":\"paid\"}]", "csv_read_quotes_json")

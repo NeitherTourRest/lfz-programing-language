@@ -1,0 +1,4 @@
+#42
+fn csvRead(path) => "shadow"
+assert(csvRead(argv()[0]) == "shadow", "局部同名调用不能回落内置")
+print("shadow_ok")

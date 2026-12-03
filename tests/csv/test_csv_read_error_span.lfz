@@ -1,0 +1,8 @@
+#42
+let p = "Temp/t30_mig_span_width.csv"
+writeFile(p, "a,b\nx\n")
+let r = attempt(() => csvRead(p))
+assert(r.ok == false, "csv_data_error_must_fail")
+assert(r.error["class"] == "ValueError", "csv_data_error_class")
+assert(r.error.line == 4 && r.error.col == 23, "csv_data_error_script_span")
+assert(r.error.message == "CSV 错误（记录 2，行 2，字节列 1，字段 1，字节偏移 4）：字段数不匹配：期待 2，得到 1", "csv_data_error_message_and_data_pos")

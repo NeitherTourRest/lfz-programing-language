@@ -1,0 +1,4 @@
+#42
+import dep from "record_module_dep.lfz"
+assert(dep.x == 4, "模块export解构绑定")
+print("record_module_ok")

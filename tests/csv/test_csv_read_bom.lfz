@@ -1,0 +1,4 @@
+#42
+let rows = csvRead("tests/fixtures/t30/data/bom.csv")
+assert(len(rows) == 3, "csv_read_bom_row_count")
+assert(jsonStringify(rows) == "[{\"amount\":\"12\",\"region\":\"东\",\"status\":\"paid\"},{\"amount\":\"not-an-int\",\"region\":\"西\",\"status\":\"void\"},{\"amount\":\"-2\",\"region\":\"东\",\"status\":\"paid\"}]", "csv_read_bom_stripped")

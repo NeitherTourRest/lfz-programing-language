@@ -1,0 +1,4 @@
+#42
+let result = attempt(() => csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}, argv()[0]))
+assert(result.ok == false, "匹配行非法金额必须报错")
+print(jsonStringify(result.error))

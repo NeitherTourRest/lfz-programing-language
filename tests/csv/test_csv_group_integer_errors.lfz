@@ -1,0 +1,9 @@
+#42
+let cfg = {whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}
+let a = attempt(() => csvGroupSum(cfg, "tests/fixtures/t30/data/bad_amount.csv"))
+assert(a.ok == false && a.error["class"] == "ValueError", "csv_group_bad_amount_class")
+assert(indexOf("字段不是合法 i64 十进制整数", a.error.message) >= 0, "csv_group_bad_amount_reason")
+let b = attempt(() => csvGroupSum(cfg, "tests/fixtures/t30/data/max_plus.csv"))
+assert(b.ok == false && b.error["class"] == "ValueError", "csv_group_max_plus_class")
+let c = attempt(() => csvGroupSum(cfg, "tests/fixtures/t30/data/min_minus.csv"))
+assert(c.ok == false && c.error["class"] == "ValueError", "csv_group_min_minus_class")

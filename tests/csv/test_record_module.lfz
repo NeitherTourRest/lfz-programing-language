@@ -1,0 +1,3 @@
+#42
+import dep from "../fixtures/t30/record/record_module_dep.lfz"
+assert(dep.x == 4, "record_module_export_binding")

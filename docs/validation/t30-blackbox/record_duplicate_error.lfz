@@ -1,0 +1,2 @@
+#42
+let {x: int, x: bool} = {x: 1}

@@ -1,0 +1,4 @@
+﻿﻿region,amount,status
+东,12,paid
+西,not-an-int,void
+东,-2,paid

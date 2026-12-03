@@ -1,0 +1,4 @@
+#42
+let cfg = {whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}
+let totals = csvGroupSum(cfg, "tests/fixtures/t30/data/no_match.csv")
+assert(jsonStringify(totals) == "{}", "csv_group_no_match_empty_struct")

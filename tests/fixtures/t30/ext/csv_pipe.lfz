@@ -1,0 +1,4 @@
+#42
+let result = argv()[0] |> csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount"})
+assert(result["东"] == 10, "管道data-last")
+print(jsonStringify(result))

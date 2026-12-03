@@ -1,0 +1,4 @@
+#42
+let cfg = {whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}
+let totals = csvGroupSum(cfg, "tests/fixtures/t30/data/i64_ends.csv")
+assert(jsonStringify(totals) == "{\"hi\":9223372036854775807,\"lo\":-9223372036854775808}", "csv_group_i64_ends")

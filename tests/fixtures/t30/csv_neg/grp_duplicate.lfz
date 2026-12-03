@@ -1,0 +1,2 @@
+#42
+let totals = csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}, "tests/fixtures/t30/data/duplicate.csv")

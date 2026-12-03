@@ -1,0 +1,4 @@
+#42
+let rows = csvRead(argv()[0])
+assert(len(rows) == 1 && len(rows[0].region) == 16777209, "恰N逻辑记录合法")
+print("limit_n_ok")

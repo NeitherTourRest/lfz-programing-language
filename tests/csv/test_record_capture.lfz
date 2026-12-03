@@ -1,0 +1,12 @@
+#42
+let x = 1
+fn globalOld() => x
+let {x: int} = {x: 2}
+assert(globalOld() == 2, "record_capture_top_level_global_is_dynamic")
+fn localCase() {
+    let x = 1
+    fn old() => x
+    let {x: int} = {x: 2}
+    old()
+}
+assert(localCase() == 1, "record_capture_local_old_cell")

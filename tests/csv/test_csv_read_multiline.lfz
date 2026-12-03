@@ -1,0 +1,5 @@
+#42
+let rows = csvRead("tests/fixtures/t30/data/multiline.csv")
+assert(len(rows) == 1, "csv_read_multiline_row_count")
+assert(rows[0].region == "east\nwest", "csv_read_multiline_embedded_lf")
+assert(jsonStringify(rows) == "[{\"amount\":\"5\",\"region\":\"east\\nwest\",\"status\":\"paid\"}]", "csv_read_multiline_json")

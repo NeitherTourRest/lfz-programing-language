@@ -1,0 +1,5 @@
+#42
+let CAP = 16777216
+writeFile("Temp/t30_mig_limit_n.csv", "region,amount,status\n" + repeat(CAP - 7, "x") + ",1,paid\n")
+let rows = csvRead("Temp/t30_mig_limit_n.csv")
+assert(len(rows) == 1 && len(rows[0].region) == CAP - 7, "csv_limit_n_exact_bytes_ok")

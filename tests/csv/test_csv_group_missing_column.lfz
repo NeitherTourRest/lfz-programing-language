@@ -1,0 +1,4 @@
+#42
+let r = attempt(() => csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}, "tests/fixtures/t30/data/missing_column.csv"))
+assert(r.ok == false && r.error["class"] == "ValueError", "csv_group_missing_column_class")
+assert(indexOf("标题缺少字段：status", r.error.message) >= 0, "csv_group_missing_column_reason")

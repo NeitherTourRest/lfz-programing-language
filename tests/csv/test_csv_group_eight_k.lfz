@@ -1,0 +1,4 @@
+#42
+let cfg = {whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}
+let totals = csvGroupSum(cfg, "tests/fixtures/t30/data/eight_k.csv")
+assert(jsonStringify(totals) == "{\"" + repeat(8192, "x") + "\":3}", "csv_group_eight_k_key")

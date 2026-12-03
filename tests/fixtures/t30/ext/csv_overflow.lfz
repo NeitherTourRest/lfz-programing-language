@@ -1,0 +1,4 @@
+#42
+let result = attempt(() => csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}, argv()[0]))
+assert(result.ok == false && result.error["class"] == "OverflowError", "中间溢出可被attempt捕获")
+print(jsonStringify(result.error))

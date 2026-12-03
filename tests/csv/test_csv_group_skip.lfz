@@ -1,0 +1,4 @@
+#42
+let cfg = {whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}
+let totals = csvGroupSum(cfg, "tests/fixtures/t30/data/skip.csv")
+assert(jsonStringify(totals) == "{\"x\":1}", "csv_group_skips_unmatched_bad_amount")

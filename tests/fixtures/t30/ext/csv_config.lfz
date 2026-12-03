@@ -1,0 +1,5 @@
+#42
+let cfg = jsonParse(argv()[0])
+let result = attempt(() => csvGroupSum(cfg, argv()[1]))
+assert(result.ok == false, "非法配置必须先于IO失败")
+print(jsonStringify(result.error))

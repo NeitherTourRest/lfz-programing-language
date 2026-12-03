@@ -1,0 +1,3 @@
+region,amount,status
+hi,9223372036854775807,paid
+lo,-9223372036854775808,paid

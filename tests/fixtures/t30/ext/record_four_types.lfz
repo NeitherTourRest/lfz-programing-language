@@ -1,0 +1,4 @@
+#42
+let {n: int, f: float, s: string, b: bool,} = {n: 7, f: 1.5, s: "ok", b: false}
+assert(n == 7 && f == 1.5 && s == "ok" && b == false, "四标签须精确匹配")
+print("record_four_types_ok")
