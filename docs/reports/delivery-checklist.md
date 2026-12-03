@@ -6,6 +6,91 @@
 
 ---
 
+## 2026-12-03 T30 最终交付复核（记录解构 + CSV 内置，tag `v1.4.0`）
+
+> 复核人：release-manager ｜ 日期：2026-12-03 ｜ 分支 **`t30-csv-agent-guard`**（base `e09dfef`，T29 收口）
+> 发布物：`dist/lfz.exe` = `Temp/T30/functional-candidate-02/lfz.exe`，**1,209,344 B**，SHA-256 **`E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`**
+> 版本锚点：annotated tag **`v1.4.0`** 指向含本节的提交；本节之前共 **12 个逻辑提交**（`344ae65`…`9ed981b`），清单提交为第 13 个。
+> 口径不变：本节只回答「**齐不齐 / 在哪 / 能否按命令复现**」；「**对不对**」以 verifier 报告为准（`T30-performance-audit.md`、`T30-R304-audit.md`、`T30-migration-review.md`、`T30-agent-eval-audit.md`、`T30-orders-review.md`、`T30-resource-witness.md`）。本轮未 push、未 merge `main`、未改主工作区。
+
+### A. 本机复跑（发布物可执行性，2026-12-03 23:47 +08:00）
+
+```text
+dist\lfz.exe test --json
+  -> exit 0; total=229 passed=229 failed=0 errored=0
+  -> docs/reports/T30-release-evidence/dist-test.json (23,344 B)
+python -B app\t30_orders\verify.py --binary dist\lfz.exe
+  -> exit 0; {"status":"completed","total":15,"passed":15}
+  -> docs/reports/T30-release-evidence/dist-orders-verify.log (453 B)
+(Get-FileHash dist\lfz.exe -Algorithm SHA256).Hash
+  -> E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194  (= 候选 02)
+```
+
+复跑环境：Windows 11 10.0.26200、Python 3.13.9；`dist-test.stderr.txt` 的 446 B 为测试自身预期 stderr（含 `check 失败` 样例），不是失败。原始日志与哈希见 [`T30-release-evidence/README.md`](T30-release-evidence/README.md)。
+
+### B. 8 项提交物（`task-info.md` §「作业提交的内容」）
+
+| # | 提交物 | 实际位置 | 复现命令 / 本轮证据 | 状态 |
+|---|---|---|---|---|
+| 1 | 语法规则文档 | `docs/spec/{syntax,semantics,interface-contract}.md` + `docs/spec/T30-contract.md` | `git show 003ffd3 -- docs/spec`；三 spec §30 与 T30 契约（记录解构双 span/原子绑定、共享 CSV 状态机/预算/错误/API） | ✅ 齐备 |
+| 2 | 解释器源程序（评分项 1） | `src/`（26 个 `.rs`，新增 `src/csv.rs`）+ `Cargo.toml`/`Cargo.lock` | 候选 02 的 28 文件源码清单构建后 **0 变化**；`dist\lfz.exe test --json` **229/229**；Rust **789/0**（串行与默认并行），扩展 **56/56** | ✅ 齐备（Linux 未在 02 复跑） |
+| 3 | 完整黑盒测试集（评分项 2） | `tests/`（默认 229）+ `tests/csv/`（29 脚本）+ `tests/fixtures/t30/`（63 夹具）+ `tests/t30_csv_cli.py`（扩展 56） | 默认 `lfz test` 229/229；迁移审计：旧 182 **缺失 0 / 非通过 0 / 名称差异 0**，`cases.json` 139→157 仅追加 18 | ✅ 齐备 |
+| 4 | 性能测试报告（评分项 3） | `benchmarks/t30/` + `results/` 窗口 + `docs/reports/T30-performance.md`、`T30-R304-revalidation.md` | 正式窗 54 正式+6 预热+114 流；三档整进程中位 LFZ/Python = **14.632/92.120、57.483/250.512、498.906/1844.824 ms**；R304 **19/19**、struct 8k **17.9315 ms（-79.9558%）** | ✅ 齐备（限本机/冻结协议/native 融合 API） |
+| 5 | 开发指南 + AI 文档（评分项 4） | `docs/guide/records-csv.md` + `README/errors/reference/line-processing`；`.opencode/skills/lfz-programming/` | 候选 02 上人类指南 **36 run + 4 check + 1 REPL** 全符合；AI 技能 18 例（check 17/18、run 11/18、7 例预期失败）；证据 `T30-human-guide-evidence.md`、`T30-skill-evidence.md` | ✅ 齐备 |
+| 6 | Agent 应用源代码 + 开发记录（评分项 5） | `app/t30_orders/`（`main.lfz` 155 行、README、DEV_RECORD、sample、`verify.py`）；既有 `app/sortviz.lfz` 362 行 | `python -B app\t30_orders\verify.py --binary dist\lfz.exe` → **15/15、exit 0**；成功例与候选 01 逐字节相同，8 类错误 exit 2 | ✅ 齐备 |
+| 7 | 所有工作的 Git 历史记录 | 本地 `.git/`，分支 `t30-csv-agent-guard` | `git log --oneline e09dfef..v1.4.0`：**13 个提交**（12 逻辑 + 本清单）；annotated tag **`v1.4.0`**；`git tag -n` 共 10 个标签；工作区干净（仅忽略项） | ✅ 齐备（本地；未 push） |
+| 8 | 系统介绍 PPT | `docs/slides/LFZ-defense.pptx`（**25 页**，21 页含 T30/CSV 内容）+ `demo-script.md` + `qa-prep.md` | 文件 127,424 B（原 90,758 B）；XML 关键词检查命中 T30/CSV/csvGroupSum；演示稿/预案同步负结论与限制 | ✅ 齐备（未逐页目检、未导出 PDF） |
+
+### C. 测试 / 性能 / R304 / Agent 结论（引用报告，不重下验收）
+
+- **功能与测试**：发布物 `test --json` **229/229、0 失败**；订单应用 **15/15**；候选 02 报告另有 Rust **789/0**、扩展 **56/56**、REPL **37/37**、fmt **27/27**、既有 10 应用 **202/202**。
+- **CSV 性能**：LFZ 比同题 Python 快约 **3.7–6.3×**，但比较对象是 **native 融合 API vs stdlib 循环**，**不是通用解释吞吐**；结论限本机、冻结协议、整体进程耗时，且无外部时钟见证。
+- **R304**：684 样本（532 正式 + 152 预热）、19/19 PASS、0 FAIL/0 不确定；struct 8k 17.9315 ms vs 基线 89.4598 ms，降 **79.9558%**，低于 62.62186 ms 上限；输入/候选/协议 SHA 三方一致。
+- **Agent 对照**：4/4 会话、每会话 **21/21** hidden、字段误用 **0**、首跑 **4/4**；**OLD 与 NEW 均全对 → 新增语法，未证实 Agent 防错收益**（N=4，不构成统计结论）。不记「收益 / 预算 / 顺序」PASS。
+
+### D. Git 提交与标签
+
+```text
+344ae65 chore(repo): ignore rebuildable T30 benchmark inputs and pin fixture bytes
+003ffd3 feat(lang): add checked record destructuring and CSV builtins
+6f76b3d test(t30): add CSV and record blackbox suite with migration evidence
+9ef2a6d docs(guide): document record destructuring and CSV builtins
+caa86e2 feat(app): add T30 orders CSV reporting application
+2ce8ec1 perf(t30): add CSV benchmark harness and measured evidence
+510e874 test(t30): add independent resource witness for CSV builtins
+84fa5b7 test(agent-eval): add controlled T30 agent comparison
+106e08a docs(slides): update defense deck and script for T30
+ecc966e docs(reports): add T30 design, implementation and review records
+7b48781 chore(team): record T30 execution state and review trail
+9ed981b chore(repo): pin candidate source bytes for reproducible manifests
+(+ 本清单提交 docs(release): update T30 delivery checklist)
+```
+
+- 所有提交均为原子逻辑提交，提交信息统一 `type(scope): subject`；`git status` 干净，仅 `Temp/`、`dist/`、`benchmarks/t30/results/inputs/`、`__pycache__/` 为忽略项。
+- `core.whitespace=cr-at-eol` 的逐提交 `diff --check` 通过；`src/**`、`Cargo.toml`、`Cargo.lock` 已标记 `-text`，使候选 02 的 28 文件源码清单在 Windows 检出后仍按 LF 字节复算。
+- `v1.4.0` 为 annotated tag（附 T30 内容与候选 SHA），tag 对象 SHA 见 release-manager 的 STATUS/JOURNAL 与最终回执；tag 不可变，若后续清单再改须新建提交并重新评估标签。
+
+### E. 已知缺口（均为「口径 / 环境」缺口，非交付物缺失）
+
+| 编号 | 缺口 | 说明 / 建议 |
+|---|---|---|
+| T30-G1 | **Agent 未证实收益** | 两组均全对，N=4；四会话 input tokens **36,077–39,419 超 32k**（input+output+reasoning 40,078–44,227）；实际并发与产品调用顺序未受控；transcript 为 raw export（非合法 JSON）；manifest usage 是上限且 `budget_ok` 恒 true。不得对外宣称防错收益、预算或顺序控制通过。 |
+| T30-G2 | **Linux 未在候选 02 复跑** | T30 的 Rust/黑盒/性能结论均为 Windows 本机；Linux 仅 T29 历史证据（693/0、182/182），不得外推为 T30 等价。 |
+| T30-G3 | **PPT 未逐页目检 / 未导出 PDF** | 25 页已含 T30 内容，但版式、字体与投影效果需人工目检；答辩前建议导出 PDF 备份。 |
+| T30-G4 | **评分器限制** | `verify.py` 的 `budget_ok` 恒 true（token 上限工具不可强制）；学生 transcript 为 raw export，需保留原始流而非当 JSON 解析。 |
+| T30-G5 | **大输入未入库** | `benchmarks/t30/results/inputs/` 3 个 CSV 合计 **21,818,050 B**（最大 19,655,763 B），按 `.gitignore` 不入库；可用 `python -B benchmarks/t30/generate.py`（seed 20261203）确定性重建，字节数/SHA-256 见 `T30-performance.md` 与各窗口 `freeze.json`/`manifest.json`。 |
+| T30-G6 | **dist 不入库** | `dist/` 被忽略；交付包须附带本机 `dist/lfz.exe`（SHA 同上）或由候选 02 原样复制，Git 内不保存二进制。 |
+| T30-G7 | **性能结论边界** | native 融合 API vs stdlib 循环、单机单窗、无外部时钟见证；不得表述为通用解释器吞吐或硬实时保证。 |
+
+### F. 本轮结论
+
+- **8 / 8 提交物实体存在、位置正确、命令可复现**；其中 #2/#4/#8 附环境或口径缺口（T30-G2/G3/G7）。
+- **5 / 5 评分项均有对应交付物与实测证据**；评分项 4 的 Agent 部分按负结论如实记录（T30-G1）。
+- **交付完整性判定：齐备**。源码、spec、测试、性能/R304、指南与 AI skill、订单应用、PPT、Git 历史与本清单均已就位；发布标签 `v1.4.0` 已创建。
+- 结论只覆盖「齐备 / 在哪 / 能否复现」；功能是否正确以 verifier 独立验收为准，本报告不替代验收。
+
+---
+
 ## 2026-12-01 最终交付复核（T29 + Linux）
 
 > 复核人：release-manager ｜ 日期：2026-12-01 ｜ 核对基线：HEAD **`1427ce4`**（2026-11-21），远端 `main` 与本地一致

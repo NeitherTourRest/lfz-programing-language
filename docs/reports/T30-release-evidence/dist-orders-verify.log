@@ -1,0 +1,16 @@
+[PASS] normal
+[PASS] quoted_unicode
+[PASS] empty_result
+[PASS] header_only
+[PASS] negatives_zero
+[PASS] custom_columns_bom_crlf
+[PASS] help
+[PASS] invalid_missing_output
+[PASS] invalid_unknown_arg
+[PASS] bad_csv_unclosed
+[PASS] bad_csv_width
+[PASS] bad_header_duplicate
+[PASS] empty_file
+[PASS] bad_amount
+[PASS] output_io_fail
+{"status": "completed", "total": 15, "passed": 15, "results": "Temp\\T30-orders-candidate-02\\results.json"}

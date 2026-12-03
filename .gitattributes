@@ -46,6 +46,7 @@
 /docs/validation/t30-blackbox/** -text
 /docs/validation/t30-agent-eval/** -text
 /benchmarks/t30/results/** -text
+/docs/reports/T30-release-evidence/** -text
 
 # Pin T30 candidate source bytes: the 28-file manifest SHA-256 was measured on the LF
 # working tree, so a Windows autocrlf checkout must not rewrite CRLF into those files.
