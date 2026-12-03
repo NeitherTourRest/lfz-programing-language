@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "D:\\app\\ANACONDA\\python.exe",
+    "-B",
+    "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+    "benchmarks/t30/results/inputs/orders-100000.csv"
+  ],
+  "current_bytes": 15179776,
+  "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+  "exit_code": 0,
+  "marker_seen_while_alive": true,
+  "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+  "peak_bytes": 16666624,
+  "unit": "bytes"
+}

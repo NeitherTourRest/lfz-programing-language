@@ -1,0 +1,154 @@
+{
+  "all_passed": true,
+  "candidate": {
+    "bytes": 1209344,
+    "path": "Temp/T30/functional-candidate-02/lfz.exe",
+    "sha256_after": "e7c2cd40cfb721113cc5e33d4956ef2c46e31beab70fbcc2b3c3d2264cea8194",
+    "sha256_before": "e7c2cd40cfb721113cc5e33d4956ef2c46e31beab70fbcc2b3c3d2264cea8194",
+    "unchanged": true
+  },
+  "cases": [
+    {
+      "argv": [
+        "Temp/T30/functional-candidate-02/lfz.exe",
+        "run",
+        "benchmarks/t30/driver.lfz",
+        "--",
+        "benchmarks/t30/results/inputs/orders-10000.csv"
+      ],
+      "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+      "exit_code": 0,
+      "input": {
+        "bytes": 196578,
+        "path": "benchmarks/t30/results/inputs/orders-10000.csv",
+        "sha256": "2d6d12d2346d3f5e1416b998c070405b7258c83dfd8dd8fec666224673badebb"
+      },
+      "json_reencode_equal": true,
+      "oracle": {
+        "payload_bytes": 1106,
+        "payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae"
+      },
+      "oracle_equal": true,
+      "passed": true,
+      "payload": {
+        "bytes": 1106,
+        "path": "benchmarks/t30/results/dry-run/orders-10000/payload.bin",
+        "sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae"
+      },
+      "records": 10000,
+      "stderr": {
+        "bytes": 0,
+        "path": "benchmarks/t30/results/dry-run/orders-10000/stderr.bin",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1107,
+        "path": "benchmarks/t30/results/dry-run/orders-10000/stdout.bin",
+        "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+      },
+      "transport": "one-lf-stripped"
+    },
+    {
+      "argv": [
+        "Temp/T30/functional-candidate-02/lfz.exe",
+        "run",
+        "benchmarks/t30/driver.lfz",
+        "--",
+        "benchmarks/t30/results/inputs/orders-100000.csv"
+      ],
+      "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+      "exit_code": 0,
+      "input": {
+        "bytes": 1965709,
+        "path": "benchmarks/t30/results/inputs/orders-100000.csv",
+        "sha256": "5a7dd39da143480df5fd1d0bf24cf11494e9a97a4a8cc48784d861f4f748216a"
+      },
+      "json_reencode_equal": true,
+      "oracle": {
+        "payload_bytes": 1109,
+        "payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd"
+      },
+      "oracle_equal": true,
+      "passed": true,
+      "payload": {
+        "bytes": 1109,
+        "path": "benchmarks/t30/results/dry-run/orders-100000/payload.bin",
+        "sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd"
+      },
+      "records": 100000,
+      "stderr": {
+        "bytes": 0,
+        "path": "benchmarks/t30/results/dry-run/orders-100000/stderr.bin",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1110,
+        "path": "benchmarks/t30/results/dry-run/orders-100000/stdout.bin",
+        "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+      },
+      "transport": "one-lf-stripped"
+    },
+    {
+      "argv": [
+        "Temp/T30/functional-candidate-02/lfz.exe",
+        "run",
+        "benchmarks/t30/driver.lfz",
+        "--",
+        "benchmarks/t30/results/inputs/orders-1000000.csv"
+      ],
+      "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+      "exit_code": 0,
+      "input": {
+        "bytes": 19655763,
+        "path": "benchmarks/t30/results/inputs/orders-1000000.csv",
+        "sha256": "4838160a10a644e0ca60e800c316783e5281223fa0bc06e91ae8a3ad5e4d0878"
+      },
+      "json_reencode_equal": true,
+      "oracle": {
+        "payload_bytes": 1114,
+        "payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3"
+      },
+      "oracle_equal": true,
+      "passed": true,
+      "payload": {
+        "bytes": 1114,
+        "path": "benchmarks/t30/results/dry-run/orders-1000000/payload.bin",
+        "sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3"
+      },
+      "records": 1000000,
+      "stderr": {
+        "bytes": 0,
+        "path": "benchmarks/t30/results/dry-run/orders-1000000/stderr.bin",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1115,
+        "path": "benchmarks/t30/results/dry-run/orders-1000000/stdout.bin",
+        "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+      },
+      "transport": "one-lf-stripped"
+    }
+  ],
+  "created_utc": "2026-12-03T14:43:42Z",
+  "environment": {
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+    "env_overrides": {},
+    "lfz_version": "lfz 1.4.0",
+    "os": "Windows",
+    "os_build": "10.0.26200",
+    "python_version": "3.13.9",
+    "ram_bytes": 16873545728
+  },
+  "failures": [],
+  "formal_window": false,
+  "freeze": {
+    "bytes": 3637,
+    "path": "benchmarks/t30/results/dry-run/freeze-dryrun.json",
+    "sha256": "1fbd5f98e1a3ea58f051dbc2fa56d743390003d41ae842c6a5f7448c132dc8c4"
+  },
+  "mode": "dry-run",
+  "not_a_performance_measurement": true,
+  "schema": "t30-csv-performance-dryrun-v1",
+  "timing": "not_measured"
+}

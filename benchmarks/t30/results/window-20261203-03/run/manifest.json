@@ -1,0 +1,3678 @@
+{
+  "candidate": {
+    "bytes": 1209344,
+    "path": "Temp/T30/functional-candidate-02/lfz.exe",
+    "sha256": "e7c2cd40cfb721113cc5e33d4956ef2c46e31beab70fbcc2b3c3d2264cea8194",
+    "source_manifest_sha256": "603c2ec5a66473e59733a8f2e7f97e49bf42d0e7fe3a606ca0a743d07c539fc9"
+  },
+  "cases": [
+    {
+      "input": {
+        "bytes": 196578,
+        "path": "benchmarks/t30/results/inputs/orders-10000.csv",
+        "sha256": "2d6d12d2346d3f5e1416b998c070405b7258c83dfd8dd8fec666224673badebb"
+      },
+      "memory_samples": [
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 6254592,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/memory-r01-lfz.json",
+          "raw_evidence_sha256": "e0f1782e81ab27d03956c0b6cc3b6b4c6e3e1cfc732f65aa3a7e81f31381ab8b",
+          "round": 1,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 5910528,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/memory-r02-lfz.json",
+          "raw_evidence_sha256": "72e34bb46963a7bc7ee1eec4714564f6134485bf07a648f88ffecb11b5ff3465",
+          "round": 2,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 5898240,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/memory-r03-lfz.json",
+          "raw_evidence_sha256": "0502299ccc396efffa8d66e788a7ab41b8132a41713129eeaaacc161520c36e5",
+          "round": 3,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 6078464,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/memory-r04-lfz.json",
+          "raw_evidence_sha256": "ade505c79283d0f8771ec6bff78fe0ecc1c8c91d4355371eece96ee9b3a8d0a4",
+          "round": 4,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 6258688,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/memory-r05-lfz.json",
+          "raw_evidence_sha256": "e87f3320fc932a4f4c8314bc61ad7ab88219ed89b4b34b8f064e94a85c4813bb",
+          "round": 5,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16740352,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/memory-r01-python.json",
+          "raw_evidence_sha256": "0bf9e0b9a3e95ac34867ea57472dbf628fc82dde1a6a3f3fc1382f9c85ab7058",
+          "round": 1,
+          "side": "python",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16838656,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/memory-r02-python.json",
+          "raw_evidence_sha256": "e45ffd642b654272f35109d001e20b4ffbf60cfd1fc666268ebca1c88d336f3a",
+          "round": 2,
+          "side": "python",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16596992,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/memory-r03-python.json",
+          "raw_evidence_sha256": "f00eec4978660a5cd0bccd52b03c2383365841eeca798eadf0be36606fe22d43",
+          "round": 3,
+          "side": "python",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16691200,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/memory-r04-python.json",
+          "raw_evidence_sha256": "47e902ae2e2b4f807157bd7200fac48943db4505233b52cfb759affbc96546cf",
+          "round": 4,
+          "side": "python",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16883712,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/memory-r05-python.json",
+          "raw_evidence_sha256": "6e0cf24b69aa699374acbb1f70d2aea2255da4930ac97a29eb299451e784e10c",
+          "round": 5,
+          "side": "python",
+          "unit": "bytes"
+        }
+      ],
+      "oracle": {
+        "payload_bytes": 1106,
+        "payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae"
+      },
+      "records": 10000,
+      "samples": [
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "warmup",
+          "round": 1,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/warmup-r01-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/warmup-r01-lfz.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 16610800
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "warmup",
+          "round": 1,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/warmup-r01-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/warmup-r01-python.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 91014500
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 1,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r01-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r01-lfz.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 14242700
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 1,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r01-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r01-python.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 94717400
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 2,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r02-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r02-python.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 90900200
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 2,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r02-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r02-lfz.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 14638700
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 3,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r03-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r03-lfz.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 15645100
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 3,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r03-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r03-python.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 88287800
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 4,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r04-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r04-python.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 90318100
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 4,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r04-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r04-lfz.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 16177800
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 5,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r05-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r05-lfz.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 14531400
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 5,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r05-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r05-python.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 91004400
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 6,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r06-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r06-python.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 94439700
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 6,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r06-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r06-lfz.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 14519600
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 7,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r07-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r07-lfz.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 14812100
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 7,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r07-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r07-python.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 90552800
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 8,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r08-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r08-python.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 91483700
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 8,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r08-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r08-lfz.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 13755400
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-10000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 9,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r09-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r09-lfz.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 16142800
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-10000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 9,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r09-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1107,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/formal-r09-python.stdout.bin",
+            "sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40"
+          },
+          "wall_ns": 92045900
+        }
+      ],
+      "startup_samples": [
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 1,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r01-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r01-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 9390300
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 2,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r02-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r02-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 10710600
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 3,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r03-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r03-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8365500
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 4,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r04-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r04-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8541900
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 5,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r05-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r05-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 10235300
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 6,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r06-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r06-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8728000
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 7,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r07-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r07-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8705100
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 8,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r08-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r08-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 10269900
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 9,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r09-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r09-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8480900
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 1,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r01-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r01-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 66092000
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 2,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r02-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r02-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 66265800
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 3,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r03-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r03-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 70254200
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 4,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r04-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r04-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 64392300
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 5,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r05-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r05-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 65329500
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 6,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r06-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r06-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 62495900
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 7,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r07-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r07-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 63492100
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 8,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r08-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r08-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 65215600
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 9,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r09-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-10000/startup-r09-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 66776700
+        }
+      ],
+      "summary": {
+        "lfz_estimated_net_ns": 5910700,
+        "lfz_peak_median_bytes": 6078464,
+        "lfz_startup_median_ns": 8728000,
+        "lfz_wall_median_ns": 14638700,
+        "python_estimated_net_ns": 25674900,
+        "python_peak_median_bytes": 16740352,
+        "python_startup_median_ns": 65329500,
+        "python_wall_median_ns": 91004400
+      }
+    },
+    {
+      "input": {
+        "bytes": 1965709,
+        "path": "benchmarks/t30/results/inputs/orders-100000.csv",
+        "sha256": "5a7dd39da143480df5fd1d0bf24cf11494e9a97a4a8cc48784d861f4f748216a"
+      },
+      "memory_samples": [
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 6262784,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/memory-r01-lfz.json",
+          "raw_evidence_sha256": "2b5a7e6d124846db75390a84475dc29ac8e5cf885560fc44dcf6a57df64c0490",
+          "round": 1,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 5939200,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/memory-r02-lfz.json",
+          "raw_evidence_sha256": "187728a865e417724339c0330d4378913950ca7036b24559e80a6a1d58ef6075",
+          "round": 2,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 6025216,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/memory-r03-lfz.json",
+          "raw_evidence_sha256": "1900d4efb87c6344f9c01222457b16c6d287ceb1e2e5d9e35a59d165b51ca19c",
+          "round": 3,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 6029312,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/memory-r04-lfz.json",
+          "raw_evidence_sha256": "07b55d689541e12f72b641c3a1d50d5a4df27513506618fe218ff4b10e2b71fe",
+          "round": 4,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 5902336,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/memory-r05-lfz.json",
+          "raw_evidence_sha256": "f91cf6cda32fcc4608d1415e38a3ebf215289ffa2a79ffa3c8a059a4c9d82952",
+          "round": 5,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16592896,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/memory-r01-python.json",
+          "raw_evidence_sha256": "6565a670b64c00376975e05851a433782786ccd9fd98f1e915cfc7106aa71573",
+          "round": 1,
+          "side": "python",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16814080,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/memory-r02-python.json",
+          "raw_evidence_sha256": "9a20afcc05a8b9c06b7703b190d2834e67d4c9a6dedcddf99e69b576f1f74383",
+          "round": 2,
+          "side": "python",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16678912,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/memory-r03-python.json",
+          "raw_evidence_sha256": "061dc80d7022dc6a0c8ccb374859d84263a70bdff9fb03b78cfa5151d517243d",
+          "round": 3,
+          "side": "python",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16666624,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/memory-r04-python.json",
+          "raw_evidence_sha256": "d13b089e3f921adfa19a56ccc90949ffe3096d390aaa4a69fd2d2f9cbe20e661",
+          "round": 4,
+          "side": "python",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16719872,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/memory-r05-python.json",
+          "raw_evidence_sha256": "cfc66ef828c642285681c9469a43df3bfbccab1a524cd3fe63a863ad47813dd5",
+          "round": 5,
+          "side": "python",
+          "unit": "bytes"
+        }
+      ],
+      "oracle": {
+        "payload_bytes": 1109,
+        "payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd"
+      },
+      "records": 100000,
+      "samples": [
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "warmup",
+          "round": 1,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/warmup-r01-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/warmup-r01-lfz.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 58760700
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "warmup",
+          "round": 1,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/warmup-r01-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/warmup-r01-python.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 250393800
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 1,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r01-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r01-lfz.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 56035200
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 1,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r01-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r01-python.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 248795000
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 2,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r02-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r02-python.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 250114200
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 2,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r02-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r02-lfz.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 57808100
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 3,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r03-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r03-lfz.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 60892700
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 3,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r03-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r03-python.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 246668000
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 4,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r04-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r04-python.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 249628500
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 4,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r04-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r04-lfz.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 60297700
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 5,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r05-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r05-lfz.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 57237500
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 5,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r05-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r05-python.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 251319100
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 6,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r06-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r06-python.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 248001200
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 6,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r06-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r06-lfz.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 56587600
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 7,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r07-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r07-lfz.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 56629500
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 7,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r07-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r07-python.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 251906300
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 8,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r08-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r08-python.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 246340600
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 8,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r08-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r08-lfz.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 60351600
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-100000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 9,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r09-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r09-lfz.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 60021600
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-100000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 9,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r09-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1110,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/formal-r09-python.stdout.bin",
+            "sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826"
+          },
+          "wall_ns": 247903700
+        }
+      ],
+      "startup_samples": [
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 1,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r01-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r01-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 10087500
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 2,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r02-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r02-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 10921500
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 3,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r03-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r03-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8478400
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 4,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r04-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r04-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8465600
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 5,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r05-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r05-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 10701800
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 6,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r06-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r06-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8750600
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 7,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r07-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r07-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8477700
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 8,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r08-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r08-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 9901100
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 9,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r09-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r09-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8615600
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 1,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r01-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r01-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 65150800
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 2,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r02-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r02-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 67064800
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 3,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r03-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r03-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 63740600
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 4,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r04-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r04-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 64521400
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 5,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r05-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r05-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 67126200
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 6,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r06-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r06-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 65228300
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 7,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r07-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r07-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 62853500
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 8,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r08-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r08-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 64858800
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 9,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r09-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-100000/startup-r09-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 65661900
+        }
+      ],
+      "summary": {
+        "lfz_estimated_net_ns": 49057500,
+        "lfz_peak_median_bytes": 6025216,
+        "lfz_startup_median_ns": 8750600,
+        "lfz_wall_median_ns": 57808100,
+        "python_estimated_net_ns": 183644200,
+        "python_peak_median_bytes": 16678912,
+        "python_startup_median_ns": 65150800,
+        "python_wall_median_ns": 248795000
+      }
+    },
+    {
+      "input": {
+        "bytes": 19655763,
+        "path": "benchmarks/t30/results/inputs/orders-1000000.csv",
+        "sha256": "4838160a10a644e0ca60e800c316783e5281223fa0bc06e91ae8a3ad5e4d0878"
+      },
+      "memory_samples": [
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 5910528,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/memory-r01-lfz.json",
+          "raw_evidence_sha256": "62ec4a28884c8e4789a094af6ccc7cd2e94ec94120f379d0b680470ab8d19459",
+          "round": 1,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 5967872,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/memory-r02-lfz.json",
+          "raw_evidence_sha256": "053aaa70fa62fb948ab0e05943ad1c352586a9ed3cc947fdfc94d766b7a8f49d",
+          "round": 2,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 5890048,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/memory-r03-lfz.json",
+          "raw_evidence_sha256": "af67642ae10ad4e7b9b40710930f616d961ba4485580a6dd97b2c39f542f6841",
+          "round": 3,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 5894144,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/memory-r04-lfz.json",
+          "raw_evidence_sha256": "9d7a1348a30e6fb6f312b54b026db4d7d606f82b9d7164a8d791a5ac7aef57b5",
+          "round": 4,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 5898240,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/memory-r05-lfz.json",
+          "raw_evidence_sha256": "ef2ce028d5f1cb5f9a547d549e952f24396cc30ba4796f0b8978027dcd4221a5",
+          "round": 5,
+          "side": "lfz",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16568320,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/memory-r01-python.json",
+          "raw_evidence_sha256": "a5709d0dd1e50c5b6c9e2ae8f290722c3270212e6fe972d106b19332b4c6ead3",
+          "round": 1,
+          "side": "python",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16687104,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/memory-r02-python.json",
+          "raw_evidence_sha256": "6de730347d7fb2f2cb4c7e56076d8021f8f3cd3daa828d54365425993fce8644",
+          "round": 2,
+          "side": "python",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16842752,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/memory-r03-python.json",
+          "raw_evidence_sha256": "741eab3fdbc542737468b961ed390f7015537d30504f3b35682febe2703961ab",
+          "round": 3,
+          "side": "python",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16650240,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/memory-r04-python.json",
+          "raw_evidence_sha256": "1aba17a92be28a88a78e5c380c12b91c436f40420a6ab1adc7c1d22694de5fd6",
+          "round": 4,
+          "side": "python",
+          "unit": "bytes"
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "exit_code": 0,
+          "marker_seen_while_alive": true,
+          "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+          "peak_bytes": 16474112,
+          "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/memory-r05-python.json",
+          "raw_evidence_sha256": "e2a7ba1a5ca6d6659341dfaf8b82cf51ffac8146e0dc56e343f5c6be3cc6d755",
+          "round": 5,
+          "side": "python",
+          "unit": "bytes"
+        }
+      ],
+      "oracle": {
+        "payload_bytes": 1114,
+        "payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3"
+      },
+      "records": 1000000,
+      "samples": [
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "warmup",
+          "round": 1,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/warmup-r01-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/warmup-r01-lfz.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 524663500
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "warmup",
+          "round": 1,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/warmup-r01-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/warmup-r01-python.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 1840256100
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 1,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r01-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r01-lfz.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 496859800
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 1,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r01-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r01-python.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 1881682700
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 2,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r02-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r02-python.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 1832383300
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 2,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r02-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r02-lfz.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 508565700
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 3,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r03-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r03-lfz.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 684688400
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 3,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r03-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r03-python.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 1832405700
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 4,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r04-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r04-python.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 1850541500
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 4,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r04-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r04-lfz.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 511180200
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 5,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r05-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r05-lfz.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 501207700
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 5,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r05-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r05-python.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 1844362400
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 6,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r06-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r06-python.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 1915007300
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 6,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r06-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r06-lfz.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 495249300
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 7,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r07-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r07-lfz.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 509853900
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 7,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r07-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r07-python.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 1857777900
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 8,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r08-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r08-python.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 1837545400
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 8,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r08-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r08-lfz.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 496720100
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/driver.lfz",
+            "--",
+            "benchmarks/t30/results/inputs/orders-1000000.csv"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 9,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r09-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r09-lfz.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 502172800
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\reference.py",
+            "benchmarks/t30/results/inputs/orders-1000000.csv",
+            "--print-line"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3",
+          "oracle_equal": true,
+          "phase": "formal",
+          "round": 9,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r09-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1115,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/formal-r09-python.stdout.bin",
+            "sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567"
+          },
+          "wall_ns": 1819103800
+        }
+      ],
+      "startup_samples": [
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 1,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r01-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r01-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 9441200
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 2,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r02-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r02-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8779200
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 3,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r03-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r03-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8541600
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 4,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r04-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r04-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 9628900
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 5,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r05-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r05-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 9057400
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 6,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r06-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r06-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8549400
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 7,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r07-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r07-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8743100
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 8,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r08-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r08-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8357200
+        },
+        {
+          "argv": [
+            "Temp/T30/functional-candidate-02/lfz.exe",
+            "run",
+            "benchmarks/t30/noop.lfz"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 9,
+          "side": "lfz",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r09-lfz.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r09-lfz.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 8952300
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 1,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r01-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r01-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 71901100
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 2,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r02-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r02-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 69279700
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 3,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r03-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r03-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 62462300
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 4,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r04-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r04-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 63534400
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 5,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r05-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r05-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 62121000
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 6,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r06-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r06-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 63952500
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 7,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r07-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r07-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 63069400
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 8,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r08-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r08-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 63320100
+        },
+        {
+          "argv": [
+            "D:\\app\\ANACONDA\\python.exe",
+            "-B",
+            "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\benchmarks\\t30\\noop.py"
+          ],
+          "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+          "exit_code": 0,
+          "normalized_payload_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "oracle_equal": true,
+          "phase": "startup",
+          "round": 9,
+          "side": "python",
+          "stderr": {
+            "bytes": 0,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r09-python.stderr.bin",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stdout": {
+            "bytes": 1,
+            "path": "benchmarks/t30/results/window-20261203-03/run/orders-1000000/startup-r09-python.stdout.bin",
+            "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+          },
+          "wall_ns": 65410000
+        }
+      ],
+      "summary": {
+        "lfz_estimated_net_ns": 493393600,
+        "lfz_peak_median_bytes": 5898240,
+        "lfz_startup_median_ns": 8779200,
+        "lfz_wall_median_ns": 502172800,
+        "python_estimated_net_ns": 1780828000,
+        "python_peak_median_bytes": 16650240,
+        "python_startup_median_ns": 63534400,
+        "python_wall_median_ns": 1844362400
+      }
+    }
+  ],
+  "environment": {
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "cwd": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard",
+    "env_overrides": {},
+    "lfz_version": "lfz 1.4.0",
+    "os": "Windows",
+    "os_build": "10.0.26200",
+    "python_version": "3.13.9",
+    "ram_bytes": 16873545728
+  },
+  "negative_control": {
+    "current_bytes": 12341248,
+    "marker_seen_while_alive": true,
+    "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+    "peak_bytes": 79826944,
+    "raw_evidence_path": "benchmarks/t30/results/window-20261203-03/run/negative-control.json",
+    "raw_evidence_sha256": "5b5a1714b2b23a87ede1eb3c55ee17a125899f502e30609583804c7d96390207",
+    "touched_bytes": 67108864,
+    "unit": "bytes"
+  },
+  "protocol": {
+    "clock": "perf_counter_ns",
+    "config": {
+      "equals": "paid",
+      "groupField": "region",
+      "sumField": "amount",
+      "whereField": "status"
+    },
+    "formal_per_side": 9,
+    "ordering": "alternating-balanced",
+    "output_transport": "print-one-lf",
+    "seed": 20261203,
+    "sizes": [
+      10000,
+      100000,
+      1000000
+    ],
+    "warmups_per_side": 1
+  },
+  "schema": "t30-csv-performance-v1",
+  "sources": [
+    {
+      "bytes": 151,
+      "path": "benchmarks/t30/driver.lfz",
+      "sha256": "3377fbb74138106ef88067c993e31eaa85e27cedca1f9293b576261e79982a8e"
+    },
+    {
+      "bytes": 14,
+      "path": "benchmarks/t30/noop.lfz",
+      "sha256": "ed788e6f045da96fcd03a2a46e7c8c8b9128224a207e23a6a4e8f2679f9bf1cc"
+    },
+    {
+      "bytes": 445,
+      "path": "benchmarks/t30/noop.py",
+      "sha256": "49aac767c5fea446b0c88246c09c194af3f867b431ed48efc9d2921e35a463ba"
+    },
+    {
+      "bytes": 2462,
+      "path": "benchmarks/t30/generate.py",
+      "sha256": "ebccc7176a5aa920a5a061b01b6dd25d67b08753eb807058bd8880ac1d4e0f5b"
+    },
+    {
+      "bytes": 3018,
+      "path": "benchmarks/t30/reference.py",
+      "sha256": "0f94be2a64d761938de0b9a78bae6b2d284a74342590d9028d14b1589e626c1e"
+    },
+    {
+      "bytes": 2959,
+      "path": "benchmarks/t30/selftest.py",
+      "sha256": "f5f9e8de6bd1d32ec190b7a71bf907ecc9dc830770b447405799065247f311e3"
+    },
+    {
+      "bytes": 30651,
+      "path": "benchmarks/t30/harness.py",
+      "sha256": "196f5861e6bfdfcdc4d15610b82bfc3af526908c7d9b1b283236c9bd6fce7bb2"
+    },
+    {
+      "bytes": 33758,
+      "path": "benchmarks/t30/verify_results.py",
+      "sha256": "806a12077c25daff89c1784db01ebceb9c7d9dfc6563e3c7bf1bdb000c7a61d2"
+    },
+    {
+      "bytes": 6949,
+      "path": "Temp/T30/functional-candidate-02/source-manifest.json",
+      "sha256": "603c2ec5a66473e59733a8f2e7f97e49bf42d0e7fe3a606ca0a743d07c539fc9"
+    }
+  ],
+  "status": "measured",
+  "window_id": "T30-CSV-20261203-03"
+}

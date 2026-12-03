@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "D:\\app\\ANACONDA\\python.exe",
+    "-B",
+    "-c",
+    "<64MiB touch + READY + 0.75s hold>"
+  ],
+  "current_bytes": 12398592,
+  "marker_seen_while_alive": true,
+  "os_api": "GetProcessMemoryInfo.PeakWorkingSetSize",
+  "peak_bytes": 79872000,
+  "touched_bytes": 67108864,
+  "unit": "bytes"
+}

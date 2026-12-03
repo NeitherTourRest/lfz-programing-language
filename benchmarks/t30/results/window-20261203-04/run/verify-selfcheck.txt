@@ -1,0 +1,5 @@
+﻿verify: OK  window=T30-CSV-20261203-04  candidate=e7c2cd40cfb721113cc5e33d4956ef2c46e31beab70fbcc2b3c3d2264cea8194
+  records=10000 lfz_median_ns=14632000 python_median_ns=92120200 ratio=0.1588
+  records=100000 lfz_median_ns=57482600 python_median_ns=250511900 ratio=0.2295
+  records=1000000 lfz_median_ns=498906300 python_median_ns=1844823500 ratio=0.2704
+note: verification proves bound bytes/records are internally consistent; it cannot prove the clock was observed on trusted hardware without the independent supervisor's raw OS logs.

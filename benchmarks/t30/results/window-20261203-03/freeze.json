@@ -1,0 +1,120 @@
+{
+  "candidate": {
+    "bytes": 1209344,
+    "path": "Temp/T30/functional-candidate-02/lfz.exe",
+    "sha256": "e7c2cd40cfb721113cc5e33d4956ef2c46e31beab70fbcc2b3c3d2264cea8194",
+    "source_manifest_sha256": "603c2ec5a66473e59733a8f2e7f97e49bf42d0e7fe3a606ca0a743d07c539fc9"
+  },
+  "created_utc": "2026-12-03T14:49:47Z",
+  "driver": {
+    "bytes": 151,
+    "path": "benchmarks/t30/driver.lfz",
+    "sha256": "3377fbb74138106ef88067c993e31eaa85e27cedca1f9293b576261e79982a8e"
+  },
+  "inputs": [
+    {
+      "input": {
+        "bytes": 196578,
+        "path": "benchmarks/t30/results/inputs/orders-10000.csv",
+        "sha256": "2d6d12d2346d3f5e1416b998c070405b7258c83dfd8dd8fec666224673badebb"
+      },
+      "oracle": {
+        "payload_bytes": 1106,
+        "payload_sha256": "a35f9e98ae80b97d071b53ee1af4f46940262059ec4d04e93b68faf9e78b2fae"
+      },
+      "records": 10000
+    },
+    {
+      "input": {
+        "bytes": 1965709,
+        "path": "benchmarks/t30/results/inputs/orders-100000.csv",
+        "sha256": "5a7dd39da143480df5fd1d0bf24cf11494e9a97a4a8cc48784d861f4f748216a"
+      },
+      "oracle": {
+        "payload_bytes": 1109,
+        "payload_sha256": "0e604f1196234ee287c24fac6cec047bc3a9efc4d4badc1c2d9b102e8da210bd"
+      },
+      "records": 100000
+    },
+    {
+      "input": {
+        "bytes": 19655763,
+        "path": "benchmarks/t30/results/inputs/orders-1000000.csv",
+        "sha256": "4838160a10a644e0ca60e800c316783e5281223fa0bc06e91ae8a3ad5e4d0878"
+      },
+      "oracle": {
+        "payload_bytes": 1114,
+        "payload_sha256": "a7d488b120a51a3332252b000e3778c5b81caf7997a79a3fd57bcbfc8af808f3"
+      },
+      "records": 1000000
+    }
+  ],
+  "mode": "formal",
+  "protocol": {
+    "clock": "perf_counter_ns",
+    "config": {
+      "equals": "paid",
+      "groupField": "region",
+      "sumField": "amount",
+      "whereField": "status"
+    },
+    "formal_per_side": 9,
+    "ordering": "alternating-balanced",
+    "output_transport": "print-one-lf",
+    "seed": 20261203,
+    "sizes": [
+      10000,
+      100000,
+      1000000
+    ],
+    "warmups_per_side": 1
+  },
+  "schema": "t30-csv-performance-freeze-v1",
+  "sources": [
+    {
+      "bytes": 151,
+      "path": "benchmarks/t30/driver.lfz",
+      "sha256": "3377fbb74138106ef88067c993e31eaa85e27cedca1f9293b576261e79982a8e"
+    },
+    {
+      "bytes": 14,
+      "path": "benchmarks/t30/noop.lfz",
+      "sha256": "ed788e6f045da96fcd03a2a46e7c8c8b9128224a207e23a6a4e8f2679f9bf1cc"
+    },
+    {
+      "bytes": 445,
+      "path": "benchmarks/t30/noop.py",
+      "sha256": "49aac767c5fea446b0c88246c09c194af3f867b431ed48efc9d2921e35a463ba"
+    },
+    {
+      "bytes": 2462,
+      "path": "benchmarks/t30/generate.py",
+      "sha256": "ebccc7176a5aa920a5a061b01b6dd25d67b08753eb807058bd8880ac1d4e0f5b"
+    },
+    {
+      "bytes": 3018,
+      "path": "benchmarks/t30/reference.py",
+      "sha256": "0f94be2a64d761938de0b9a78bae6b2d284a74342590d9028d14b1589e626c1e"
+    },
+    {
+      "bytes": 2959,
+      "path": "benchmarks/t30/selftest.py",
+      "sha256": "f5f9e8de6bd1d32ec190b7a71bf907ecc9dc830770b447405799065247f311e3"
+    },
+    {
+      "bytes": 30651,
+      "path": "benchmarks/t30/harness.py",
+      "sha256": "196f5861e6bfdfcdc4d15610b82bfc3af526908c7d9b1b283236c9bd6fce7bb2"
+    },
+    {
+      "bytes": 33758,
+      "path": "benchmarks/t30/verify_results.py",
+      "sha256": "806a12077c25daff89c1784db01ebceb9c7d9dfc6563e3c7bf1bdb000c7a61d2"
+    },
+    {
+      "bytes": 6949,
+      "path": "Temp/T30/functional-candidate-02/source-manifest.json",
+      "sha256": "603c2ec5a66473e59733a8f2e7f97e49bf42d0e7fe3a606ca0a743d07c539fc9"
+    }
+  ]
+}
