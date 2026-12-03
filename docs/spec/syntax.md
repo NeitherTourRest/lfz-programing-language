@@ -559,7 +559,12 @@ statement      = decl_stmt | assign_stmt | fn_decl | struct_decl
                | return_stmt | break_stmt | continue_stmt
                | dump_stmt | expr_stmt ;
 
-decl_stmt      = ( "let" | "var" ) , IDENT , "=" , expression ;
+decl_stmt      = ( "let" | "var" ) , IDENT , "=" , expression
+               | record_decl ;
+record_decl    = "let" , "{" , record_bindings , "}" , "=" , expression ;
+record_bindings = record_binding , { "," , record_binding } , [ "," ] ;
+record_binding = IDENT , ":" , record_type ;
+record_type    = "int" | "float" | "string" | "bool" ;
 assign_stmt    = lvalue , assign_op , expression ;
 assign_op      = "=" | "+=" | "-=" | "*=" | "/=" | "%=" ;
 lvalue         = IDENT , { "." , IDENT | "[" , expression , "]" } ;
@@ -1047,3 +1052,42 @@ lfz fmt FILE只清理顶层CODE行尾SP/TAB、行首TAB一对一换SP。保护�
 ## 28. T27 findIndex（2026-11-18 冻结）
 
 findIndex(predicate, array) 沿普通调用和 data-last 管道语法。写法 [1, 2, 3] |> findIndex((x) => x == 2) 返回 1。作用域绑定优先，名字和参数规则见 interface-contract §28。
+
+## 30. T30 检查型记录解构与 CSV（2026-12-03 定稿）
+
+§7 的 `decl_stmt` 已增补四条 `record_*` 规则。四标签是原有 IDENT 的上下文拼写，不新增关键字或 token；区分大小写，且不查同名变量。IDENT 排除关键字与单独 `_`，沿 §2.6。标签不是表达式、类型声明或隐式转换。完整实施契约见 [T30-contract.md](./T30-contract.md)。
+
+| 规则 | 正例（源码片段） | 反例（SyntaxError） |
+|---|---|---|
+| decl_stmt | `let {x: int} = {x: 1}` | `var {x: int} = {x: 1}` |
+| record_decl | `let {x: int} = row` | `let {} = row` |
+| record_bindings | `let {x: int, y: bool,} = row` | `let {x: int,, y: bool} = row` |
+| record_binding | `let {name: string} = row` | `let {"name": string} = row` |
+| record_type | `let {i: int, f: float, s: string, b: bool} = row` | `let {x: array} = row` |
+
+同一模式出现重复 IDENT → 第二个名字处 SyntaxError；`let {x: int, x: int} = row` 非法。不支持别名、默认值、嵌套、可选字段或剩余字段：`let {x: int = 1} = row`、`let {x: {y: int}} = row` 均非法。不限制输入额外字段。
+
+解析冲突裁定：
+
+1. `let` 后的下一个 token 为 `{` → 必为 record_decl，不是 block 或 struct_lit；其它继续原声明。`let` 与 `{` 间不能跨有效 NEWLINE。
+2. 开启模式 `{` 后至其配对 `}` 使用 Soft 换行（含注释），允许逐行字段；退出后恢复外层模式。不将字段视为块语句，也不把 RHS 的 struct 字面量误当模式。
+3. `}` 后的 `=` 与 `=` 后 RHS 沿原声明换行规则；顶层不能在此随意断行。RHS 仍为完整 expression，优先级与结合性不变。
+4. `check` 完整解析模式及重复名/标签，但不验证 RHS 值或 CSV 内容。REPL 模式未闭合/缺 RHS 可续行；已出现非法标签、重复名或多余逗号立即 Error，不当 Incomplete。
+5. 顶层解构的所有名字均算声明，参与原 import 冲突和 export 存在性检查；不新增 export 模式语法。fmt 仍仅按原 lexer 布局处理，不重排模式。
+
+完整正例（T30 实现后可执行；不是当前已实跑证据）：
+
+```lfz
+#42
+let row = {region: "东", amount: "12", paid: true}
+let {
+    region: string,
+    amount: string,
+    paid: bool,
+} = row
+let cents = int(amount)
+assert(cents == 12)
+assert(paid)
+```
+
+`csvRead(path)` / `csvGroupSum(config, path)` 只是普通名称的直接/管道调用，不新增 CSV 字面量、文件前导、查询语法或一等内置值。`"orders.csv" |> csvGroupSum(config)` 合法；裸 `csvRead` 无用户绑定仍为 NameError。CSV 文本不是 LFZ 源码，不经本文件的字符串插值或 CR 归一化规则。

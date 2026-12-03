@@ -79,6 +79,17 @@ impl Value {
         Value::Struct(Rc::new(RefCell::new(StructObj::from_fields(fields))))
     }
 
+    /// Build an owned object while polling inside its field-index construction.
+    pub(crate) fn try_object_with_poll<E, F>(
+        fields: Vec<(String, Value)>, poll: &mut F,
+    ) -> Result<Value, E>
+    where
+        F: FnMut() -> Result<(), E>,
+    {
+        let obj = StructObj::try_from_fields_with_poll(fields, poll)?;
+        Ok(Value::Struct(Rc::new(RefCell::new(obj))))
+    }
+
     /// 构造匿名 `struct` 实例。
     pub fn empty_object() -> Self {
         Value::Struct(Rc::new(RefCell::new(StructObj::new())))
@@ -622,6 +633,52 @@ impl StructObj {
         Self { fields, index }
     }
 
+    /// Construct the index in bounded UTF-8 chunks, keeping all field values owned.
+    pub(crate) fn try_from_fields_with_poll<E, F>(
+        fields: Vec<(String, Value)>, poll: &mut F,
+    ) -> Result<Self, E>
+    where
+        F: FnMut() -> Result<(), E>,
+    {
+        poll()?;
+        let mut index = HashMap::with_capacity(fields.len());
+        let mut bytes = 0usize;
+        let mut indexed = 0usize;
+        for (i, (key, _)) in fields.iter().enumerate() {
+            let mut owned_key = String::with_capacity(key.len());
+            let mut offset = 0;
+            while offset < key.len() {
+                let mut end = (offset + (8192 - bytes)).min(key.len());
+                while !key.is_char_boundary(end) {
+                    end -= 1;
+                }
+                if end == offset {
+                    poll()?;
+                    bytes = 0;
+                    indexed = 0;
+                    continue;
+                }
+                owned_key.push_str(&key[offset..end]);
+                bytes += end - offset;
+                offset = end;
+                if bytes == 8192 {
+                    poll()?;
+                    bytes = 0;
+                    indexed = 0;
+                }
+            }
+            index.entry(owned_key).or_insert(i);
+            indexed += 1;
+            if indexed == 8192 {
+                poll()?;
+                bytes = 0;
+                indexed = 0;
+            }
+        }
+        poll()?;
+        Ok(Self { fields, index })
+    }
+
     /// 读取字段（**含**方法字段；`s.k` 与 `s["k"]` 均走此处）；缺失 → `None`。
     #[must_use]
     pub fn get(&self, key: &str) -> Option<&Value> {
@@ -784,6 +841,93 @@ impl Closure {
 mod tests {
     use super::*;
     use crate::env::ScopeChain;
+
+    #[test]
+    fn t30_polled_object_preserves_order_duplicates_and_old_constructor() {
+        let input = vec![("z".into(), Value::Int(1)), ("z".into(), Value::Int(2)),
+            ("中".into(), Value::Int(3))];
+        let old = Value::object(input.clone());
+        let mut polls = 0;
+        let mut poll = || { polls += 1; Ok::<(), ()>(()) };
+        let fresh = Value::try_object_with_poll(input, &mut poll).unwrap();
+        let (a, b) = (old.as_struct().unwrap().borrow(), fresh.as_struct().unwrap().borrow());
+        assert_eq!(polls, 2);
+        assert_eq!(a.raw_fields().iter().map(|(k,v)| (k.as_str(), v.as_int())).collect::<Vec<_>>(),
+            b.raw_fields().iter().map(|(k,v)| (k.as_str(), v.as_int())).collect::<Vec<_>>());
+        assert_eq!(b.get("z").unwrap().as_int(), Some(1));
+        assert_eq!(b.get("中").unwrap().as_int(), Some(3));
+        let mut empty_polls = 0;
+        let empty = StructObj::try_from_fields_with_poll(vec![], &mut || {
+            empty_polls += 1; Ok::<(), ()>(())
+        }).unwrap();
+        assert!(empty.raw_fields().is_empty());
+        assert_eq!(empty_polls, 2);
+    }
+
+    #[test]
+    fn t30_polled_builder_counts_fields_including_empty_and_duplicate_keys() {
+        struct Stop(u32);
+        for key in ["", "x"] {
+            let mut calls = 0;
+            let fields = (0..8193).map(|_| (key.into(), Value::Nil)).collect();
+            let err = StructObj::try_from_fields_with_poll(fields, &mut || {
+                calls += 1;
+                if calls == 2 { Err(Stop(17)) } else { Ok(()) }
+            }).err().expect("field threshold must poll");
+            assert_eq!(err.0, 17);
+            assert_eq!(calls, 2);
+        }
+    }
+
+    #[test]
+    fn t30_polled_builder_empty_keys_poll_at_internal_field_threshold() {
+        let fields = (0..8193).map(|i| (String::new(), Value::Int(i))).collect();
+        let mut calls = 0;
+        let obj = StructObj::try_from_fields_with_poll(fields, &mut || {
+            calls += 1;
+            Ok::<(), ()>(())
+        }).unwrap();
+        assert_eq!(calls, 3, "entry, 8192nd indexed field, final poll");
+        assert_eq!(obj.raw_fields().len(), 8193);
+        assert_eq!(obj.get("").unwrap().as_int(), Some(0));
+        assert_eq!(obj.raw_fields()[8192].1.as_int(), Some(8192));
+    }
+
+    #[test]
+    fn t30_polled_builder_counts_utf8_bytes_and_crosses_short_remainder() {
+        struct Stop(&'static str);
+        let mut calls = 0;
+        let err = StructObj::try_from_fields_with_poll(
+            vec![("a".repeat(8191) + "中" + &"x".repeat(8193), Value::Nil)],
+            &mut || { calls += 1; if calls == 2 { Err(Stop("byte")) } else { Ok(()) } }
+        ).err().expect("byte threshold must poll within key");
+        assert_eq!(err.0, "byte");
+        assert_eq!(calls, 2);
+        let mut polls = 0;
+        let key = "a".repeat(8191) + "中";
+        let obj = StructObj::try_from_fields_with_poll(
+            vec![(key.clone(), Value::Int(4))],
+            &mut || { polls += 1; Ok::<(), ()>(()) }
+        ).unwrap();
+        assert_eq!(obj.get(&key).unwrap().as_int(), Some(4));
+        assert_eq!(polls, 3); // entry, near-boundary byte rollover, exit
+    }
+
+    #[test]
+    fn t30_polled_builder_error_drops_owned_fields_and_propagates_nonclone_error() {
+        struct Stop(u8);
+        let referent = Rc::new(RefCell::new(vec![Value::Int(9)]));
+        let weak = Rc::downgrade(&referent);
+        let fields = vec![("a".repeat(8193), Value::Array(referent))];
+        let mut calls = 0;
+        let err = Value::try_object_with_poll(fields, &mut || {
+            calls += 1;
+            if calls == 2 { Err(Stop(42)) } else { Ok(()) }
+        }).err().expect("internal poll should cancel");
+        assert_eq!(err.0, 42);
+        assert_eq!(calls, 2);
+        assert!(weak.upgrade().is_none(), "owned field cannot survive failed construction");
+    }
 
     /// 构造一个“无可见变量”的闭包值（测试辅助）。
     fn dummy_fn() -> Value {

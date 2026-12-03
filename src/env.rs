@@ -141,6 +141,13 @@ impl Env {
         slot
     }
 
+    /// Commit prevalidated, distinct bindings to this scope in declaration order.
+    pub(crate) fn define_immutable_batch(&mut self, bindings: Vec<(String, Value)>) {
+        for (name, value) in bindings {
+            self.define_named(&name, value, false);
+        }
+    }
+
     /// 在当前作用域按名查找槽位**下标**（`0` 起，作用域内偏移）。
     ///
     /// **从后往前**搜索，使同作用域内后定义的绑定遮蔽先定义的（重定义语义）。
@@ -496,6 +503,30 @@ impl ScopeChain {
 mod tests {
     use super::*;
     use crate::value::Closure;
+
+    #[test]
+    fn t30_batch_publishes_ordered_immutable_slots_without_replacing_captured_cell() {
+        let root = Env::root();
+        let child = Env::child_after(&root);
+        let old = child.borrow_mut().define_named("x", Value::Int(1), true);
+        let cell = child.borrow_mut().capture_local(0).unwrap();
+        let before = child.borrow().bindings();
+        child.borrow_mut().define_immutable_batch(vec![]);
+        assert_eq!(child.borrow().bindings(), before);
+        child.borrow_mut().define_immutable_batch(vec![
+            ("x".into(), Value::Int(2)), ("y".into(), Value::Int(3)),
+        ]);
+        assert_eq!(child.borrow().bindings(), vec![
+            ("x".into(), 0), ("x".into(), 1), ("y".into(), 2),
+        ]);
+        assert_eq!(child.borrow().local_binding("x"), Some((1, false)));
+        assert_eq!(child.borrow().local_binding("y"), Some((2, false)));
+        assert_eq!(child.borrow().get(old).unwrap().as_int(), Some(1));
+        assert_eq!(cell.borrow().as_int(), Some(1));
+        assert!(Rc::ptr_eq(&cell, &child.borrow_mut().capture_local(0).unwrap()));
+        assert_eq!(root.borrow().slot_count(), 0);
+        assert_eq!(root.borrow().local_binding("x"), None);
+    }
 
     #[test]
     fn a2_captured_local_upgrades_to_shared_cell() {

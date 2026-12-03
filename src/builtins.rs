@@ -1,4 +1,4 @@
-//! 内置函数表（`data-last`，已实现 **77 个**；非高阶 65 + 高阶 8 + Interp特殊4；含已授权文件 IO 三项）。
+//! 内置函数表（`data-last`，已实现 **79 个**；非高阶 65 + 高阶 8 + Interp特殊6；含已授权文件 IO 三项）。
 //!
 //! 单一事实源（本模块**只读消费**，不得偏离）：
 //! - `docs/spec/interface-contract.md` §10.7（内置表 + 「数值内置形参加宽」规范性补钉）、§8.1（错误类 ↔ 变体）、
@@ -106,9 +106,9 @@ impl Builtin {
     }
 }
 
-/// 按字母序列出 77 个内置名，包括 [`TABLE`] 的 65 个普通内置、[`HOF_TABLE`] 的 8 个高阶内置及 4 个求值器专用内置。
+/// 按字母序列出 79 个内置名，包括 [`TABLE`] 的 65 个普通内置、[`HOF_TABLE`] 的 8 个高阶内置及 6 个求值器专用内置。
 pub const BUILTIN_NAMES: &[&str] = &[
-    "abs", "appendFile", "argv", "assert", "attempt", "ceil", "check", "chr", "contains", "cos", "del", "div", "drop", "each",
+    "abs", "appendFile", "argv", "assert", "attempt", "ceil", "check", "chr", "contains", "cos", "csvGroupSum", "csvRead", "del", "div", "drop", "each",
     "endsWith", "entries", "eprint", "exec", "exp", "fail", "filter", "findIndex", "float", "floor", "forEachLine", "has", "httpRequest", "indexOf",
     "input", "insert", "int", "join", "jsonParse", "jsonStringify", "keys", "len", "log", "lower", "map", "max", "maxBy",
     "min", "minBy", "ord", "padEnd", "padStart", "pop", "pow", "print", "push", "rand", "randInt",
@@ -272,7 +272,7 @@ pub fn lookup_hof(name: &str) -> Option<Hof> {
 /// 判断名字是否属于普通表、高阶表或求值器专用内置。
 #[must_use]
 pub fn is_builtin(name: &str) -> bool {
-    name == "forEachLine" || name == "httpRequest" || name == "exec" || name == "attempt" || lookup(name).is_some() || lookup_hof(name).is_some()
+    matches!(name,"forEachLine"|"httpRequest"|"exec"|"attempt"|"csvRead"|"csvGroupSum") || lookup(name).is_some() || lookup_hof(name).is_some()
 }
 
 /// 调用普通内置并校验参数数目，或对需要求值器上下文的专用名字返回相应拒绝错误。
@@ -280,7 +280,7 @@ pub fn is_builtin(name: &str) -> bool {
 /// 高阶内置由调用方通过 Invoke 注入回调能力，使用
 /// [`call_with`]。
 pub fn call(name: &str, args: &[Value], span: Span) -> R<Value> {
-    if name=="forEachLine" {return Err(type_error(TypeMsg::BadOperands{op:"forEachLine".into(),lt:"function".into(),rt:"evaluator context".into()},span));}
+    if matches!(name,"forEachLine"|"csvRead"|"csvGroupSum") {return Err(type_error(TypeMsg::BadOperands{op:name.into(),lt:"function".into(),rt:"evaluator context".into()},span));}
     if name=="httpRequest" {return Err(crate::error::value(crate::error::ValueMsg::HttpDisabled,span));}
     if name=="exec" {return Err(crate::error::value(crate::error::ValueMsg::ProcessDisabled,span));}
     match lookup(name) {
@@ -2262,7 +2262,7 @@ mod tests {
         assert!(is_builtin("push"));
         assert!(!is_builtin("nope"));
         assert!(lookup("nope").is_none());
-        assert_eq!(BUILTIN_NAMES.len(), 77);
+        assert_eq!(BUILTIN_NAMES.len(), 79);
         // 字母序。
         let mut sorted = BUILTIN_NAMES.to_vec();
         sorted.sort_unstable();
@@ -2270,7 +2270,7 @@ mod tests {
         // 无重复。
         let mut dedup = sorted.clone();
         dedup.dedup();
-        assert_eq!(dedup.len(), 77);
+        assert_eq!(dedup.len(), 79);
         // 两张表加求值器专用名字，与公开全集逐项一致。
         let mut table_names: Vec<&str> = TABLE.iter().map(|b| b.name).collect();
         table_names.extend(HOF_TABLE.iter().map(|h| h.name));
@@ -2278,6 +2278,8 @@ mod tests {
         table_names.push("httpRequest");
         table_names.push("exec");
         table_names.push("attempt"); // Interp特殊内置，非通用表。
+        table_names.push("csvRead");
+        table_names.push("csvGroupSum");
         table_names.sort_unstable();
         assert_eq!(table_names.as_slice(), BUILTIN_NAMES);
         // HOF_NAMES 与 HOF_TABLE 逐项一致。

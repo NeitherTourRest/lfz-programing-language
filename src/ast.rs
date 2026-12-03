@@ -99,6 +99,9 @@ pub enum StmtKind {
         init: Expr,
     },
 
+    /// `let {field: type, ...} = expression`；字段名/类型标签分别保留起点。
+    RecordDecl { bindings: Vec<RecordBinding>, init: Expr },
+
     /// 赋值 `lvalue op= expr`（`assign_stmt`；`op` ∈ `= += -= *= /= %=`）。
     Assign {
         /// 赋值目标（受限 lvalue 形式）。
@@ -159,6 +162,17 @@ pub enum StmtKind {
     /// 表达式语句（`expr_stmt`）。
     Expr(Expr),
 }
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RecordBinding {
+    pub name: String,
+    pub name_span: Span,
+    pub type_span: Span,
+    pub expected: RecordType,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RecordType { Int, Float, String, Bool }
 
 /// 赋值运算符（`syntax.md` §7：`assign_op`）。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1059,6 +1073,25 @@ mod tests {
         }
         assert_eq!(stmts[0].span, sp(1, 1));
         assert_eq!(stmts[18].span, sp(21, 1));
+    }
+
+    #[test]
+    fn t30_record_shape_and_spans() {
+        let binding = RecordBinding {
+            name: "x".into(),
+            name_span: sp(1, 6),
+            type_span: sp(1, 9),
+            expected: RecordType::Int,
+        };
+        let statement = Spanned::new(
+            StmtKind::RecordDecl { bindings: vec![binding.clone()], init: int(1, 1, 20) },
+            sp(1, 1),
+        );
+        assert_eq!(statement.span, sp(1, 1));
+        let StmtKind::RecordDecl { bindings, init } = statement.node else { panic!("record declaration"); };
+        assert_eq!(bindings, vec![binding]);
+        assert_eq!(init.span, sp(1, 20));
+        assert_eq!([RecordType::Int, RecordType::Float, RecordType::String, RecordType::Bool].len(), 4);
     }
 
     #[test]

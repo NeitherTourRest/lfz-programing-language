@@ -264,7 +264,8 @@ impl<'a> DepthNode<'a> {
     fn child(self, i: usize) -> Option<DepthNode<'a>> {
         match self {
             DepthNode::Stmt(s) => match &s.node {
-                StmtKind::Decl { init, .. } => nth1(i, DepthNode::Expr(init)),
+                StmtKind::Decl { init, .. } | StmtKind::RecordDecl { init, .. } =>
+                    nth1(i, DepthNode::Expr(init)),
                 StmtKind::Assign { target, value, .. } => {
                     nth2(i, DepthNode::Lvalue(target), DepthNode::Expr(value))
                 }
@@ -696,6 +697,9 @@ impl<'a> Parser<'a> {
     fn parse_decl(&mut self, span: Span) -> R<Stmt> {
         let mutable = matches!(self.peek(), TokenKind::KwVar);
         self.bump(); // let / var
+        if !mutable && *self.peek() == TokenKind::LBrace {
+            return self.parse_record_decl(span);
+        }
         let name = match self.peek().clone() {
             TokenKind::Ident(name) => {
                 self.bump();
@@ -710,6 +714,56 @@ impl<'a> Parser<'a> {
         self.expect(&TokenKind::Assign)?;
         let init = self.parse_expr()?;
         Ok(Spanned::new(StmtKind::Decl { mutable, name, init }, span))
+    }
+
+    fn parse_record_decl(&mut self, span: Span) -> R<Stmt> {
+        let brace = self.expect(&TokenKind::LBrace)?;
+        self.enter_nesting(brace)?;
+        self.nl_stack.push(NlMode::Ign);
+        let bindings = (|| {
+            let mut bindings = Vec::new();
+            let mut seen = std::collections::HashSet::new();
+            loop {
+                self.skip_ign_newlines();
+                let name_span = self.peek_span();
+                let TokenKind::Ident(name) = self.peek().clone() else {
+                    return Err(self.unexpected("记录字段"));
+                };
+                self.bump();
+                if !seen.insert(name.clone()) {
+                    return Err(syntax(SyntaxMsg::RecordDuplicate { name }, name_span));
+                }
+                self.skip_ign_newlines();
+                self.expect(&TokenKind::Colon)?;
+                self.skip_ign_newlines();
+                let type_span = self.peek_span();
+                let expected = match self.peek().clone() {
+                    TokenKind::Ident(label) => match label.as_str() {
+                        "int" => RecordType::Int,
+                        "float" => RecordType::Float,
+                        "string" => RecordType::String,
+                        "bool" => RecordType::Bool,
+                        _ => return Err(syntax(SyntaxMsg::RecordType { name: label }, type_span)),
+                    },
+                    _ => return Err(self.unexpected("类型标签")),
+                };
+                self.bump();
+                bindings.push(RecordBinding { name, name_span, type_span, expected });
+                self.skip_ign_newlines();
+                if *self.peek() != TokenKind::Comma { break; }
+                self.bump();
+                self.skip_ign_newlines();
+                if *self.peek() == TokenKind::RBrace { break; }
+            }
+            self.expect(&TokenKind::RBrace)?;
+            Ok(bindings)
+        })();
+        self.nl_stack.pop();
+        self.leave_nesting();
+        let bindings = bindings?;
+        self.expect(&TokenKind::Assign)?;
+        let init = self.parse_expr()?;
+        Ok(Spanned::new(StmtKind::RecordDecl { bindings, init }, span))
     }
 
     // ------------------------------------------------------------------
@@ -1938,6 +1992,84 @@ mod tests {
     use super::*;
     use crate::env::ScopeId;
     use crate::error::LzError;
+
+    fn t30_parse(text: &str) -> R<Program> {
+        parse(&crate::lexer::lex(text, 0)?)
+    }
+
+    #[test]
+    fn t30_record_ast_spans() {
+        let p = t30_parse("let {x: int, y: bool,} = row").unwrap();
+        assert_eq!(p.stmts.len(), 1);
+        assert_eq!(p.stmts[0].span, Span::new(1, 1));
+        let StmtKind::RecordDecl { bindings, init } = &p.stmts[0].node else { panic!("record"); };
+        assert_eq!(bindings, &vec![
+            RecordBinding { name: "x".into(), name_span: Span::new(1, 6), type_span: Span::new(1, 9), expected: RecordType::Int },
+            RecordBinding { name: "y".into(), name_span: Span::new(1, 14), type_span: Span::new(1, 17), expected: RecordType::Bool },
+        ]);
+        assert_eq!(init.span, Span::new(1, 26));
+        assert_eq!(init.node, ExprKind::Ident("row".into()));
+        let p = t30_parse("let {i: int, f: float, s: string, b: bool} = row").unwrap();
+        let StmtKind::RecordDecl { bindings, .. } = &p.stmts[0].node else { panic!("record"); };
+        assert_eq!(bindings.iter().map(|b| b.expected).collect::<Vec<_>>(),
+            vec![RecordType::Int, RecordType::Float, RecordType::String, RecordType::Bool]);
+    }
+
+    #[test]
+    fn t30_record_let_only() {
+        assert_syntax(&t30_parse("var {x: int} = row").unwrap_err(),
+            SyntaxMsg::UnexpectedToken { expected: "变量名".into(), got: "'{'".into() }, 1, 5);
+    }
+
+    #[test]
+    fn t30_record_duplicate_and_type() {
+        assert_syntax(&t30_parse("let {x: int, x: int} = row").unwrap_err(),
+            SyntaxMsg::RecordDuplicate { name: "x".into() }, 1, 14);
+        assert_syntax(&t30_parse("let {x: array} = row").unwrap_err(),
+            SyntaxMsg::RecordType { name: "array".into() }, 1, 9);
+        assert_syntax(&t30_parse("let {x: 1} = row").unwrap_err(),
+            SyntaxMsg::UnexpectedToken { expected: "类型标签".into(), got: "'1'".into() }, 1, 9);
+    }
+
+    #[test]
+    fn t30_record_grammar_negative() {
+        for text in [
+            "let {} = row", "let {x: int,, y: bool} = row",
+            "let {\"x\": string} = row", "let {_: int} = row",
+            "let {let: int} = row", "let {x: {y: int}} = row",
+            "let {x: int = 1} = row", "let {x: int,} = row extra",
+        ] {
+            let err = t30_parse(text).expect_err(text);
+            assert_eq!(err.class_name(), "SyntaxError", "{text}");
+        }
+        assert_syntax(&t30_parse("let {} = row").unwrap_err(),
+            SyntaxMsg::UnexpectedToken { expected: "记录字段".into(), got: "'}'".into() }, 1, 6);
+        assert_eq!(t30_parse("let {x: int,, y: bool} = row").unwrap_err().span(), Some(Span::new(1, 13)));
+        assert_eq!(t30_parse("let {\"x\": string} = row").unwrap_err().span(), Some(Span::new(1, 6)));
+    }
+
+    #[test]
+    fn t30_record_soft_sig_repl() {
+        t30_parse("let {\n x: int,\n // note\n y: bool,\n} = row").unwrap();
+        let err = t30_parse("let {x: int}\n= row").unwrap_err();
+        assert_eq!(err.class_name(), "SyntaxError");
+        for text in ["let {\nx: int", "let {x: int} ="] {
+            assert_eq!(probe_repl_input(text).unwrap(), ReplInputStatus::Incomplete, "{text}");
+        }
+        for text in ["let {x: array", "let {x: int, x: int}", "let {x: int,,"] {
+            assert!(probe_repl_input(text).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn t30_record_depth_init_only() {
+        let p = t30_parse("let {x: int, y: bool} = 1+2").unwrap();
+        let StmtKind::RecordDecl { bindings, init } = &p.stmts[0].node else { panic!("record"); };
+        assert_eq!(bindings.len(), 2);
+        assert!(matches!(init.node, ExprKind::Binary { .. }));
+        assert!(matches!(DepthNode::Stmt(&p.stmts[0]).child(0), Some(DepthNode::Expr(_))));
+        assert!(DepthNode::Stmt(&p.stmts[0]).child(1).is_none());
+    }
 
     fn tok(kind: TokenKind, line: u32, col: u32) -> Token {
         Token {

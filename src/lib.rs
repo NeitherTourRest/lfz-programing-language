@@ -27,6 +27,7 @@ pub(crate) mod http_control;
 
 // 有界逐行文件读取，处理 UTF-8、行号以及协作式取消和截止时间。
 pub(crate) mod line_reader;
+pub(crate) mod csv;
 
 // 保守源码格式化，仅调整允许的空白，并校验 token 与位置保持一致。
 pub mod formatter;

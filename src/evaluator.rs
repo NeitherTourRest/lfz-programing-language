@@ -57,7 +57,7 @@
 //! 节点）。故求值器不存在管道分支——它只看到 `Call`，data-last 注入已由 parser 完成。
 
 use crate::ast::{
-    AssignOp, BinaryOp, Block, Body, ElseBranch, Expr, ExprKind, FnDecl, IfExpr, InterpString,
+    AssignOp, BinaryOp, Block, Body, ElseBranch, Expr, ExprKind, FnDecl, IfExpr, InterpString, RecordBinding, RecordType,
     LogicalOp, Lvalue, LvalueBase, LvalueSeg, LvalueSegKind, Program, Stmt, StmtKind, StrPart,
     StructDecl, StructLit, StructMember, UnaryOp,
 };
@@ -72,6 +72,7 @@ use crate::span::Span;
 use crate::value::{CapturedVar, Closure, StructObj, UserFn, Value};
 use std::cell::RefCell;
 use std::cmp::Ordering;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 // ===========================================================================
@@ -198,7 +199,16 @@ fn validate_execution_graph(g:&crate::modules::ModuleGraph)->Result<(),GraphExec
   for s in &u.program.stmts {match &s.node{
    StmtKind::ImportDecl(d)=>{if other{return Err(invalid_graph("导入顺序无效"));}imports.push((d,s.span));bindings.insert(d.alias.as_str());},
    StmtKind::ExportDecl(d)=>{other=true;for name in &d.names{exports.push(name);}},
-   StmtKind::Decl{name,..}=>{other=true;bindings.insert(name.as_str());},
+    StmtKind::Decl{name,..}=>{other=true;bindings.insert(name.as_str());},
+    StmtKind::RecordDecl{bindings:fields,..}=>{
+     other=true;
+     if fields.is_empty(){return Err(invalid_graph("空记录解构"));}
+     let mut local=HashSet::new();
+     for b in fields {
+      if !local.insert(b.name.as_str()){return Err(invalid_graph("记录解构重复名字"));}
+      bindings.insert(b.name.as_str());
+     }
+    },
    StmtKind::FnDecl(d)=>{other=true;bindings.insert(d.name.as_str());},
    StmtKind::StructDecl(d)=>{other=true;bindings.insert(d.name.as_str());},_=>{other=true;}
   }}
@@ -208,7 +218,15 @@ fn validate_execution_graph(g:&crate::modules::ModuleGraph)->Result<(),GraphExec
    let target=r.target.0 as usize;
    if target>=n||position[target]>=position[index]||d.alias!=r.alias||d.alias_span!=r.alias_span||d.path_span!=r.path_span||*span!=r.span||!aliases.insert(d.alias.as_str()){return Err(invalid_graph("导入元数据无效"));}
   }
-  for s in &u.program.stmts{let name=match &s.node{StmtKind::Decl{name,..}=>Some(name.as_str()),StmtKind::FnDecl(d)=>Some(d.name.as_str()),StmtKind::StructDecl(d)=>Some(d.name.as_str()),_=>None};if name.is_some_and(|n|aliases.contains(n)){return Err(invalid_graph("导入绑定冲突"));}}
+   for s in &u.program.stmts{
+    let names:Vec<&str>=match &s.node {
+     StmtKind::Decl{name,..}=>vec![name],StmtKind::FnDecl(d)=>vec![&d.name],
+     StmtKind::StructDecl(d)=>vec![&d.name],
+     StmtKind::RecordDecl{bindings,..}=>bindings.iter().map(|b|b.name.as_str()).collect(),
+     _=>vec![],
+    };
+    if names.iter().any(|name|aliases.contains(name)){return Err(invalid_graph("导入绑定冲突"));}
+   }
   let mut seen=HashSet::new();for (d,r) in exports.iter().zip(&u.exports){if d.name!=r.name||d.span!=r.span||!bindings.contains(d.name.as_str())||!seen.insert(d.name.as_str()){return Err(invalid_graph("导出元数据无效"));}}
  }
  Ok(())
@@ -1007,6 +1025,24 @@ impl Interp {
     }
 
     /// [`Interp::exec_stmt`] 的执行体（不含帧 `span` 覆盖）。
+    fn validate_record_bindings(bindings:&[RecordBinding],span:Span)->R<()> {
+        if bindings.is_empty(){
+            return Err(Box::new(LzError::Syntax{msg:crate::error::SyntaxMsg::UnexpectedToken{
+                expected:"记录字段".into(),got:"}".into(),
+            },span}));
+        }
+        let mut seen=std::collections::HashSet::new();
+        for binding in bindings {
+            if !seen.insert(binding.name.as_str()){
+                return Err(Box::new(LzError::Syntax{
+                    msg:crate::error::SyntaxMsg::RecordDuplicate{name:binding.name.clone()},
+                    span:binding.name_span,
+                }));
+            }
+        }
+        Ok(())
+    }
+
     fn exec_stmt_inner(&mut self, stmt: &Stmt, scope: &Scope) -> R<Flow> {
         match &stmt.node {
             StmtKind::Decl {
@@ -1019,6 +1055,46 @@ impl Interp {
                     f => return Ok(f),
                 };
                 scope.env.borrow_mut().define_named(name, v, *mutable);
+                Ok(Flow::Value(Value::Nil))
+            }
+            StmtKind::RecordDecl { bindings, init } => {
+                Self::validate_record_bindings(bindings, stmt.span)?;
+                let source=match self.eval_expr(init,scope)? {
+                    Flow::Value(value)=>value,
+                    flow=>return Ok(flow),
+                };
+                let Value::Struct(object)=source else {
+                    let actual=if matches!(source,Value::StructDef(_)) {
+                        "struct definition"
+                    } else {source.type_name()};
+                    return Err(type_error(TypeMsg::RecordSource{actual:actual.into()},stmt.span));
+                };
+                let mut prepared=Vec::with_capacity(bindings.len());
+                {
+                    let fields=object.borrow();
+                    for binding in bindings {
+                        let value=fields.get(&binding.name)
+                            .ok_or_else(||field_error(binding.name.clone(),binding.name_span))?;
+                        let expected=match binding.expected {
+                            RecordType::Int=>"int",RecordType::Float=>"float",
+                            RecordType::String=>"string",RecordType::Bool=>"bool",
+                        };
+                        let valid=matches!((binding.expected,value),
+                            (RecordType::Int,Value::Int(_)) |
+                            (RecordType::Float,Value::Float(_)) |
+                            (RecordType::String,Value::Str(_)) |
+                            (RecordType::Bool,Value::Bool(_)));
+                        if !valid {
+                            return Err(type_error(TypeMsg::RecordField{
+                                name:binding.name.clone(),expected:expected.into(),
+                                actual:value.type_name().into(),
+                            },binding.name_span));
+                        }
+                        prepared.push((binding.name.clone(),value.clone()));
+                    }
+                }
+                self.line_native_poll(stmt.span)?;
+                scope.env.borrow_mut().define_immutable_batch(prepared);
                 Ok(Flow::Value(Value::Nil))
             }
             StmtKind::Assign { target, op, value } => {
@@ -1076,7 +1152,7 @@ impl Interp {
     fn exec_while(&mut self, cond: &Expr, body: &Block, scope: &Scope) -> R<Flow> {
         // 仅直接声明在此块创建绑定；嵌套块自行管理其作用域。
         let binds_locals = body.stmts.iter().any(|s| matches!(s.node,
-            StmtKind::Decl { .. } | StmtKind::FnDecl(_) | StmtKind::StructDecl(_)));
+            StmtKind::Decl { .. } | StmtKind::RecordDecl { .. } | StmtKind::FnDecl(_) | StmtKind::StructDecl(_)));
         loop {
             let c = match self.eval_expr(cond, scope)? {
                 Flow::Value(v) => v,
@@ -1635,6 +1711,12 @@ impl Interp {
                     let argv=match self.eval_args(args,scope)?{Step::Done(v)=>v,Step::Flow(f)=>return Ok(f)};
                     return Ok(Flow::Value(self.for_each_line(&argv,span)?));
                 }
+                if name == "csvRead" || name == "csvGroupSum" {
+                    let argv=match self.eval_args(args,scope)?{Step::Done(v)=>v,Step::Flow(f)=>return Ok(f)};
+                    return Ok(Flow::Value(if name=="csvRead" {
+                        self.csv_read(&argv,span)?
+                    } else { self.csv_group_sum(&argv,span)? }));
+                }
                 if name == "httpRequest" {
                     let argv=match self.eval_args(args,scope)?{Step::Done(v)=>v,Step::Flow(f)=>return Ok(f)};
                     return Ok(Flow::Value(self.http_request(&argv,span)?));
@@ -1794,6 +1876,148 @@ impl Interp {
             else if self.limits.deadline.is_some_and(|d|std::time::Instant::now()>=d){Some(R::Deadline)}else{None};
         if let Some(reason)=reason{let e=crate::error::execution_limit(reason,span);self.note_error_span(&e);return Err(e);}Ok(())
     }
+    fn csv_error(&mut self, e: crate::csv::CsvReadError, path:&str, span:Span)->Box<LzError>{
+        use crate::csv::{CsvReadError as E,CsvIssue as I};
+        let error=match e {
+            E::Cancelled=>crate::error::execution_limit(crate::error::ExecutionLimitReason::Cancelled,span),
+            E::Deadline=>crate::error::execution_limit(crate::error::ExecutionLimitReason::Deadline,span),
+            E::NotRegular|E::Io{..}=>Box::new(LzError::Io{msg:format!("无法读取 CSV：{path}"),span:Some(span)}),
+            E::Data{at,kind}=>{
+                let reason=match kind {
+                    I::QuoteInBare=>"未加引号字段中出现双引号",I::AfterQuote=>"闭合引号后只能是逗号或记录结束",
+                    I::UnclosedQuote=>"引号字段未闭合",I::BareCr=>"裸 CR 非法，必须使用 LF 或 CRLF",
+                    I::InvalidUtf8=>"不是合法 UTF-8",I::RecordLimit=>"记录超过 16777216 字节上限",
+                    I::CounterOverflow=>"CSV 位置计数超出范围",
+                };
+                csv_data_error(at,reason.to_string(),span)
+            }
+        };
+        self.note_error_span(&error);
+        error
+    }
+    // Own loops: charge bytes and field iterations independently of reader polls.
+    fn csv_charge(&mut self, mut bytes:usize, count:&mut usize,span:Span)->R<()>{
+        while bytes>0 {
+            let chunk=bytes.min(8192-*count);
+            *count+=chunk; bytes-=chunk;
+            if *count==8192 {self.line_native_poll(span)?;*count=0;}
+        }
+        Ok(())
+    }
+    fn csv_header(&mut self,reader:&mut crate::csv::CsvReader<std::fs::File>,
+        control:&crate::csv::CsvControl,path:&str,span:Span)->R<crate::csv::CsvRecord>
+    {
+        let Some(header)=reader.next_record(control).map_err(|e|self.csv_error(e,path,span))? else{
+            return Err(csv_data_error(reader.position(),"缺少标题记录".into(),span));
+        };
+        let mut seen=HashSet::new();let mut charged=0;
+        for field in &header.fields {
+            self.csv_charge(field.text.len().max(1),&mut charged,span)?;
+            if field.text.is_empty() {return Err(csv_data_error(field.start,"标题不能为空".into(),span));}
+            if !seen.insert(field.text.as_str()) {return Err(csv_data_error(field.start,"标题重复".into(),span));}
+        }
+        self.line_native_poll(span)?;
+        Ok(header)
+    }
+    fn csv_width(&mut self,record:&crate::csv::CsvRecord,n:usize,span:Span)->R<()>{
+        if record.fields.len()!=n {
+            return Err(csv_data_error(record.start,format!("字段数不匹配：期待 {n}，得到 {}",record.fields.len()),span));
+        }
+        let mut charged=0;
+        for field in &record.fields {self.csv_charge(field.text.len().max(1),&mut charged,span)?;}
+        self.line_native_poll(span)
+    }
+    fn csv_read(&mut self,args:&[Value],span:Span)->R<Value>{
+        use crate::csv::{CsvControl,CsvReader};
+        if args.len()!=1{return Err(type_error(TypeMsg::ArgCount{name:"csvRead".into(),n:1,m:args.len()},span));}
+        let path=args[0].as_str().ok_or_else(||csv_bad_type("csvRead",&args[0],"string",span))?;
+        if path.contains('\0'){return Err(value_error(ValueMsg::CsvPathNul,span));}
+        self.line_native_poll(span)?;
+        let control=CsvControl{deadline:self.limits.deadline,cancel:self.limits.cancel.clone()};
+        let mut reader=CsvReader::open(path,&control).map_err(|e|self.csv_error(e,path,span))?;
+        let outcome=(||->R<Value>{
+            let header=self.csv_header(&mut reader,&control,path,span)?;
+            let mut rows=Vec::new();
+            while let Some(record)=reader.next_record(&control).map_err(|e|self.csv_error(e,path,span))? {
+                self.csv_width(&record,header.fields.len(),span)?;
+                let fields=header.fields.iter().zip(record.fields).map(|(head,field)|
+                    (head.text.clone(),Value::string(field.text))).collect();
+                let row=Value::try_object_with_poll(fields,&mut ||self.line_native_poll(span))?;
+                self.line_native_poll(span)?;
+                rows.push(row);
+            }
+            self.line_native_poll(span)?;
+            Ok(Value::array(rows))
+        })();
+        reader.finish();
+        outcome
+    }
+    fn csv_group_sum(&mut self,args:&[Value],span:Span)->R<Value>{
+        use crate::csv::{CsvControl,CsvReader};
+        if args.len()!=2{return Err(type_error(TypeMsg::ArgCount{name:"csvGroupSum".into(),n:2,m:args.len()},span));}
+        let Value::Struct(config)=&args[0] else{return Err(csv_bad_type("csvGroupSum",&args[0],"struct instance",span));};
+        let path=args[1].as_str().ok_or_else(||csv_bad_type("csvGroupSum",&args[1],"string",span))?;
+        let config={
+            let object=config.borrow();
+            let keys=["whereField","equals","groupField","sumField"];
+            for key in keys {
+                if object.get(key).is_none(){return Err(value_error(ValueMsg::CsvConfig{reason:"缺少".into(),name:key.into()},span));}
+            }
+            if let Some((key,_))=object.raw_fields().iter().filter(|(key,_)|!keys.contains(&key.as_str()))
+                .min_by(|a,b|a.0.as_bytes().cmp(b.0.as_bytes())) {
+                return Err(value_error(ValueMsg::CsvConfig{reason:"含多余".into(),name:key.clone()},span));
+            }
+            let mut values=Vec::with_capacity(4);
+            for key in keys {
+                let v=object.get(key).expect("validated required CSV key");
+                let Value::Str(s)=v else{return Err(type_error(TypeMsg::CsvConfigType{name:key.into(),actual:v.type_name().into()},span));};
+                values.push(s.to_string());
+            }
+            CsvGroupConfig{where_field:values.remove(0),equals:values.remove(0),
+                group_field:values.remove(0),sum_field:values.remove(0)}
+        };
+        if path.contains('\0'){return Err(value_error(ValueMsg::CsvPathNul,span));}
+        self.line_native_poll(span)?;
+        let control=CsvControl{deadline:self.limits.deadline,cancel:self.limits.cancel.clone()};
+        let mut reader=CsvReader::open(path,&control).map_err(|e|self.csv_error(e,path,span))?;
+        let outcome=(||->R<Value>{
+            let header=self.csv_header(&mut reader,&control,path,span)?;
+            let mut indices=[0usize;3];
+            let mut charged=0;
+            for (slot,key) in [&config.where_field,&config.group_field,&config.sum_field].into_iter().enumerate(){
+                let mut found=None;
+                for (index,field) in header.fields.iter().enumerate(){
+                    self.csv_charge(field.text.len().max(1),&mut charged,span)?;
+                    if field.text==*key {found=Some(index);break;}
+                }
+                indices[slot]=found.ok_or_else(||csv_data_error(header.start,format!("标题缺少字段：{key}"),span))?;
+            }
+            let mut by_key:HashMap<String,usize>=HashMap::new();
+            let mut totals:Vec<(String,i64)>=Vec::new();
+            while let Some(record)=reader.next_record(&control).map_err(|e|self.csv_error(e,path,span))? {
+                self.csv_width(&record,header.fields.len(),span)?;
+                if record.fields[indices[0]].text!=config.equals {continue;}
+                let key=&record.fields[indices[1]].text;
+                let field=&record.fields[indices[2]];
+                let amount=csv_decimal_i64(&field.text).ok_or_else(||csv_data_error(field.start,
+                    "字段不是合法 i64 十进制整数".into(),span))?;
+                self.csv_charge(key.len().max(1),&mut charged,span)?;
+                let slot=if let Some(&slot)=by_key.get(key){slot}else{
+                    let slot=totals.len();by_key.insert(key.clone(),slot);totals.push((key.clone(),0));slot
+                };
+                totals[slot].1=totals[slot].1.checked_add(amount).ok_or_else(||
+                    overflow(span,OverflowMsg::CsvSum{offset:field.start.offset,line:field.start.line,
+                        column:field.start.column,record:field.start.record,field:field.start.field}))?;
+                self.line_native_poll(span)?;
+            }
+            let fields=totals.into_iter().map(|(key,total)|(key,Value::Int(total))).collect();
+            let result=Value::try_object_with_poll(fields,&mut ||self.line_native_poll(span))?;
+            self.line_native_poll(span)?;
+            Ok(result)
+        })();
+        reader.finish();
+        outcome
+    }
     // reader 的所有循环结果先汇总为 outcome，再统一 finish 释放文件所有权。
     fn for_each_line(&mut self,args:&[Value],span:Span)->R<Value>{
         use crate::line_reader::{LineReader,LineControl};
@@ -1929,7 +2153,7 @@ impl Interp {
         matches!(error, LzError::Name { .. } | LzError::Type { .. } | LzError::Index { .. }
             | LzError::Field { .. } | LzError::DivZero { .. } | LzError::Value { .. }
             | LzError::Io { .. } | LzError::Assert { .. }
-            | LzError::Overflow { msg: OverflowMsg::IntegerOutOfRange, .. })
+            | LzError::Overflow { msg: OverflowMsg::IntegerOutOfRange | OverflowMsg::CsvSum{..}, .. })
     }
 
     /// 用户函数调用：新调用帧 + 参数绑定 +（A2 捕获链）+ 函数体求值。
@@ -5387,5 +5611,802 @@ mod t29_frame_tests {
         frame.borrow_mut().define(Value::Int(20));
         assert_eq!(captured.borrow().as_int(),Some(10));
         assert_eq!(frame.borrow().get_local(0).unwrap().as_int(),Some(20));
+    }
+}
+
+struct CsvGroupConfig {
+    where_field:String,equals:String,group_field:String,sum_field:String,
+}
+fn csv_bad_type(name:&str,v:&Value,expected:&str,span:Span)->Box<LzError>{
+    type_error(TypeMsg::BadOperands{op:name.into(),lt:v.type_name().into(),rt:expected.into()},span)
+}
+fn csv_data_error(at:crate::csv::CsvPos,reason:String,span:Span)->Box<LzError>{
+    value_error(ValueMsg::CsvData{offset:at.offset,line:at.line,column:at.column,
+        record:at.record,field:at.field,reason},span)
+}
+fn csv_decimal_i64(text:&str)->Option<i64>{
+    let text=text.trim();
+    let digits=text.strip_prefix('+').or_else(||text.strip_prefix('-')).unwrap_or(text);
+    if digits.is_empty()||!digits.bytes().all(|b|b.is_ascii_digit()){return None;}
+    text.parse::<i64>().ok()
+}
+
+#[cfg(test)]
+mod t30_csv_builtin_tests {
+    use super::*;
+    use std::sync::{Arc, atomic::{AtomicBool, Ordering as AtomicOrdering}};
+    use std::time::{Duration, Instant};
+    fn run(src: &str) -> TracedRun {
+        on_eval_stack(move || eval_module_traced_on_thread(
+            &crate::parser::parse(&crate::lexer::lex(src, 0).unwrap()).unwrap()))
+    }
+    fn fixture(name: &str, bytes: &[u8]) -> String {
+        let path = std::env::current_dir().unwrap().join("Temp/T30").join(name);
+        std::fs::write(&path, bytes).unwrap();
+        path.to_string_lossy().replace('\\', "/")
+    }
+    #[test]
+    fn csv_both_builtins_execute_real_records_and_json() {
+        let path=fixture("csv-builtin-positive.csv", "region,amount,status\n东,12,paid\n西,not-an-int,void\n东,-2,paid\n".as_bytes());
+        let src=format!(r#"let rows=csvRead("{path}")
+let {{region:string,amount:string,status:string}}=rows[0]
+assert(region=="东" && int(amount)==12 && status=="paid")
+let totals=csvGroupSum({{whereField:"status",equals:"paid",groupField:"region",sumField:"amount"}},"{path}")
+assert(jsonStringify(totals)=="{{\"东\":10}}")
+"#);
+        let result=run(&src);
+        assert!(result.result.is_ok(),"{:?}",result.result.err());
+        std::fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn csv_empty_header_only_quoted_multiline_and_json_order() {
+        let path=fixture("csv-builtin-empty.csv",b"");
+        let read=format!("csvRead(\"{path}\")");
+        let err=run(&read).result.unwrap_err();
+        assert_eq!(err.class_name(),"ValueError");
+        assert_eq!(err.span(),Some(Span::new(1,1)));
+        assert!(err.message().ends_with("缺少标题记录"));
+        std::fs::write(&path,b"g,v,s\n").unwrap();
+        let src=format!("assert(csvRead(\"{path}\")==[])\nassert(jsonStringify(csvGroupSum({{whereField:\"s\",equals:\"yes\",groupField:\"g\",sumField:\"v\"}},\"{path}\"))==\"{{}}\")");
+        assert!(run(&src).result.is_ok());
+        std::fs::write(&path,"g,v,s\n\"b\nx\",0,yes\n,1,yes\na,-1,yes\n".as_bytes()).unwrap();
+        let src=format!(r#"let rows=csvRead("{path}")
+assert(len(rows)==3 && rows[0].g=="b\nx")
+let result=csvGroupSum({{whereField:"s",equals:"yes",groupField:"g",sumField:"v"}},"{path}")
+        assert(jsonStringify(result)=="{{\"\":1,\"a\":-1,\"b\\nx\":0}}")"#);
+        assert!(run(&src).result.is_ok(),"{:?}",run(&src).result.err());
+        std::fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn csv_config_preflight_order_template_methods_and_context() {
+        let path=fixture("csv-builtin-config.csv",b"");
+        for (src,class,part) in [
+            ("csvRead()","TypeError","期待 1 个参数"),
+            ("csvGroupSum({x:1},123)","TypeError","string"),
+            ("csvGroupSum({},\"missing.csv\")","ValueError","缺少字段：whereField"),
+            ("csvGroupSum({whereField:\"a\",equals:\"b\",groupField:\"c\",sumField:\"d\",z:1,a:2},\"missing.csv\")","ValueError","含多余字段：a"),
+            ("csvGroupSum({whereField:1,equals:2,groupField:\"c\",sumField:\"d\"},\"missing.csv\")","TypeError","'whereField'"),
+            ("csvRead","NameError","csvRead"),
+            ("csvGroupSum","NameError","csvGroupSum"),
+            ("let csvRead=1\ncsvRead(\"bad\")","TypeError","不可调用"),
+            ("let csvGroupSum=1\ncsvGroupSum({},\"bad\")","TypeError","不可调用"),
+            ("struct C {whereField:\"a\"}\ncsvGroupSum(C,\"bad\")","TypeError","struct instance"),
+        ] {
+            let err=run(src).result.unwrap_err();
+            assert_eq!(err.class_name(),class,"{src}: {err}");
+            assert!(err.message().contains(part),"{src}: {err}");
+        }
+        for src in [
+            "csvRead(\"bad\0path\")",
+            "csvGroupSum({whereField:\"a\",equals:\"b\",groupField:\"c\",sumField:\"d\"},\"bad\0path\")",
+        ] {
+            let err=run(src).result.unwrap_err();
+            assert_eq!(err.class_name(),"ValueError");
+            assert!(err.message().contains("路径不能包含 NUL"));
+        }
+        let src=format!("assert(len(csvRead(\"{path}\"))==0)");
+        assert!(run(&src).result.unwrap_err().message().contains("缺少标题"));
+        let span=Span::new(8,3);
+        for name in ["csvRead","csvGroupSum"] {
+            for err in [
+                builtins::call(name,&[],span).unwrap_err(),
+                builtins::call_with(name,&[],span,&mut |_,_,_|Ok(Value::Nil)).unwrap_err(),
+            ]{
+                assert_eq!(err.span(),Some(span));
+                assert!(err.message().contains("evaluator context"));
+            }
+        }
+        std::fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn csv_data_errors_preserve_byte_position_and_script_span() {
+        let path=fixture("csv-builtin-errors.csv",b"");
+        let config="{whereField:\"s\",equals:\"yes\",groupField:\"g\",sumField:\"v\"}";
+        for (bytes,part,pos) in [
+            (b"g,g\n".as_slice(),"标题重复","记录 1，行 1，字节列 3，字段 2，字节偏移 2"),
+            (b"g,\n".as_slice(),"标题不能为空","记录 1，行 1，字节列 3，字段 2，字节偏移 2"),
+            (b"g,v,s\nx\n".as_slice(),"字段数不匹配：期待 3，得到 1","记录 2，行 2，字节列 1，字段 1，字节偏移 6"),
+            (b"g,v,s\n\"x\" ,1,yes\n".as_slice(),"闭合引号后只能是逗号","记录 2，行 2，字节列 4，字段 1，字节偏移 9"),
+            (b"g,v,s\nx,\xff,yes\n".as_slice(),"不是合法 UTF-8","记录 2，行 2，字节列 3，字段 2，字节偏移 8"),
+            (b"g,v,s\n\"x\nz".as_slice(),"引号字段未闭合","记录 2，行 3，字节列 2"),
+        ] {
+            std::fs::write(&path,bytes).unwrap();
+            for src in [format!("csvRead(\"{path}\")"),format!("csvGroupSum({config},\"{path}\")")] {
+                let e=run(&src).result.unwrap_err();
+                assert_eq!(e.class_name(),"ValueError","{src}: {e}");
+                assert_eq!(e.span(),Some(Span::new(1,1)));
+                assert!(e.message().contains(part) && e.message().contains(pos),"{e}");
+            }
+        }
+        std::fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn csv_group_sum_numeric_edges_and_attempt_boundary() {
+        let path=fixture("csv-builtin-amount.csv",b"g,v,s\nx,no,skip\nx,\xc2\xa0+0007\xc2\xa0,yes\nx,-7,yes\n");
+        let config="{whereField:\"s\",equals:\"yes\",groupField:\"g\",sumField:\"v\"}";
+        let src=format!("assert(jsonStringify(csvGroupSum({config},\"{path}\"))==\"{{\\\"x\\\":0}}\")");
+        assert!(run(&src).result.is_ok());
+        for (amount,valid) in [("-9223372036854775808",true),("9223372036854775807",true),
+            ("9223372036854775808",false),("1_0",false),("١",false),("",false)] {
+            std::fs::write(&path,format!("g,v,s\nx,{amount},yes\n")).unwrap();
+            let src=format!("csvGroupSum({config},\"{path}\")");
+            let result=run(&src).result;
+            if valid {assert!(result.is_ok(),"{amount}: {result:?}");}
+            else {
+                let err=result.unwrap_err();
+                assert_eq!(err.class_name(),"ValueError");
+                assert!(err.message().contains("字段不是合法 i64 十进制整数"));
+            }
+        }
+        std::fs::write(&path,b"g,v,s\nx,9223372036854775807,yes\nx,1,yes\nx,-1,yes\n").unwrap();
+        let src=format!("let r=attempt(()=>csvGroupSum({config},\"{path}\"))\nassert(!r.ok && r.error[\"class\"]==\"OverflowError\")");
+        assert!(run(&src).result.is_ok(),"{:?}",run(&src).result.err());
+        std::fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn csv_pipeline_shadowing_argument_order_and_wide_group_result() {
+        let path=fixture("csv-builtin-pipeline.csv",b"g,v,s\nx,1,yes\n");
+        let src=format!(r#"let rows="{path}" |> csvRead()
+assert(rows[0].v=="1")
+let sum="{path}" |> csvGroupSum({{whereField:"s",equals:"yes",groupField:"g",sumField:"v"}})
+assert(sum.x==1)
+var hit=0
+fn once(x){{hit+=1
+x}}
+let bad=attempt(()=>csvRead(once("{path}"),once(1)))
+assert(!bad.ok && hit==2 && bad.error["class"]=="TypeError")
+fn f(){{let csvRead=(p)=>42
+csvRead("irrelevant")}}
+assert(f()==42)"#);
+        let result=run(&src);
+        assert!(result.result.is_ok(),"{:?}",result.result.err());
+        std::fs::remove_file(path).unwrap();
+        let path=fixture("csv-builtin-wide.csv",b"g,v,s\n");
+        let mut data=b"g,v,s\n".to_vec();
+        for n in 0..8193 {data.extend_from_slice(format!("k{n},1,yes\n").as_bytes());}
+        std::fs::write(&path,data).unwrap();
+        let src=format!("let r=csvGroupSum({{whereField:\"s\",equals:\"yes\",groupField:\"g\",sumField:\"v\"}},\"{path}\")\nassert(len(r)==8193)\nassert(r.k0==1 && r.k8192==1)");
+        let result=run(&src);
+        assert!(result.result.is_ok(),"{:?}",result.result.err());
+        std::fs::remove_file(path).unwrap();
+    }
+    #[test]
+    fn csv_native_poll_does_not_consume_ast_steps_and_terminal_attempt_cannot_swallow() {
+        on_eval_stack(||{
+            let path=fixture("csv-builtin-steps.csv",b"g,v,s\nx,1,yes\n");
+            let token=std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let mut interp=Interp::new();
+            interp.limits.max_steps=Some(0);
+            let control=interp.limits.max_steps;
+            assert!(interp.csv_read(&[Value::string(&path)],Span::START).is_ok());
+            let config=Value::object(vec![
+                ("whereField".into(),Value::string("s")),("equals".into(),Value::string("yes")),
+                ("groupField".into(),Value::string("g")),("sumField".into(),Value::string("v"))]);
+            assert!(interp.csv_group_sum(&[config.clone(),Value::string(&path)],Span::START).is_ok());
+            assert_eq!(interp.limits.max_steps,control);
+            interp.limits.cancel=Some(token.clone());
+            token.store(true,std::sync::atomic::Ordering::Release);
+            for result in [interp.csv_read(&[Value::string(&path)],Span::START),
+                interp.csv_group_sum(&[config,Value::string(&path)],Span::START)] {
+                let error=result.unwrap_err();
+                assert_eq!(error.class_name(),"ExecutionLimitError");
+                assert!(!Interp::attempt_recoverable(&error));
+            }
+            std::fs::remove_file(path).unwrap();
+        });
+    }
+    #[cfg(windows)]
+    #[test]
+    fn csv_builtin_releases_handle_after_success_and_failure_in_same_host() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let path=fixture("csv-builtin-release.csv",b"g,v,s\nx,1,yes\n");
+        let open=||std::fs::OpenOptions::new().read(true).share_mode(0).open(&path);
+        let held=std::fs::File::open(&path).unwrap();
+        assert!(open().is_err(),"negative control: live handle blocks exclusive reopen");
+        drop(held);
+        assert!(open().is_ok(),"positive control: live host can reopen");
+        let cfg="{whereField:\"s\",equals:\"yes\",groupField:\"g\",sumField:\"v\"}";
+        for src in [format!("csvRead(\"{path}\")"),format!("csvGroupSum({cfg},\"{path}\")")] {
+            assert!(run(&src).result.is_ok());
+            assert!(open().is_ok(),"success must release owned reader");
+        }
+        std::fs::write(&path,b"g,v,s\nbad\n").unwrap();
+        for src in [format!("csvRead(\"{path}\")"),format!("csvGroupSum({cfg},\"{path}\")")] {
+            assert_eq!(run(&src).result.unwrap_err().class_name(),"ValueError");
+            assert!(open().is_ok(),"error must release owned reader");
+        }
+        std::fs::remove_file(path).unwrap();
+    }
+
+    // =====================================================================
+    // 05D resource evidence: end-to-end mid-run cancel/deadline and release.
+    //
+    // The witness is the cfg(test) thread-local allocator witness in
+    // `crate::csv::tests`. It observes only exact-size allocations made on the
+    // arming thread, so it can be armed on the evaluator big-stack thread and
+    // fire at the Nth matching allocation. We flag 257-byte allocations: the
+    // final object builder copies each key via `String::with_capacity(key.len())`,
+    // which is exactly 257 bytes for a 257-ASCII-byte CSV group key.
+    // =====================================================================
+
+    fn parse_program(src: &str) -> Program {
+        crate::parser::parse(&crate::lexer::lex(src, 0).unwrap()).unwrap()
+    }
+
+    // Run a real LFZ program on the evaluator big-stack thread with caller limits,
+    // arming the allocation witness on that same thread. Returns the run and the
+    // number of matching-size allocations observed before the guard dropped.
+    fn run_armed<F>(src: String, limits: EvalLimits, arm: F) -> (TracedRun, usize)
+    where
+        F: FnOnce() -> crate::csv::tests::WitnessGuard + Send,
+    {
+        on_eval_stack(move || {
+            let program = parse_program(&src);
+            let guard = arm();
+            let run = eval_module_traced_on_thread_with_args_and_limits(&program, &[], limits);
+            let copies = guard.copies();
+            drop(guard);
+            (run, copies)
+        })
+    }
+
+    // One 257-byte ASCII key per group; every row matches the filter with sum 1.
+    fn group_csv(path: &str, groups: usize) {
+        let mut data = String::with_capacity(groups * 262 + 8);
+        data.push_str("g,v,s\n");
+        for n in 0..groups {
+            data.push_str(&format!("{n:0257}"));
+            data.push_str(",1,yes\n");
+        }
+        std::fs::write(path, data.as_bytes()).unwrap();
+    }
+
+    fn group_sum_src(path: &str) -> String {
+        // `csvGroupSum` starts at line 2, col 19: the Call node / LFZ call span.
+        format!(
+            "let cfg={{whereField:\"s\",equals:\"yes\",groupField:\"g\",sumField:\"v\"}}\n\
+             let r=attempt(()=>csvGroupSum(cfg,\"{path}\"))\nassert(false)\n0"
+        )
+    }
+
+    // Count 257-byte allocations without firing. Construction is the final `groups`
+    // per-key copies, so `total - groups` is the reader+aggregation prefix.
+    fn group_sum_prefix(path: &str, groups: usize) -> (String, usize) {
+        let src = group_sum_src(path);
+        let token = Arc::new(AtomicBool::new(false));
+        let (_run, total) = run_armed(
+            src.clone(),
+            EvalLimits { cancel: Some(token.clone()), ..Default::default() },
+            {
+                let t = token.clone();
+                move || crate::csv::tests::WitnessGuard::record_cancel_on_allocation_at(257, t, usize::MAX)
+            },
+        );
+        assert!(!token.load(AtomicOrdering::Acquire), "counter mode must never fire");
+        assert_eq!(total, 4 * groups,
+            "allocation model (reader+aggregation+construction = 4/group) drifted: {total}");
+        (src, total - groups)
+    }
+
+    #[test]
+    fn csv_group_sum_cancel_inside_final_index_construction_stops_at_internal_poll() {
+        let path = fixture("csv-builtin-construct-cancel.csv", b"");
+        let groups = 10_000usize;
+        group_csv(&path, groups);
+        let (src, pre) = group_sum_prefix(&path, groups);
+
+        let token = Arc::new(AtomicBool::new(false));
+        let (run, copies) = run_armed(
+            src,
+            EvalLimits { cancel: Some(token.clone()), ..Default::default() },
+            {
+                let t = token.clone();
+                move || crate::csv::tests::WitnessGuard::record_cancel_on_allocation_at(257, t, pre + 1)
+            },
+        );
+        // `attempt` is non-recoverable for ExecutionLimit, so the whole program
+        // stops here: `assert(false)` is never reached and no value is published.
+        let err = run.result.expect_err("cancel inside construction must not be swallowed by attempt");
+        assert_eq!(err.class_name(), "ExecutionLimitError");
+        assert!(matches!(*err, LzError::ExecutionLimit {
+            reason: crate::error::ExecutionLimitReason::Cancelled, ..
+        }), "{err}");
+        assert_eq!(err.span(), Some(Span::new(2, 19)), "LFZ call span");
+        // Prefix (reader+header+aggregation) completed; the first final-construction
+        // key copy fired. The builder polls its cumulative 8192-byte accumulator
+        // inside the index loop (257-byte keys reach it after 32 copies), so the
+        // internal check must stop here. An implementation that skips the internal
+        // polls would copy all `groups` keys before any outward poll.
+        assert!(copies > pre, "witness fired before final construction: {copies} <= {pre}");
+        assert!(copies <= pre + 8192,
+            "{} construction key copies exceed one internal poll window", copies - pre);
+        assert!(copies < pre + groups,
+            "skipping the internal polls would copy all {groups} keys");
+        println!("[05D-construct] groups={groups} prefix={pre} copies={copies} total={} \
+                  construction_copies={}", pre + groups, copies - pre);
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn csv_group_sum_cancel_at_last_aggregation_copy_never_enters_construction() {
+        let path = fixture("csv-builtin-preconstruct-cancel.csv", b"");
+        let groups = 10_000usize;
+        group_csv(&path, groups);
+        let (src, pre) = group_sum_prefix(&path, groups);
+
+        let token = Arc::new(AtomicBool::new(false));
+        let (run, copies) = run_armed(
+            src,
+            EvalLimits { cancel: Some(token.clone()), ..Default::default() },
+            {
+                let t = token.clone();
+                move || crate::csv::tests::WitnessGuard::record_cancel_on_allocation_at(257, t, pre)
+            },
+        );
+        let err = run.result.expect_err("last aggregation cancel must terminate");
+        assert_eq!(err.class_name(), "ExecutionLimitError");
+        assert!(matches!(*err, LzError::ExecutionLimit {
+            reason: crate::error::ExecutionLimitReason::Cancelled, ..
+        }), "{err}");
+        assert_eq!(err.span(), Some(Span::new(2, 19)));
+        // Firing on the last pre-construction allocation means the per-row poll
+        // aborts before `try_object_with_poll` is entered: zero construction copies.
+        assert_eq!(copies, pre, "no construction key copy may follow the last aggregation copy");
+        println!("[05D-last-agg] groups={groups} prefix={pre} copies={copies} construction_copies=0");
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn csv_read_cancel_mid_record_decode_after_open_terminates_before_publish() {
+        let key = "a".repeat(257);
+        let path = fixture("csv-builtin-read-cancel.csv",
+            format!("g,v,s\n{key},1,yes\n").as_bytes());
+        let src = format!("let r=attempt(()=>csvRead(\"{path}\"))\nassert(false)\n0");
+        let token = Arc::new(AtomicBool::new(false));
+        let (run, copies) = run_armed(
+            src,
+            EvalLimits { cancel: Some(token.clone()), ..Default::default() },
+            {
+                let t = token.clone();
+                move || crate::csv::tests::WitnessGuard::record_cancel_on_allocation_at(257, t, 1)
+            },
+        );
+        // `CsvReader::open` already succeeded; the first 257-byte allocation is this
+        // row's decoded group field, so the cancel lands mid-decode, not at entry.
+        let err = run.result.expect_err("mid-decode cancel must not be swallowed by attempt");
+        assert_eq!(err.class_name(), "ExecutionLimitError");
+        assert!(matches!(*err, LzError::ExecutionLimit {
+            reason: crate::error::ExecutionLimitReason::Cancelled, ..
+        }), "{err}");
+        assert_eq!(err.span(), Some(Span::new(1, 19)), "LFZ call span");
+        assert_eq!(copies, 1, "first 257-byte allocation is the decoded record field");
+        println!("[05D-read] key_len=257 copies={copies} (first 257-byte alloc = decoded field)");
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn csv_group_sum_deadline_inside_final_index_construction() {
+        let path = fixture("csv-builtin-construct-deadline.csv", b"");
+        let groups = 10_000usize;
+        group_csv(&path, groups);
+        let (src, pre) = group_sum_prefix(&path, groups);
+
+        let deadline = Instant::now() + Duration::from_millis(1000);
+        assert!(Instant::now() < deadline, "deadline must be future at entry");
+        let (run, copies) = run_armed(
+            src,
+            EvalLimits { deadline: Some(deadline), ..Default::default() },
+            move || crate::csv::tests::WitnessGuard::record_deadline_on_allocation_at(257, deadline, pre + 1),
+        );
+        let err = run.result.expect_err("deadline inside construction must terminate");
+        assert_eq!(err.class_name(), "ExecutionLimitError");
+        assert!(matches!(*err, LzError::ExecutionLimit {
+            reason: crate::error::ExecutionLimitReason::Deadline, ..
+        }), "{err}");
+        assert_eq!(err.span(), Some(Span::new(2, 19)));
+        assert!(copies > pre && copies <= pre + 8192 && copies < pre + groups,
+            "deadline must stop at the internal poll: {copies} vs prefix {pre}");
+        println!("[05D-deadline] groups={groups} prefix={pre} copies={copies} construction_copies={}",
+            copies - pre);
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn csv_group_sum_cancel_precedes_deadline_at_the_same_construction_event() {
+        let path = fixture("csv-builtin-priority.csv", b"");
+        let groups = 10_000usize;
+        group_csv(&path, groups);
+        let (src, pre) = group_sum_prefix(&path, groups);
+
+        let token = Arc::new(AtomicBool::new(false));
+        let deadline = Instant::now() + Duration::from_millis(1000);
+        assert!(Instant::now() < deadline, "deadline must be future at entry");
+        let (run, copies) = run_armed(
+            src,
+            EvalLimits { cancel: Some(token.clone()), deadline: Some(deadline), ..Default::default() },
+            {
+                let t = token.clone();
+                move || crate::csv::tests::WitnessGuard::record_cancel_and_deadline_on_allocation(
+                    257, t, deadline, pre + 1)
+            },
+        );
+        // Both stop conditions become true at the same allocation; the consumer's
+        // cancel-first check must report Cancelled, never Deadline.
+        let err = run.result.expect_err("combined stop must terminate");
+        assert_eq!(err.class_name(), "ExecutionLimitError");
+        assert!(matches!(*err, LzError::ExecutionLimit {
+            reason: crate::error::ExecutionLimitReason::Cancelled, ..
+        }), "cancel must take priority over deadline: {err}");
+        assert_eq!(err.span(), Some(Span::new(2, 19)));
+        assert!(copies > pre && copies <= pre + 8192 && copies < pre + groups);
+        println!("[05D-priority] groups={groups} prefix={pre} copies={copies} reason=Cancelled");
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn csv_group_sum_cancel_holds_and_releases_real_host_file_during_same_call() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let path = fixture("csv-builtin-live-release.csv", b"");
+        let groups = 10_000usize;
+        group_csv(&path, groups);
+        let (src, pre) = group_sum_prefix(&path, groups);
+        let open = || std::fs::OpenOptions::new().read(true).share_mode(0).open(&path);
+
+        // Live-host controls: an external handle blocks share_mode(0), dropping it
+        // makes the same live host reopen succeed.
+        let held = std::fs::File::open(&path).unwrap();
+        assert!(open().is_err(), "negative control: a live host handle blocks exclusive reopen");
+        drop(held);
+        assert!(open().is_ok(), "positive control: the same live host can reopen");
+
+        let token = Arc::new(AtomicBool::new(false));
+        let entered = Arc::new(AtomicBool::new(false));
+        let release = Arc::new(AtomicBool::new(false));
+        let src2 = src.clone();
+        let (token2, entered2, release2) = (token.clone(), entered.clone(), release.clone());
+        std::thread::scope(|s| {
+            let handle = s.spawn(move || {
+                on_eval_stack(move || {
+                    let program = parse_program(&src2);
+                    let limits = EvalLimits { cancel: Some(token2.clone()), ..Default::default() };
+                    let guard = crate::csv::tests::WitnessGuard::record_cancel_and_pause_on_allocation(
+                        257, token2, entered2, release2, pre + 1);
+                    let run = eval_module_traced_on_thread_with_args_and_limits(&program, &[], limits);
+                    let copies = guard.copies();
+                    drop(guard);
+                    let err = run.result.expect_err("paused cancel must terminate the builtin");
+                    assert_eq!(err.class_name(), "ExecutionLimitError");
+                    assert!(matches!(*err, LzError::ExecutionLimit {
+                        reason: crate::error::ExecutionLimitReason::Cancelled, ..
+                    }), "{err}");
+                    assert_eq!(err.span(), Some(Span::new(2, 19)));
+                    assert!(copies > pre && copies <= pre + 8192 && copies < pre + groups,
+                        "internal poll: {copies} vs prefix {pre}");
+                })
+            });
+            let start = Instant::now();
+            while !entered.load(AtomicOrdering::Acquire) {
+                if start.elapsed() > Duration::from_secs(10) { break; }
+                std::thread::yield_now();
+            }
+            let saw = entered.load(AtomicOrdering::Acquire);
+            // Probe the live host while the builtin is paused inside construction.
+            // Record only, release first, then assert (a failed assert must not hang
+            // the paused worker waiting for `release`).
+            let mid_ok = saw.then(|| open().is_ok());
+            release.store(true, AtomicOrdering::Release);
+            handle.join().unwrap();
+            assert!(saw, "witness never reached final construction");
+            assert_eq!(mid_ok, Some(false),
+                "negative control: builtin must hold the real file mid-call");
+            println!("[05D-live] groups={groups} prefix={pre} mid_call_exclusive_open_ok={mid_ok:?}");
+        });
+        // After the terminal return the owned reader is finished, so the same live
+        // host can take an exclusive handle on the file.
+        assert!(open().is_ok(), "positive control: terminal return releases the OS handle");
+        std::fs::remove_file(path).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod t30_record_tests {
+    use super::*;
+    use crate::ast::{RecordBinding, RecordType, Spanned};
+    use std::sync::{Arc, atomic::{AtomicBool, Ordering as AtomicOrdering}};
+
+    fn parsed(src: &str) -> Program {
+        crate::parser::parse(&crate::lexer::lex(src, 0).unwrap()).unwrap()
+    }
+    fn run(src: &str) -> TracedRun {
+        on_eval_stack(move || eval_module_traced_on_thread(&parsed(src)))
+    }
+    fn binding(name: &str, expected: RecordType, line: u32, col: u32) -> RecordBinding {
+        RecordBinding { name: name.into(), name_span: Span::new(line, col),
+            type_span: Span::new(line, col + name.len() as u32 + 2), expected }
+    }
+    #[test]
+    fn record_executes_four_types_and_preserves_global_and_local_capture() {
+        let source = "let x=1\nfn old()=>x\nlet {x:int, f:float, s:string, b:bool}={x:2,f:1.5,s:\"ok\",b:true}\nassert(old()==2)\nfn localCase(){let x=1\nfn oldLocal()=>x\nlet {x:int}={x:2}\nassert(oldLocal()==1)\nx}\nassert(localCase()==2)\nassert(f==1.5 && s==\"ok\" && b)\nx";
+        assert_eq!(run(source).result.unwrap().to_string(), "2");
+    }
+    #[test]
+    fn record_missing_and_wrong_field_have_name_span_and_source_has_let_span() {
+        for (source, class, span, message) in [
+            ("let {x:int,y:bool}={x:1}", "FieldError", Span::new(1,12), "y"),
+            ("let {x:int,y:bool}={x:1,y:2}", "TypeError", Span::new(1,12), "bool"),
+            ("let {x:int}=1", "TypeError", Span::new(1,1), "struct"),
+            ("struct X{}\nlet {x:int}=X", "TypeError", Span::new(2,1), "struct definition"),
+        ] {
+            let r=run(source); let e=r.result.unwrap_err();
+            assert_eq!(e.class_name(),class,"{source}: {e}");
+            assert_eq!(e.span(),Some(span),"{source}: {e}");
+            assert!(e.message().contains(message),"{source}: {e}");
+        }
+    }
+    #[test]
+    fn hand_built_invalid_pattern_does_not_evaluate_rhs() {
+        on_eval_stack(|| {
+            for bindings in [vec![], vec![binding("x",RecordType::Int,2,6),
+                binding("x",RecordType::Bool,2,12)]] {
+                let mut p=parsed("var n=0\nlet {x:int}={x:1}");
+                let StmtKind::RecordDecl{bindings: slot,..}=&mut p.stmts[1].node else {panic!()};
+                *slot=bindings;
+                let mut i=Interp::new();
+                let scope=Scope{env:Rc::clone(&i.globals),captured:Rc::new(Vec::new()),self_val:None};
+                assert!(i.exec_stmt(&p.stmts[0],&scope).is_ok());
+                assert!(i.exec_stmt(&p.stmts[1],&scope).is_err());
+                assert!(i.lookup(&scope,"x").is_none());
+            }
+        });
+    }
+    #[test]
+    fn record_attempt_does_not_publish_partial_targets_and_rhs_runs_once() {
+        let src="var n=0\nfn bump(){n+=1\nn}\nlet x=9\nlet r=attempt(()=>{let {x:int,y:bool}={x:bump(),y:1}})\nassert(!r.ok)\nassert(n==1 && x==9)\nlet {x:int,y:bool}={x:2,y:true}\nassert(x==2 && y)\n1";
+        assert_eq!(run(src).result.unwrap().to_string(),"1");
+    }
+    #[test]
+    fn record_precommit_cancel_and_deadline_leave_old_binding_untouched() {
+        on_eval_stack(|| {
+            for deadline in [false,true] {
+                let token=Arc::new(AtomicBool::new(false));
+                let mut i=Interp::new();
+                i.limits.cancel=Some(token.clone());
+                let p=parsed("let {x:int}={x:2}");
+                let scope=Scope{env:Rc::clone(&i.globals),captured:Rc::new(Vec::new()),self_val:None};
+                scope.env.borrow_mut().define_named("x",Value::Int(1),false);
+                // This is a control for the non-publishing path; integration tests
+                // exercise cancellation after the RHS independently.
+                if deadline { i.limits.deadline=Some(std::time::Instant::now()); }
+                else { token.store(true,AtomicOrdering::Release); }
+                let Err(e)=i.exec_stmt(&p.stmts[0],&scope) else {panic!("expected limit")};
+                assert_eq!(e.class_name(),"ExecutionLimitError");
+                assert_eq!(i.lookup(&scope,"x").unwrap().to_string(),"1");
+            }
+        });
+    }
+    #[test]
+    fn record_precommit_stop_after_rhs_and_field_validation_never_publishes() {
+        use crate::csv::tests::WitnessGuard;
+        use std::time::{Duration, Instant};
+        on_eval_stack(|| {
+            // Only binding.name.clone() in the successful field-validation path
+            // requests this exact 257-byte allocation. Parsing, row creation,
+            // declaration and old-cell capture finish before arming the witness.
+            let name="p".repeat(257);
+            let program=parsed(&format!(
+                "var side=0\nfn make(){{side+=1\nrow}}\nlet {{{name}:int}}=make()"));
+            for deadline_case in [false,true] {
+                let mut interp=Interp::new();
+                let root=Scope{env:interp.globals.clone(),captured:Rc::new(vec![]),self_val:None};
+                assert!(interp.exec_stmts(&program.stmts[..2],&root).is_ok());
+                root.env.borrow_mut().define_named("row",
+                    Value::object(vec![(name.clone(),Value::Int(42))]),false);
+                let scope=root.child();
+                let old_slot=scope.env.borrow_mut().define_named(&name,Value::Int(9),false);
+                let old_cell=scope.env.borrow_mut().capture_local(0).unwrap();
+                let old_slots=scope.env.borrow().slot_count();
+                let token=Arc::new(AtomicBool::new(false));
+                let deadline=Instant::now()+Duration::from_secs(1);
+                interp.limits.cancel=Some(token.clone());
+                interp.limits.deadline=deadline_case.then_some(deadline);
+
+                // Negative control: real RHS evaluation on the same interpreter,
+                // under the same 257-byte witness, cannot trip it. Reset the
+                // RHS side effect before exercising the whole statement.
+                let StmtKind::RecordDecl{init,..}=&program.stmts[2].node else {panic!()};
+                let rhs_guard=WitnessGuard::record_cancel_on_allocation(name.len(),token.clone());
+                let rhs=interp.eval_expr(init,&scope);
+                assert!(matches!(rhs,Ok(Flow::Value(Value::Struct(_)))));
+                assert_eq!(rhs_guard.copies(),0,"RHS must not trigger witness");
+                assert!(!token.load(AtomicOrdering::Acquire));
+                drop(rhs_guard);
+                assert_eq!(interp.lookup(&root,"side").unwrap().as_int(),Some(1));
+                assert!(root.env.borrow_mut().set_local(0,Value::Int(0)));
+
+                assert!(!token.load(AtomicOrdering::Acquire));
+                assert!(Instant::now()<deadline,"deadline must be future at statement entry");
+                let guard=if deadline_case {
+                    WitnessGuard::record_deadline_on_allocation(name.len(),deadline)
+                } else {
+                    WitnessGuard::record_cancel_on_allocation(name.len(),token.clone())
+                };
+                let result=interp.exec_stmt(&program.stmts[2],&scope);
+                let hits=guard.copies();
+                drop(guard);
+                let Err(error)=result else {panic!("without precommit poll the new slot is published")};
+                assert_eq!(hits,1,"only the validated binding clone should trigger");
+                assert_eq!(error.class_name(),"ExecutionLimitError");
+                assert_eq!(error.span(),Some(program.stmts[2].span));
+                assert!(matches!(*error,LzError::ExecutionLimit{
+                    reason:crate::error::ExecutionLimitReason::Deadline,..}) == deadline_case,
+                    "{error}");
+                assert!(matches!(*error,LzError::ExecutionLimit{
+                    reason:crate::error::ExecutionLimitReason::Cancelled,..}) != deadline_case,
+                    "{error}");
+                assert_eq!(interp.lookup(&root,"side").unwrap().as_int(),Some(1),
+                    "the RHS side effect is not rolled back");
+                assert_eq!(scope.env.borrow().slot_count(),old_slots);
+                assert_eq!(scope.env.borrow().local_index(&name),Some(0));
+                assert_eq!(scope.env.borrow().get_local(0).unwrap().as_int(),Some(9));
+                assert_eq!(old_cell.borrow().as_int(),Some(9));
+                assert_eq!(old_slot,scope.env.borrow().first_slot());
+            }
+        });
+    }
+    #[test]
+    fn record_allocation_witness_ignores_foreign_thread_and_disarms() {
+        use crate::csv::tests::WitnessGuard;
+        let token=Arc::new(AtomicBool::new(false));
+        let guard=WitnessGuard::record_cancel_on_allocation(257,token.clone());
+        std::thread::spawn(|| unsafe {
+            let layout=std::alloc::Layout::from_size_align(257,1).unwrap();
+            let p=std::hint::black_box(std::alloc::alloc(layout));
+            assert!(!p.is_null());
+            std::ptr::write_volatile(p,7);
+            assert_eq!(std::ptr::read_volatile(p),7);
+            std::alloc::dealloc(p,layout);
+        }).join().unwrap();
+        assert_eq!(guard.copies(),0);
+        assert!(!token.load(AtomicOrdering::Acquire));
+        drop(guard);
+        unsafe {
+            let layout=std::alloc::Layout::from_size_align(257,1).unwrap();
+            let p=std::hint::black_box(std::alloc::alloc(layout));
+            assert!(!p.is_null());
+            std::ptr::write_volatile(p,9);
+            assert_eq!(std::ptr::read_volatile(p),9);
+            std::alloc::dealloc(p,layout);
+        }
+        assert!(!token.load(AtomicOrdering::Acquire));
+    }
+    #[test]
+    fn record_method_field_is_visible_and_new_closure_sees_new_local_slot() {
+        let source="fn local(){let x=1\nfn old()=>x\nlet {x:int}={x:2}\nfn fresh()=>x\nassert(old()==1 && fresh()==2)\nold()+fresh()}\nassert(local()==3)\nstruct Box {fn read()=>1}\nlet {read:int}=Box{}\n";
+        let result=run(source);
+        let err=result.result.unwrap_err();
+        assert_eq!(err.class_name(),"TypeError");
+        assert!(err.message().contains("function"),"{err}");
+    }
+    #[test]
+    fn record_while_iterations_escape_without_leaking_binding() {
+        let src="var i=0\nvar fs=[]\nwhile i<3 {let {x:int}={x:i}\nfs=push(()=>x,fs)\ni+=1}\nassert(map((f)=>f(),fs)==[0,1,2])\nlet r=attempt(()=>x)\nassert(!r.ok)";
+        let result=run(src);assert!(result.result.is_ok(),"{:?}",result.result);
+    }
+    #[test]
+    fn record_repl_rebinding_and_error_recovery() {
+        on_eval_stack(||{
+            let mut repl=ReplSession::new(ReplConfig::default()).unwrap();
+            for src in ["let x=1","fn old()=>x","let {x:int}={x:2}"] {
+                assert!(repl.eval_cell(src).unwrap().unwrap().result.is_ok(),"{src}");
+            }
+            assert_eq!(repl.eval_cell("old()").unwrap().unwrap().result.unwrap().to_string(),"2");
+            assert_eq!(repl.eval_cell("let {x:int,y:bool}={x:3,y:4}")
+                .unwrap().unwrap().result.unwrap_err().class_name(),"TypeError");
+            assert_eq!(repl.eval_cell("x").unwrap().unwrap().result.unwrap().to_string(),"2");
+        });
+    }
+    #[test]
+    fn record_graph_all_names_export_and_invalid_patterns_preflight() {
+        on_eval_stack(||{
+            let mut g=super::t16_c_tests::graph(&[
+                "import lib from \"./lib.lfz\"\nassert(lib.x==2 && lib.y==true)",
+                "let {x:int,y:bool}={x:2,y:true}\nexport x,y"]);
+            let out=eval_graph_traced_on_thread_with_args(&g,&[]).unwrap();
+            assert!(out.result.is_ok(),"{:?}",out.result);
+            for invalid in 0..2 {
+                let StmtKind::RecordDecl{bindings,..}=&mut g.units[1].program.stmts[0].node else {panic!()};
+                if invalid==0 { bindings.clear(); }
+                else { *bindings=vec![binding("x",RecordType::Int,1,6),binding("x",RecordType::Bool,1,12)]; }
+                assert!(matches!(eval_graph_traced_on_thread_with_args(&g,&[]),
+                    Err(GraphExecutionError::InvalidGraph{..})));
+            }
+        });
+    }
+    #[test]
+    fn record_exact_type_and_ordered_dump_visible_chain() {
+        let result=run("let {z:int,a:string}={z:1,a:\"s\"}\nassert(z==1 && a==\"s\")");
+        assert!(result.result.is_ok(),"{:?}",result.result);
+        let err=run("let {v:float}={v:1}").result.unwrap_err();
+        assert_eq!(err.class_name(),"TypeError");
+        assert!(err.message().contains("float"));
+        on_eval_stack(||{
+            let p=parsed("let x=0\nlet {z:int,a:string}={z:1,a:\"s\"}");
+            let mut i=Interp::new();
+            let scope=Scope{env:i.globals.clone(),captured:Rc::new(vec![]),self_val:None};
+            assert!(i.exec_stmts(&p.stmts,&scope).is_ok());
+            assert_eq!(render_dump(&i.visible_entries(&scope)),
+                "x ： 0\nz ： 1\na ： s\n");
+        });
+    }
+    #[test]
+    fn hand_built_invalid_bindings_precede_effectful_rhs() {
+        on_eval_stack(|| {
+            for duplicate in [false,true] {
+                let mut p=parsed("var n=0\nfn bump(){n+=1\n{x:1}}\nlet {x:int}=bump()");
+                let StmtKind::RecordDecl{bindings,..}=&mut p.stmts[2].node else {panic!()};
+                if duplicate {bindings.push(binding("x",RecordType::Bool,4,12));}
+                else {bindings.clear();}
+                let mut i=Interp::new();
+                let scope=Scope{env:i.globals.clone(),captured:Rc::new(vec![]),self_val:None};
+                assert!(i.exec_stmts(&p.stmts[..2],&scope).is_ok());
+                let err=match i.exec_stmt(&p.stmts[2],&scope){Err(e)=>e,Ok(_)=>panic!("must reject")};
+                assert_eq!(err.class_name(),"SyntaxError");
+                if duplicate {assert_eq!(err.span(),Some(Span::new(4,12)));}
+                assert_eq!(i.lookup(&scope,"n").unwrap().to_string(),"0");
+            }
+        });
+    }
+    #[test]
+    fn graph_defense_rejects_record_second_name_import_collision() {
+        on_eval_stack(||{
+            let mut g=super::t16_c_tests::graph(&[
+                "import lib from \"./lib.lfz\"\nlet {x:int,y:int}={x:1,y:2}\n1",
+                "let n=1"]);
+            let StmtKind::RecordDecl{bindings,..}=&mut g.units[0].program.stmts[1].node else {panic!()};
+            bindings[1].name="lib".into();
+            assert!(matches!(eval_graph_traced_on_thread_with_args(&g,&[]),
+                Err(GraphExecutionError::InvalidGraph{..})));
+        });
+    }
+    #[test]
+    fn record_module_global_rebinding_and_inherited_local_capture() {
+        on_eval_stack(|| {
+            let g=super::t16_c_tests::graph(&[
+                "import lib from \"./lib.lfz\"\nassert(lib.old()==2)",
+                "let x=1\nfn old()=>x\nlet {x:int}={x:2}\nexport old"]);
+            let result=eval_graph_traced_on_thread_with_args(&g,&[]).unwrap();
+            assert!(result.result.is_ok(),"{:?}",result.result);
+        });
+        let result=run("fn outer(){let x=1\nfn mid(){fn inner()=>x\ninner}\nlet old=mid()\nlet {x:int}={x:2}\nassert(old()==1)\nold}\nlet f=outer()\nassert(f()==1)");
+        assert!(result.result.is_ok(),"{:?}",result.result);
+    }
+    #[test]
+    fn attempt_only_recovers_csvsum_not_capacity_or_execution_limits() {
+        let span=Span::new(1,1);
+        assert!(Interp::attempt_recoverable(&overflow(span,OverflowMsg::CsvSum{
+            offset:0,line:1,column:1,record:1,field:1})));
+        assert!(!Interp::attempt_recoverable(&crate::error::execution_limit(
+            crate::error::ExecutionLimitReason::StepBudget,span)));
     }
 }

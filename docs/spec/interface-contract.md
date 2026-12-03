@@ -1099,3 +1099,22 @@ join 在同步校验和拼接期间可直接持数组不可变借用，由该借
 
 ### 28.4 验收
 覆盖首项索引 0、中间匹配、空或无匹配 nil、管道、索引基于快照与嵌套共享、首次匹配后的回调副作用不会发生。核实非 callable/非数组/非 bool 错误、空数组回调 arity 边界、回调报错及执行限额原样传播。覆盖局部、捕获、全局同名和已绑定非函数。join 复用原输出及参数错误测试，至少覆盖空数组、单元素、多元素和首个非法元素。
+
+## 30. T30 AST、原子绑定及共享 CSV 契约（2026-12-03 定稿）
+
+规范性实施细则完整列于 [T30-contract.md](./T30-contract.md) §1–§8，属于本接口契约的组成部分；不是提案或可任选建议。语法见 syntax §7/§30；求值见 semantics §30。
+
+| 交接面 | 固定契约 |
+|---|---|
+| AST（core） | `StmtKind::RecordDecl { bindings: Vec<RecordBinding>, init: Expr }`；`RecordBinding { name: String, name_span: Span, type_span: Span, expected: RecordType }`；`RecordType { Int, Float, String, Bool }`。外层 `Stmt.span` 指向 let，两个字段 Span 分别指向 IDENT/标签首字符 |
+| Env（runtime） | `pub(crate) fn define_immutable_batch(&mut self, bindings: Vec<(String, Value)>)`；先完整暂存验证，再一次借用环境发布；不更新旧槽、不在提交中调用用户代码或 poll |
+| 求值器（runtime） | 新 RecordDecl 执行分支；私有 `csv_read(&mut self,args:&[Value],span:Span)->R<Value>` / `csv_group_sum(...) -> R<Value>`；复用同会话 native cancel/deadline，不创建新 Interp |
+| CSV（runtime） | 新内部 `src/csv.rs`，唯一状态机与 `CsvReader<R: Read>`；精确类型/方法/错误见 T30-contract §5；两内置禁止复制解析算法 |
+| 对象构造（runtime） | value.rs新增crate内部 `Value::try_object_with_poll<E,F>(fields:Vec<(String,Value)>,poll:&mut F)->Result<Value,E>` 及对应 `StructObj::try_from_fields_with_poll`，`F:FnMut()->Result<(),E>`，E无额外约束。保插入序/first-match、索引内部按键复制字节/完成字段双8192计数poll、Err丢弃部分对象；完整所有权/计数/包装规则见T30-contract §5.1。两CSV构造必须走此路径，旧object/from_fields不变，value不绑定Env/Invoke/Interp |
+| 注册（runtime/tooling） | BUILTIN_NAMES 字母序 77→79；两个名称都是 context-only 特殊内置，不进入普通/HOF 表（合计仍73、HOF仍8）；tooling 唯一在 lib.rs 注册 `pub(crate) mod csv;` |
+| 错误（core） | 扩展 SyntaxMsg/TypeMsg/ValueMsg/OverflowMsg，保13类和 Span/TraceFrame/Result shape；精确变体、模板、attempt 白名单增量见 T30-contract §6 |
+| 全部消费者 | 更新 parser 深度/安全析构/声明分析、modules 顶层名字与冲突、evaluator graph 防御/闭包/while 声明识别等遍历；不得遗漏新节点而误用无声明优化 |
+
+无上下文 `builtins::call/call_with` 遇两个 CSV 名称 → TypeError::BadOperands(op=名称,lt="function",rt="evaluator context")，在 arity 检查前拒绝，不执行 IO。正常求值中用户绑定（局部/捕获/当前模块全局）优先；未绑定直接调用才回落 CSV 内置。无新 CLI flag、外部能力、第三方依赖或一等内置载荷。旧公开函数签名保持，所有验收清单见 T30-contract §8；必须保留旧测试与 R304 原门槛。
+
+G02捕获边界：Env批发布不更新旧槽，但只有实际局部/继承捕获闭包保旧cell；globals（含入口/模块/REPL根）仍由原lookup/home动态查最新同名槽。T30-contract §2的全局2/局部1是强制判据，不新增全局快照。G01/G02本次修订须独立复审通过后才可放行实现。

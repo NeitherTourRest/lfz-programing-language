@@ -25,6 +25,8 @@ pub type R<T> = Result<T, Box<LzError>>;
 /// `SyntaxError` 的细分消息，涵盖基础语法、模块和 REPL 契约。
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum SyntaxMsg {
+    RecordDuplicate { name: String },
+    RecordType { name: String },
     ModuleDeclTopLevel,
     ImportOrder,
     ModulePath,
@@ -87,6 +89,8 @@ impl SyntaxMsg {
     #[must_use]
     pub fn message(&self) -> String {
         match self {
+            SyntaxMsg::RecordDuplicate { name } => format!("记录解构重复绑定：{name}"),
+            SyntaxMsg::RecordType { name } => format!("记录解构不支持类型标签：{name}"),
             SyntaxMsg::ModuleDeclTopLevel => "模块声明只能出现在文件顶层".into(),
             SyntaxMsg::ImportOrder => "import 必须位于其它顶层语句之前".into(),
             SyntaxMsg::ModulePath => "模块路径必须是非空的相对 .lfz 字符串（不含插值或 NUL）".into(),
@@ -141,6 +145,9 @@ impl SyntaxMsg {
 /// `TypeError` 的细分消息，见 `semantics.md` §8.1。
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum TypeMsg {
+    RecordSource { actual: String },
+    RecordField { name: String, expected: String, actual: String },
+    CsvConfigType { name: String, actual: String },
     /// `运算符 '{op}' 不支持 {lt} 与 {rt}`
     BadOperands { op: String, lt: String, rt: String },
     /// `条件必须是 bool，得到 {t}`
@@ -163,6 +170,9 @@ impl TypeMsg {
     #[must_use]
     pub fn message(&self) -> String {
         match self {
+            TypeMsg::RecordSource { actual } => format!("记录解构需要 struct 实例，得到 {actual}"),
+            TypeMsg::RecordField { name, expected, actual } => format!("记录解构字段 '{name}' 期待 {expected}，得到 {actual}"),
+            TypeMsg::CsvConfigType { name, actual } => format!("CSV 配置字段 '{name}' 必须是 string，得到 {actual}"),
             TypeMsg::BadOperands { op, lt, rt } => {
                 format!("运算符 '{op}' 不支持 {lt} 与 {rt}")
             }
@@ -193,6 +203,7 @@ impl TypeMsg {
 /// 运行时可分配上限（`range` 超大 `n` / `repeat` 结果过长），与「`i64` 数值溢出」区分。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum OverflowMsg {
+    CsvSum { offset: u64, line: u64, column: u64, record: u64, field: usize },
     /// `整数溢出：结果超出 i64 范围`（涵盖 `int` 运算溢出与 `int(float)` 的 `±Inf` / 截断超界）。
     IntegerOutOfRange,
     /// `容量溢出：所需容量超出可分配上限`（**无字段**；容器 / 字符串构造所需容量超出可分配上限，
@@ -205,6 +216,7 @@ impl OverflowMsg {
     #[must_use]
     pub fn message(&self) -> String {
         match self {
+            OverflowMsg::CsvSum { offset, line, column, record, field } => format!("CSV 求和超出 i64 范围（记录 {record}，行 {line}，字节列 {column}，字段 {field}，字节偏移 {offset}）"),
             OverflowMsg::IntegerOutOfRange => "整数溢出：结果超出 i64 范围".to_string(),
             OverflowMsg::Capacity => "容量溢出：所需容量超出可分配上限".to_string(),
         }
@@ -214,6 +226,9 @@ impl OverflowMsg {
 /// `ValueError` 子消息 —— 既有值/JSON消息及 §23.2/§24.3/§25.3 的子进程、HTTP、逐行消息。
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum ValueMsg {
+    CsvConfig { reason: String, name: String },
+    CsvPathNul,
+    CsvData { offset: u64, line: u64, column: u64, record: u64, field: usize, reason: String },
     /// `无法把 {src} 转换为 {dst}（'{text}'）`
     Convert {
         src: String,
@@ -290,6 +305,10 @@ impl ValueMsg {
     #[must_use]
     pub fn message(&self) -> String {
         match self {
+            ValueMsg::CsvConfig { reason, name } => format!("CSV 配置{reason}字段：{name}"),
+            ValueMsg::CsvPathNul => "CSV 路径不能包含 NUL".into(),
+            ValueMsg::CsvData { offset, line, column, record, field, reason } =>
+                format!("CSV 错误（记录 {record}，行 {line}，字节列 {column}，字段 {field}，字节偏移 {offset}）：{reason}"),
             ValueMsg::Convert { src, dst, text } => {
                 format!("无法把 {src} 转换为 {dst}（'{text}'）")
             }
@@ -590,6 +609,28 @@ pub fn execution_limit(reason: ExecutionLimitReason, span: Span) -> Box<LzError>
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn t30_record_and_csv_messages() {
+        use super::*;
+        let call = Span::new(3, 7);
+        let rows = [
+            (LzError::Syntax { msg: SyntaxMsg::RecordDuplicate { name: "x".into() }, span: Span::new(2, 14) }, "SyntaxError", "记录解构重复绑定：x", Span::new(2, 14)),
+            (LzError::Syntax { msg: SyntaxMsg::RecordType { name: "array".into() }, span: Span::new(2, 9) }, "SyntaxError", "记录解构不支持类型标签：array", Span::new(2, 9)),
+            (LzError::Type { msg: TypeMsg::RecordSource { actual: "struct definition".into() }, span: call }, "TypeError", "记录解构需要 struct 实例，得到 struct definition", call),
+            (LzError::Type { msg: TypeMsg::RecordField { name: "x".into(), expected: "int".into(), actual: "string".into() }, span: Span::new(2, 6) }, "TypeError", "记录解构字段 'x' 期待 int，得到 string", Span::new(2, 6)),
+            (LzError::Type { msg: TypeMsg::CsvConfigType { name: "sumField".into(), actual: "int".into() }, span: call }, "TypeError", "CSV 配置字段 'sumField' 必须是 string，得到 int", call),
+            (LzError::Value { msg: ValueMsg::CsvConfig { reason: "缺少".into(), name: "whereField".into() }, span: call }, "ValueError", "CSV 配置缺少字段：whereField", call),
+            (LzError::Value { msg: ValueMsg::CsvConfig { reason: "含多余".into(), name: "extra".into() }, span: call }, "ValueError", "CSV 配置含多余字段：extra", call),
+            (LzError::Value { msg: ValueMsg::CsvPathNul, span: call }, "ValueError", "CSV 路径不能包含 NUL", call),
+            (LzError::Value { msg: ValueMsg::CsvData { offset: 5, line: 2, column: 4, record: 2, field: 1, reason: "闭合引号后只能是逗号或记录结束".into() }, span: call }, "ValueError", "CSV 错误（记录 2，行 2，字节列 4，字段 1，字节偏移 5）：闭合引号后只能是逗号或记录结束", call),
+            (LzError::Overflow { msg: OverflowMsg::CsvSum { offset: 5, line: 2, column: 4, record: 2, field: 1 }, span: call }, "OverflowError", "CSV 求和超出 i64 范围（记录 2，行 2，字节列 4，字段 1，字节偏移 5）", call),
+        ];
+        for (error, class, message, span) in rows {
+            assert_eq!(error.class_name(), class);
+            assert_eq!(error.message(), message);
+            assert_eq!(error.span(), Some(span));
+        }
+    }
     use super::*;
 
     /// 13 个具体错误类的样本（旧12项顺序不改，§22.1 的第13类追加）。

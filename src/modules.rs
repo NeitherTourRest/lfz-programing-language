@@ -42,19 +42,21 @@ fn local(program:&Program)->Result<Vec<ExportBinding>,Box<LzError>> {
     let mut all=HashSet::new(); let mut imported=HashSet::new();
     for s in &program.stmts { match &s.node {
         StmtKind::Decl{name,..}=>{all.insert(name.clone());},
+        StmtKind::RecordDecl{bindings,..}=>{for b in bindings {all.insert(b.name.clone());}},
         StmtKind::FnDecl(f)=>{all.insert(f.name.clone());},
         StmtKind::StructDecl(f)=>{all.insert(f.name.clone());},
         StmtKind::ImportDecl(i)=>{all.insert(i.alias.clone());imported.insert(i.alias.clone());},_=>{}
     }}
     let mut seen=HashSet::new();let mut exports=HashSet::new();let mut out=vec![];
     for s in &program.stmts {
-        let binding=match &s.node {
-            StmtKind::ImportDecl(i)=>Some((&i.alias,i.alias_span)),
-            StmtKind::Decl{name,..}=>Some((name,s.span)),
-            StmtKind::FnDecl(f)=>Some((&f.name,s.span)),
-            StmtKind::StructDecl(f)=>Some((&f.name,s.span)),_=>None
+        let bindings: Vec<(&String, Span)> = match &s.node {
+            StmtKind::ImportDecl(i)=>vec![(&i.alias,i.alias_span)],
+            StmtKind::Decl{name,..}=>vec![(name,s.span)],
+            StmtKind::RecordDecl{bindings,..}=>bindings.iter().map(|b|(&b.name,b.name_span)).collect(),
+            StmtKind::FnDecl(f)=>vec![(&f.name,s.span)],
+            StmtKind::StructDecl(f)=>vec![(&f.name,s.span)],_=>vec![]
         };
-        if let Some((name,span))=binding {if imported.contains(name)&&!seen.insert(name.clone()){return Err(error::syntax(SyntaxMsg::ImportConflict{name:name.clone()},span));}}
+        for (name,span) in bindings {if imported.contains(name)&&!seen.insert(name.clone()){return Err(error::syntax(SyntaxMsg::ImportConflict{name:name.clone()},span));}}
         if let StmtKind::ExportDecl(e)=&s.node {for n in &e.names {
             if !exports.insert(n.name.clone()){return Err(error::syntax(SyntaxMsg::DuplicateExport{name:n.name.clone()},n.span));}
             if !all.contains(&n.name){return Err(error::syntax(SyntaxMsg::MissingExport{name:n.name.clone()},n.span));}
@@ -138,6 +140,21 @@ pub fn build_graph(entry:ParsedEntry)->Result<ModuleGraph,GraphFailure> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn t30_record_export_and_import_conflict() {
+        let p = parse("export y\nlet {x: int, y: bool} = row").unwrap();
+        assert_eq!(local(&p).unwrap().iter().map(|e| e.name.as_str()).collect::<Vec<_>>(), vec!["y"]);
+        let p = parse("import x from \"./a.lfz\"\nlet {x: int} = row").unwrap();
+        let err = local(&p).unwrap_err();
+        assert!(matches!(&*err, LzError::Syntax { msg: SyntaxMsg::ImportConflict { name }, .. } if name == "x"));
+        assert_eq!(err.span(), Some(Span::new(2, 6)));
+        let p = parse("import y from \"./a.lfz\"\nlet {x: int, y: bool} = row").unwrap();
+        assert_eq!(local(&p).unwrap_err().span(), Some(Span::new(2, 14)));
+        let p = parse("export z\nlet {x: int} = row").unwrap();
+        let err = local(&p).unwrap_err();
+        assert!(matches!(&*err, LzError::Syntax { msg: SyntaxMsg::MissingExport { name }, .. } if name == "z"));
+        assert_eq!(err.span(), Some(Span::new(1, 8)));
+    }
     use std::sync::atomic::{AtomicU64,Ordering};
     static SERIAL:AtomicU64=AtomicU64::new(0);
     fn parse(text:&str)->crate::error::R<Program>{crate::lexer::lex(text,0).and_then(|t|crate::parser::parse(&t))}
