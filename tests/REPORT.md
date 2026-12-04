@@ -1,6 +1,23 @@
 # LFZ 黑盒测试集 — 当前状态（2026-12-01）
 
-> 本文件结构：**顶部 = 2026-12-01 当前实测（当前状态）**；其下依次是各历史阶段的**原文段落**（T12 快照 → 报告正文 P5 → T11-13 → T14 → T15 → T16-B）。历史段落里的 90 / 130 / 166 / 178 等计数属于各自当时的语境，**按原日期原样保留，本轮不改写**。
+> 本文件结构：**顶部 = V2 当前状态（2026-12-04）→ 2026-12-01 当前实测（历史当前状态）**；其下依次是各历史阶段的**原文段落**（T12 快照 → 报告正文 P5 → T11-13 → T14 → T15 → T16-B）。历史段落里的 90 / 130 / 166 / 178 等计数属于各自当时的语境，**按原日期原样保留，本轮不改写**。
+
+---
+
+## V2 当前状态（2026-12-04，分支 `v2-language-identity`）
+
+> 本节是本轮 V2 黑盒整合的当前口径；其下的 2026-12-01 及更早段落是历史原文，保留不改。
+
+- **被测二进制（当前最终候选）**：`Temp/V2/candidate-02/lfz.exe`，1,488,384 B，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`，`--version` = `lfz 2.0.0`（候选 01 `fa351b…` 与 fc95 runner 证据保留为历史）。
+- **官方一键**：`Temp\V2\candidate-02\lfz.exe test --json` → **248 / 248 PASS，0 FAIL，0 ERROR，exit 0**；连续两次逐例 path/verdict 相同。
+- **官方 Rust**：候选 02 串行/默认并行均为 **825 / 825**（824 + runtime fast-path 测试），作为当前发布候选计数。
+- **构成**：**248 = 76 个自动发现 `.lfz`（`tests/lfz` 47 + `tests/csv` 29）+ 172 条 `tests/cases.json` 清单用例**。其中 `tests/lfz` 47 = 旧 43（含重写的 `test_dump`）+ 4 新正向（`test_enum`/`test_enum_import`/`test_switch`/`test_named_args`）；`tests/csv` 29 未变；清单 172 = 旧 157 + 15 条 V2 解析期负例。JSON 条目 157→175，其中 3 条为 `attach`，不增加 `total`。
+- **`expect.stdout` attach（3）**：`lfz/test_dump.lfz`（581 B）、`lfz/test_switch.lfz`（35 B）、`lfz/test_enum_import.lfz`（24 B）；逐字节含换行/ASCII 冒号/`block L:C` 标签。
+- **旧 229 对照**：旧 229 个 path 全部仍在；除 `tests/lfz/test_dump.lfz` 按设计由 `ERROR`（旧 `;;`）变为 `PASS` 外，其余 228 条 verdict 不变；新增 19 条全部 PASS。
+- **T30 扩展 runner**：`python -B tests/t30_csv_cli.py --binary target\release\lfz.exe --output-dir Temp\v2-stage\csv56` → **56/56 PASS、FAIL 0、SHA_UNCHANGED true**（fc95 runner 上回归；不计入 248，候选 02 未重跑）。
+- **`;;` 检查**：`tests/lfz`、`tests/csv`、`tests/cases.json` 0 命中；新正向 0 命中；仅负例 `tests/fixtures/v2/neg/legacy_double_semi.lfz` 含 `;;`（迁移消息负例）。`app`/`examples`/`docs/guide`/`docs/slides`/`src` 仍有旧 `;;`，属对应 owner 的未完成迁移，不在本文件改写。
+- **`bug-20261204-01` 已关闭（断言回填）**：`tests/lfz/test_enum.lfz` 内已加入 `attempt(() => Status["Missing"])` 三断言（`!r.ok`、`class == "FieldError"`、`value == nil`）；候选 01/02 均 PASS。**不新增文件/用例，默认总数仍 248**。
+- **证据**：`tests/evidence/2026-12-04-v2/candidate-02/`（候选 02 两次 `--json`、三个 stdout golden、旧 229 对比）；`candidate-01/` 与父目录 fc95 runner 证据保留为历史；`docs/reports/V2-blackbox.md` 记录整合过程。
 
 ---
 

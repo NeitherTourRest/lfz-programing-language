@@ -1,0 +1,19 @@
+test_dump.lfz.(fn clamp).s: 1
+test_dump.lfz.(block 21:9).t: 1
+test_dump.lfz.(top).alpha: 3
+test_dump.lfz.(top).acc: 3
+test_dump.lfz.(block 59:17).x: 11
+test_dump.lfz.(top).last: 11
+test_dump.lfz.(block 59:17).x: 12
+test_dump.lfz.(top).last: 12
+test_dump.lfz.(fn bumpParam).p: 2
+test_dump.lfz.(block 87:9).shadow: 2
+test_dump.lfz.(top).shadow: 3
+test_dump.lfz.(top).nums: [5]
+test_dump.lfz.(top).a: 1
+test_dump.lfz.(top).b: 2
+test_dump.lfz.(top).box: [1]
+test_dump.lfz.(top).g: 2
+test_dump.lfz.(fn touchInner).inner: 1
+test_dump.lfz.(fn calcScoped).t: 3
+test_dump.lfz.(top).tail: 1

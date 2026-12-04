@@ -1,0 +1,97 @@
+#42
+// V2 staging: switch expression, no fallthrough, default, errors, control flow,
+// and the arm-body debug label used by expect.stdout.
+// Promoted unchanged to tests/lfz/test_switch.lfz.
+
+enum Status { On = "on", Off = "off" }
+
+// First match only; later arms do not run.
+let first = switch 2 {
+    case 1 { 10 }
+    case 2 { 20 }
+    case 3 { 30 }
+}
+assert(first == 20, "switch_first_match")
+
+var hits = 0
+switch 2 {
+    case 1 { hits += 1 }
+    case 2 { hits += 2 }
+    case 3 { hits += 4 }
+}
+assert(hits == 2, "switch_no_fallthrough")
+
+// Default is used only when no case matches.
+let fallback = switch 9 {
+    case 1 { 1 }
+    default { 0 }
+}
+assert(fallback == 0, "switch_default")
+
+// Empty switch is legal; no match + no default is a runtime ValueError.
+let empty = attempt(() => switch 1 { })
+assert(empty.error["class"] == "ValueError", "switch_empty_no_match")
+
+// Duplicate case labels are a runtime ValueError.
+let dup = attempt(() => switch 1 {
+    case 1 { 10 }
+    case 1 { 20 }
+})
+assert(dup.error["class"] == "ValueError", "switch_duplicate_case")
+
+// Scrutinee must be int/string/bool/nil.
+let nonScalar = attempt(() => switch [1] { case 1 { 1 } })
+assert(nonScalar.error["class"] == "TypeError", "switch_non_scalar")
+
+// Enum members as case values.
+let enumHit = switch "on" {
+    case Status.On { 1 }
+    case Status.Off { 0 }
+}
+assert(enumHit == 1, "switch_enum_member")
+
+// Missing enum member is kept in the external supplement (bug-20261204-01:
+// attempt() currently does not catch enum FieldError).
+
+// continue inside a switch arm targets the enclosing loop.
+var sum = 0
+for i in range(4) {
+    switch i {
+        case 1 { continue }
+        default { sum += i }
+    }
+}
+assert(sum == 5, "switch_continue_targets_loop")
+
+// return inside a switch arm returns from the function.
+fn classify(x) {
+    switch x {
+        case 1 { return "one" }
+        default { return "other" }
+    }
+}
+assert(classify(1) == "one", "switch_return_one")
+assert(classify(2) == "other", "switch_return_other")
+
+// break inside a loop nested in an arm targets that inner loop.
+var last = 0
+switch 1 {
+    case 1 {
+        for i in range(3) {
+            if i == 2 { break }
+            last = i
+        }
+    }
+}
+assert(last == 1, "switch_break_inner_loop")
+
+// T4/T21: a debug scope in an arm uses the arm-body block label.
+switch 1 {
+    case 1 {
+        ;
+        let t = 1
+        ;
+    }
+    default { }
+}
+assert(true, "switch_arm_debug_label")

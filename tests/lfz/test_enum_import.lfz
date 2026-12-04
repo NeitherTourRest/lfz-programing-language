@@ -1,0 +1,30 @@
+#42
+// V2 staging: imported enum, module top-level debug log, export of scoped decl.
+// Promoted unchanged to tests/lfz/test_enum_import.lfz; import path stays valid.
+import dep from "../fixtures/v2/mod/enum_dep.lfz"
+
+enum Local { X = "x", Y = "y" }
+
+// T16/T33: module top-level debug scope logs with the module basename.
+assert(dep.x == 1, "enum_import_module_export")
+assert(type(dep.Shared) == "enum", "enum_import_exported_enum")
+assert(len(dep.Shared) == 2, "enum_import_enum_len")
+assert(dep.Shared.On == "on", "enum_import_member_access")
+assert(dep.Shared["Off"] == "off", "enum_import_bracket_access")
+
+// Imported enums can be used through a local alias (contract §5.2).
+let Shared = dep.Shared
+assert(Shared.On == "on", "enum_import_alias")
+let picked = switch "off" {
+    case Shared.On { 1 }
+    case Shared.Off { 2 }
+}
+assert(picked == 2, "enum_import_switch_alias")
+
+// Local enum still works in the same file.
+assert(Local.X == "x", "enum_import_local_enum")
+let localPick = switch "y" {
+    case Local.X { 1 }
+    case Local.Y { 2 }
+}
+assert(localPick == 2, "enum_import_local_switch")

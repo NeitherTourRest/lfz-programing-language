@@ -1,0 +1,9 @@
+#42
+// V2 staging module fixture: top-level debug scope + export + enum export.
+// Promoted unchanged to tests/fixtures/v2/mod/enum_dep.lfz.
+;
+let x = 1
+;
+enum Shared { On = "on", Off = "off" }
+export x
+export Shared

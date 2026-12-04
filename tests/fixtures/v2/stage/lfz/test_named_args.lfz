@@ -1,0 +1,42 @@
+#42
+// V2 staging: named arguments (positions, duplicates, unknown, arity, pipe,
+// builtin rejection, methods) and named args inside interpolation.
+// Promoted unchanged to tests/lfz/test_named_args.lfz.
+
+fn add3(a, b, c) => a + b + c
+assert(add3(1, 2, 3) == 6, "named_all_positional")
+assert(add3(1, c: 3, b: 2) == 6, "named_after_positional_order")
+assert(add3(a: 1, b: 2, c: 3) == 6, "named_all_named")
+assert(add3(1, 2, c: 3) == 6, "named_partial")
+
+fn sub(a, b) => a - b
+assert((10 |> sub(a: 3)) == -7, "named_pipe_injects_last_param")
+assert((10 |> sub(3)) == -7, "named_pipe_plain_v1")
+
+// Runtime named-argument errors are catchable with attempt.
+let unknown = attempt(() => add3(z: 1))
+assert(unknown.error["class"] == "TypeError", "named_unknown_class")
+let missing = attempt(() => add3(a: 1))
+assert(missing.error["class"] == "TypeError", "named_missing_class")
+let builtinNamed = attempt(() => len(x: [1]))
+assert(builtinNamed.error["class"] == "TypeError", "named_builtin_rejected")
+let duplicate = attempt(() => (1 |> sub(_, a: 3)))
+assert(duplicate.error["class"] == "TypeError", "named_underscore_duplicate")
+let pipeConflict = attempt(() => (1 |> sub(b: 2)))
+assert(pipeConflict.error["class"] == "TypeError", "named_pipe_conflict")
+
+fn zero() => 1
+let zeroPipe = attempt(() => (1 |> zero()))
+assert(zeroPipe.error["class"] == "TypeError", "named_zero_param_pipe")
+
+// Method named args: self is implicit and not addressable by name.
+struct Calculator {
+    fn add(a, b) => a + b,
+}
+let calc = Calculator {}
+assert(calc.add(b: 2, a: 1) == 3, "named_method")
+
+// Named args inside interpolation; format spec still applies to the result.
+assert("${add3(a: 1, b: 2, c: 3)}" == "6", "named_interpolation")
+assert("${add3(a: 1, b: 2, c: 3):>3}" == "  6", "named_interpolation_format")
+assert("${7:>3}" == "  7", "named_old_format_unchanged")

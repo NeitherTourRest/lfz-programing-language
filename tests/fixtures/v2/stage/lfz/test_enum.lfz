@@ -1,0 +1,68 @@
+#42
+// V2 staging: enum values, members, immutability, JSON, display.
+// Promoted unchanged to tests/lfz/test_enum.lfz.
+
+enum Status {
+    Paid = "paid",
+    Cancelled = "cancelled",
+    Empty,
+}
+enum Other { A = "a" }
+enum EmptyEnum { }
+enum Shadowed { A = "a" }
+
+// Member values and default (omitted value = member name).
+assert(Status.Paid == "paid", "enum_explicit_value")
+assert(Status.Cancelled == "cancelled", "enum_second_value")
+assert(Status.Empty == "Empty", "enum_default_value_is_member_name")
+
+// Access forms and string interop.
+assert(Status["Paid"] == "paid", "enum_bracket_access")
+assert(Status.Paid + "-x" == "paid-x", "enum_member_is_string")
+assert("v=${Status.Paid}" == "v=paid", "enum_member_interpolation")
+
+// Type, display, length, has.
+assert(type(Status) == "enum", "enum_type")
+assert(str(Status) == "<enum Status>", "enum_display")
+assert(len(Status) == 3, "enum_len")
+assert(has("Paid", Status), "enum_has_member")
+assert(!has("Missing", Status), "enum_has_absent_member")
+assert(len(EmptyEnum) == 0, "enum_empty_len")
+
+// Identity/equality.
+assert(Status == Status, "enum_identity")
+assert(Status != Other, "enum_distinct_identity")
+assert(Status.Paid == "paid" && Status.Paid != Status.Cancelled, "enum_member_equality")
+
+// JSON: member string serialises; the namespace does not.
+assert(jsonStringify(Status.Paid) == "\"paid\"", "enum_member_json")
+let enumJson = attempt(() => jsonStringify(Status))
+assert(enumJson.ok == false, "enum_namespace_json_rejected")
+assert(enumJson.error["class"] == "ValueError", "enum_namespace_json_class")
+
+// Missing member and wrong key type.
+// Regression for bug-20261204-01: attempt() must catch enum FieldError.
+let missing = attempt(() => Status["Missing"])
+assert(!missing.ok, "enum_missing_member_not_ok")
+assert(missing.error["class"] == "FieldError", "enum_missing_member_class")
+assert(missing.value == nil, "enum_missing_member_value_nil")
+let badKey = attempt(() => Status[1])
+assert(badKey.error["class"] == "TypeError", "enum_bracket_non_string_key")
+
+// Immutability: rebinding the namespace or writing a member.
+fn rebindStatus() {
+    Status = 1
+    0
+}
+let rebind = attempt(rebindStatus)
+assert(rebind.error["class"] == "TypeError", "enum_rebind_class")
+fn writeMember() {
+    Status.Paid = "x"
+    0
+}
+let memberWrite = attempt(writeMember)
+assert(memberWrite.error["class"] == "TypeError", "enum_member_write_class")
+
+// A later same-scope let may shadow the enum name (enum itself is immutable).
+let Shadowed = 1
+assert(Shadowed == 1, "enum_name_can_be_shadowed")

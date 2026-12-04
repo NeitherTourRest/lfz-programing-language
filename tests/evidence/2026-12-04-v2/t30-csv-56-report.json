@@ -1,0 +1,955 @@
+{
+  "candidate": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\target\\release\\lfz.exe",
+  "status": "EXECUTED",
+  "candidate_sha256_pre": "fc9544aecde57977ade1e53ce66f058470a2075be2185756d966419b583fce8a",
+  "cases": [
+    {
+      "id": "R141-four",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "record_four_types_ok\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R141-atomic",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "record_atomic_ok\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R141-capture",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "record_capture_ok\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R141-module",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "record_module_ok\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R141-source",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"TypeError\",\"message\":\"记录解构需要 struct 实例，得到 int\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\record_source_error.lfz\",\"line\":2,\"col\":1,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\record_source_error.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "TypeError",
+          "message": "记录解构需要 struct 实例，得到 int",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\record_source_error.lfz",
+          "line": 2,
+          "col": 1,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\record_source_error.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R141-missing",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"FieldError\",\"message\":\"结构体没有字段 'x'\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\record_missing_error.lfz\",\"line\":2,\"col\":6,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\record_missing_error.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "FieldError",
+          "message": "结构体没有字段 'x'",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\record_missing_error.lfz",
+          "line": 2,
+          "col": 6,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\record_missing_error.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R141-type",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"TypeError\",\"message\":\"记录解构字段 'x' 期待 int，得到 float\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\record_type_error.lfz\",\"line\":2,\"col\":6,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\record_type_error.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "TypeError",
+          "message": "记录解构字段 'x' 期待 int，得到 float",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\record_type_error.lfz",
+          "line": 2,
+          "col": 6,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\record_type_error.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R141-duplicate",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"SyntaxError\",\"message\":\"记录解构重复绑定：x\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\record_duplicate_error.lfz\",\"line\":2,\"col\":14,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\record_duplicate_error.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "SyntaxError",
+          "message": "记录解构重复绑定：x",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\record_duplicate_error.lfz",
+          "line": 2,
+          "col": 14,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\record_duplicate_error.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R141-tag",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"SyntaxError\",\"message\":\"记录解构不支持类型标签：array\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\record_tag_error.lfz\",\"line\":2,\"col\":9,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\record_tag_error.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "SyntaxError",
+          "message": "记录解构不支持类型标签：array",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\record_tag_error.lfz",
+          "line": 2,
+          "col": 9,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\record_tag_error.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R141-var",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"SyntaxError\",\"message\":\"这里期待 变量名，但得到 '{'\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\record_var_error.lfz\",\"line\":2,\"col\":5,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\record_var_error.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "SyntaxError",
+          "message": "这里期待 变量名，但得到 '{'",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\record_var_error.lfz",
+          "line": 2,
+          "col": 5,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\record_var_error.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-read-orders",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "[{\"amount\":\"12\",\"region\":\"东\",\"status\":\"paid\"},{\"amount\":\"not-an-int\",\"region\":\"西\",\"status\":\"void\"},{\"amount\":\"-2\",\"region\":\"东\",\"status\":\"paid\"}]\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R142-read-bom",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "[{\"amount\":\"12\",\"region\":\"东\",\"status\":\"paid\"},{\"amount\":\"not-an-int\",\"region\":\"西\",\"status\":\"void\"},{\"amount\":\"-2\",\"region\":\"东\",\"status\":\"paid\"}]\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R142-read-crlf",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "[{\"amount\":\"12\",\"region\":\"东\",\"status\":\"paid\"},{\"amount\":\"not-an-int\",\"region\":\"西\",\"status\":\"void\"},{\"amount\":\"-2\",\"region\":\"东\",\"status\":\"paid\"}]\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R142-read-double_bom",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "[{\"amount\":\"12\",\"status\":\"paid\",\"﻿region\":\"东\"},{\"amount\":\"not-an-int\",\"status\":\"void\",\"﻿region\":\"西\"},{\"amount\":\"-2\",\"status\":\"paid\",\"﻿region\":\"东\"}]\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R142-read-multiline",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "[{\"amount\":\"5\",\"region\":\"east\\nwest\",\"status\":\"paid\"}]\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R142-read-quotes",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "[{\"amount\":\"5\",\"region\":\"e\\\"f\",\"status\":\"paid\"}]\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R142-read-only_header",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "[]\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-group-orders",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"东\":10}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-group-bom",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"东\":10}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-group-crlf",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"东\":10}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-group-only_header",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-group-skip",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"x\":1}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-group-i64_ends",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"hi\":9223372036854775807,\"lo\":-9223372036854775808}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-group-zero",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"x\":0}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-group-no_match",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-group-eight_k",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\":3}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-equivalence",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"东\":10}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-pipe",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"东\":10}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-shadow",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "shadow_ok\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R142-empty-csv_read",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 1，行 1，字节列 1，字段 1，字节偏移 0）：缺少标题记录\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"col\":12,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 1，行 1，字节列 1，字段 1，字节偏移 0）：缺少标题记录",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+          "line": 2,
+          "col": 12,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-empty-csv_group",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 1，行 1，字节列 1，字段 1，字节偏移 0）：缺少标题记录\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"col\":14,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 1，行 1，字节列 1，字段 1，字节偏移 0）：缺少标题记录",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+          "line": 2,
+          "col": 14,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-blank_header-csv_read",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 1，行 1，字节列 8，字段 2，字节偏移 7）：标题不能为空\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"col\":12,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 1，行 1，字节列 8，字段 2，字节偏移 7）：标题不能为空",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+          "line": 2,
+          "col": 12,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-blank_header-csv_group",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 1，行 1，字节列 8，字段 2，字节偏移 7）：标题不能为空\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"col\":14,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 1，行 1，字节列 8，字段 2，字节偏移 7）：标题不能为空",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+          "line": 2,
+          "col": 14,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-duplicate-csv_read",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 1，行 1，字节列 15，字段 3，字节偏移 14）：标题重复\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"col\":12,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 1，行 1，字节列 15，字段 3，字节偏移 14）：标题重复",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+          "line": 2,
+          "col": 12,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-duplicate-csv_group",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 1，行 1，字节列 15，字段 3，字节偏移 14）：标题重复\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"col\":14,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 1，行 1，字节列 15，字段 3，字节偏移 14）：标题重复",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+          "line": 2,
+          "col": 14,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-width-csv_read",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 2，行 2，字节列 1，字段 1，字节偏移 21）：字段数不匹配：期待 3，得到 2\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"col\":12,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 2，行 2，字节列 1，字段 1，字节偏移 21）：字段数不匹配：期待 3，得到 2",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+          "line": 2,
+          "col": 12,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-width-csv_group",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 2，行 2，字节列 1，字段 1，字节偏移 21）：字段数不匹配：期待 3，得到 2\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"col\":14,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 2，行 2，字节列 1，字段 1，字节偏移 21）：字段数不匹配：期待 3，得到 2",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+          "line": 2,
+          "col": 14,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-bare_cr-csv_read",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 2，行 2，字节列 9，字段 3，字节偏移 29）：裸 CR 非法，必须使用 LF 或 CRLF\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"col\":12,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 2，行 2，字节列 9，字段 3，字节偏移 29）：裸 CR 非法，必须使用 LF 或 CRLF",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+          "line": 2,
+          "col": 12,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-bare_cr-csv_group",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 2，行 2，字节列 9，字段 3，字节偏移 29）：裸 CR 非法，必须使用 LF 或 CRLF\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"col\":14,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 2，行 2，字节列 9，字段 3，字节偏移 29）：裸 CR 非法，必须使用 LF 或 CRLF",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+          "line": 2,
+          "col": 14,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-bad_utf8-csv_read",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 2，行 2，字节列 3，字段 2，字节偏移 23）：不是合法 UTF-8\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"col\":12,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 2，行 2，字节列 3，字段 2，字节偏移 23）：不是合法 UTF-8",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+          "line": 2,
+          "col": 12,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-bad_utf8-csv_group",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 2，行 2，字节列 3，字段 2，字节偏移 23）：不是合法 UTF-8\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"col\":14,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 2，行 2，字节列 3，字段 2，字节偏移 23）：不是合法 UTF-8",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+          "line": 2,
+          "col": 14,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-limit_n1-csv_read",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 2，行 2，字节列 16777217，字段 1，字节偏移 16777237）：记录超过 16777216 字节上限\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"col\":12,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 2，行 2，字节列 16777217，字段 1，字节偏移 16777237）：记录超过 16777216 字节上限",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+          "line": 2,
+          "col": 12,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-limit_n1-csv_group",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 2，行 2，字节列 16777217，字段 1，字节偏移 16777237）：记录超过 16777216 字节上限\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"col\":14,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 2，行 2，字节列 16777217，字段 1，字节偏移 16777237）：记录超过 16777216 字节上限",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+          "line": 2,
+          "col": 14,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-limit_n1_field3-csv_read",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 2，行 2，字节列 16777217，字段 3，字节偏移 16777237）：记录超过 16777216 字节上限\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"col\":12,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_read.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 2，行 2，字节列 16777217，字段 3，字节偏移 16777237）：记录超过 16777216 字节上限",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+          "line": 2,
+          "col": 12,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_read.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R142-limit-n",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "limit_n_ok\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-missing-column",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ValueError\",\"message\":\"CSV 错误（记录 1，行 1，字节列 1，字段 1，字节偏移 0）：标题缺少字段：status\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"col\":14,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_group.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ValueError",
+          "message": "CSV 错误（记录 1，行 1，字节列 1，字段 1，字节偏移 0）：标题缺少字段：status",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+          "line": 2,
+          "col": 14,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_group.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R143-bad_amount",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"class\":\"ValueError\",\"col\":28,\"line\":2,\"message\":\"CSV 错误（记录 2，行 2，字节列 3，字段 2，字节偏移 23）：字段不是合法 i64 十进制整数\",\"traceback\":[{\"col\":14,\"func\":\"<module>\",\"line\":2},{\"col\":28,\"func\":\"<fn>\",\"line\":2}]}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-max_plus",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"class\":\"ValueError\",\"col\":28,\"line\":2,\"message\":\"CSV 错误（记录 2，行 2，字节列 3，字段 2，字节偏移 23）：字段不是合法 i64 十进制整数\",\"traceback\":[{\"col\":14,\"func\":\"<module>\",\"line\":2},{\"col\":28,\"func\":\"<fn>\",\"line\":2}]}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-min_minus",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"class\":\"ValueError\",\"col\":28,\"line\":2,\"message\":\"CSV 错误（记录 2，行 2，字节列 3，字段 2，字节偏移 23）：字段不是合法 i64 十进制整数\",\"traceback\":[{\"col\":14,\"func\":\"<module>\",\"line\":2},{\"col\":28,\"func\":\"<fn>\",\"line\":2}]}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-intermediate-overflow",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"class\":\"OverflowError\",\"col\":28,\"line\":2,\"message\":\"CSV 求和超出 i64 范围（记录 3，行 3，字节列 3，字段 2，字节偏移 50）\",\"traceback\":[{\"col\":14,\"func\":\"<module>\",\"line\":2},{\"col\":28,\"func\":\"<fn>\",\"line\":2}]}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-config-missing",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"class\":\"ValueError\",\"col\":28,\"line\":3,\"message\":\"CSV 配置缺少字段：whereField\",\"traceback\":[{\"col\":14,\"func\":\"<module>\",\"line\":3},{\"col\":28,\"func\":\"<fn>\",\"line\":3}]}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-config-extra",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"class\":\"ValueError\",\"col\":28,\"line\":3,\"message\":\"CSV 配置含多余字段：z\",\"traceback\":[{\"col\":14,\"func\":\"<module>\",\"line\":3},{\"col\":28,\"func\":\"<fn>\",\"line\":3}]}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R143-config-wrong-type",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true}\n",
+        "stderr": "{\"class\":\"TypeError\",\"col\":28,\"line\":3,\"message\":\"CSV 配置字段 'whereField' 必须是 string，得到 int\",\"traceback\":[{\"col\":14,\"func\":\"<module>\",\"line\":3},{\"col\":28,\"func\":\"<fn>\",\"line\":3}]}\n",
+        "json": {
+          "ok": true
+        }
+      }
+    },
+    {
+      "id": "R144-attempt-timeout",
+      "status": "PASS",
+      "observed": {
+        "exit": 2,
+        "stdout": "{\"ok\":false,\"error\":\"ExecutionLimitError\",\"message\":\"执行时间上限已到\",\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_termination.lfz\",\"line\":2,\"col\":1,\"traceback\":[{\"file\":\"D:\\\\XUE\\\\2026fall\\\\Program Design\\\\lfz-programing language design\\\\Temp\\\\t30-csv-agent-guard\\\\tests\\\\fixtures\\\\t30\\\\ext\\\\csv_termination.lfz\",\"line\":2,\"func\":\"<module>\"}]}\n",
+        "stderr": "",
+        "json": {
+          "ok": false,
+          "error": "ExecutionLimitError",
+          "message": "执行时间上限已到",
+          "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_termination.lfz",
+          "line": 2,
+          "col": 1,
+          "traceback": [
+            {
+              "file": "D:\\XUE\\2026fall\\Program Design\\lfz-programing language design\\Temp\\t30-csv-agent-guard\\tests\\fixtures\\t30\\ext\\csv_termination.lfz",
+              "line": 2,
+              "func": "<module>"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "R141-check-only",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "{\"ok\":true,\"mode\":\"check\",\"executed\":false}\n",
+        "stderr": "",
+        "check": "frontend-only"
+      }
+    },
+    {
+      "id": "R141-repl-global",
+      "status": "PASS",
+      "observed": {
+        "exit": 0,
+        "stdout": "REPL_T30_OK\n",
+        "stderr": "",
+        "repl_marker": "REPL_T30_OK"
+      }
+    }
+  ],
+  "passed": 56,
+  "failed": 0,
+  "candidate_sha256_post": "fc9544aecde57977ade1e53ce66f058470a2075be2185756d966419b583fce8a",
+  "candidate_sha_unchanged": true
+}

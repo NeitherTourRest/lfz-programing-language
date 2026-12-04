@@ -1,47 +1,210 @@
 #42
-// ============================================================
-// test_dump.lfz — `;;` 变量 dump 语句
-// 覆盖: 顶层 `;;`、函数作用域 `;;`（该次调用局部链）、块作用域 `;;`、遮蔽去重
-// spec: semantics.md §3.6; syntax.md §5-A10/A13
-// 说明: `;;` 的输出通道 = stdout；runner 不捕获/断言程序 stdout，
-//       故本文件无法逐字断言 dump 文本，只保证"执行到 `;;` 不报错"（PASS）。
-//       （见 tests/coverage-matrix.md 的诚实标注。）
-// ============================================================
+// V2 staging: debug scope semantics and deterministic stdout golden.
+// Promoted unchanged to tests/lfz/test_dump.lfz.
 
-let alpha = 1
-var beta = 2
-fn gamma() => alpha + beta
-struct Delta { v: 0, }
+// T17: non-data top-level declarations are not logged.
+fn helper(x) => x + 1
+struct Box { n: 0, }
+enum Mode { A = "a", B = "b" }
 
-;;
-
-assert(alpha == 1, "dump_top_level_runs")
-assert(beta == 2, "dump_after_vars")
-assert(gamma() == 3, "dump_after_fn")
-assert(type(Delta) == "struct", "dump_struct_template_visible")
-
-// 函数内 `;;`（打印该次调用的局部可见链）
-fn localDump() {
-    let local = 99
-    ;;
-    local
+// T3: function label; a local var is logged.
+fn clamp() {
+    ;
+    var s = 1
+    ;
+    s
 }
-assert(localDump() == 99, "dump_in_function_scope_runs")
+assert(clamp() == 1, "debug_scope_function_label")
 
-// 块内 `;;`
+// T4: block label uses the opening brace of the if body.
 var hit = 0
 if true {
-    let inBlock = 1
-    ;;
-    hit = inBlock
+    ;
+    let t = 1
+    ;
+    hit = t
 }
-assert(hit == 1, "dump_in_block_scope_runs")
+assert(hit == 1, "debug_scope_block_label")
 
-// 遮蔽去重不报错
-let shadow = 1
-if true {
-    let shadow = 2
-    ;;
-    hit += shadow
+// T1/T8: top-level writes; same key once at first position, last value.
+var alpha = 1
+;
+alpha = alpha + 1
+alpha = alpha + 1
+;
+assert(alpha == 3, "debug_scope_top_and_same_key")
+
+// T2: an empty scope has zero lines.
+;
+;
+
+// T12: comments after ';' count as whitespace; ';' is still alone.
+;
+/* block comment */
+;
+; // line comment
+;
+
+// T5/T28: for binding alone is not logged; accumulator uses top label.
+var acc = 0
+;
+for i in range(3) {
+    acc += i
 }
-assert(hit == 3, "dump_shadowed_scope_runs")
+;
+assert(acc == 3, "debug_scope_for_binding_and_accumulator")
+
+// T28: explicit for-variable write is logged with the loop-body block label.
+var last = 0
+for x in [1, 2] {
+    ;
+    x = x + 10
+    last = x
+    ;
+}
+assert(last == 12, "debug_scope_for_explicit_write")
+
+// T26: parameter binding alone is not logged.
+fn onlyParam(p) {
+    ;
+    p
+    ;
+    p
+}
+assert(onlyParam(7) == 7, "debug_scope_param_binding_only")
+
+// T27: explicit parameter write is logged with the function label.
+fn bumpParam(p) {
+    ;
+    p = p + 1
+    ;
+    p
+}
+assert(bumpParam(1) == 2, "debug_scope_param_write")
+
+// T6: inner shadow prints first; inner write does not enter outer.
+var shadow = 1
+if true {
+    ;
+    let shadow = 2
+    ;
+}
+;
+shadow = 3
+;
+assert(shadow == 3, "debug_scope_shadowing")
+
+// T7: container write records the root name only.
+var nums = [0]
+;
+nums[0] = 5
+;
+assert(nums == [5], "debug_scope_container_root")
+
+// T9: destructuring records each bound name in written order.
+;
+let {a: int, b: int} = {a: 1, b: 2}
+;
+assert(a == 1 && b == 2, "debug_scope_destructure")
+
+// T17: fn/struct declarations inside a scope are not logged.
+;
+fn innerHelper() => 1
+struct Inner { n: 0, }
+;
+assert(innerHelper() == 1, "debug_scope_inner_fn_not_logged")
+
+// T18: cross-function writes are behind a barrier; container content
+// changed by the function is visible when the outer scope closes.
+var glob = 0
+var box = [0]
+fn writeGlob() {
+    glob = 1
+}
+fn mutateBox() {
+    box[0] = 1
+}
+;
+box = box
+writeGlob()
+mutateBox()
+;
+assert(glob == 1, "debug_scope_cross_function_scalar")
+assert(box == [1], "debug_scope_cross_function_container")
+
+// T29: self is permanently excluded.
+struct Counter {
+    n: 0,
+    fn bump() {
+        ;
+        self.n += 1
+        ;
+    },
+}
+let counter = Counter { n: 0 }
+counter.bump()
+assert(counter.n == 1, "debug_scope_self_excluded")
+
+// T31: BindingKind — var name write is logged; enum rebind errors, no log.
+fn rebindMode() {
+    Mode = 1
+    0
+}
+var g = helper
+;
+g = 2
+;
+assert(g == 2, "debug_scope_binding_kind_var")
+let enumRebind = attempt(rebindMode)
+assert(enumRebind.error["class"] == "TypeError", "debug_scope_enum_rebind")
+
+// T32: struct default-value barrier suppresses outer writes.
+var outer = 0
+fn touchOuter() {
+    outer = 1
+    0
+}
+struct Probe {
+    v: touchOuter(),
+}
+;
+Probe {}
+;
+assert(outer == 1, "debug_scope_default_barrier")
+
+// T32: a debug scope opened inside a default callee still prints normally.
+fn touchInner() {
+    ;
+    let inner = 1
+    ;
+    0
+}
+struct Probe2 {
+    v: touchInner(),
+}
+;
+Probe2 {}
+;
+assert(outer == 1, "debug_scope_default_inner_scope")
+
+// T19: A1 transparency; the scoped function returns the same value.
+fn calcPlain() {
+    var t = 0
+    t += 1
+    t += 2
+    t
+}
+fn calcScoped() {
+    ;
+    var t = 0
+    t += 1
+    t += 2
+    ;
+    t
+}
+assert(calcPlain() == calcScoped(), "debug_scope_a1_transparent")
+
+// T12: the final ';' may close at EOF without a trailing newline.
+;
+let tail = 1
+;

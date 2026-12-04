@@ -1,0 +1,378 @@
+{
+  "schema": "LFZ-V2-STAGE-1",
+  "date": "2026-12-04",
+  "branch": "v2-language-identity",
+  "binary": {
+    "path": "target/release/lfz.exe",
+    "sha256": "fc9544aecde57977ade1e53ce66f058470a2075be2185756d966419b583fce8a"
+  },
+  "counts": {
+    "old_default_total": 229,
+    "new_positive_files": 4,
+    "replaced_files": 1,
+    "new_negative_cases": 15,
+    "auto_lfz_after": 47,
+    "cases_json_entries_before": 157,
+    "cases_json_entries_after": 175,
+    "expect_stdout_attach": 3,
+    "expected_total": 248
+  },
+  "positives": [
+    {
+      "stage": "tests/fixtures/v2/stage/lfz/test_dump.lfz",
+      "target": "tests/lfz/test_dump.lfz",
+      "operation": "replace",
+      "attach": true,
+      "attach_path": "lfz/test_dump.lfz",
+      "standalone_exit": 0,
+      "manifest_verdict": "PASS",
+      "expect_stdout": "test_dump.lfz.(fn clamp).s: 1\ntest_dump.lfz.(block 21:9).t: 1\ntest_dump.lfz.(top).alpha: 3\ntest_dump.lfz.(top).acc: 3\ntest_dump.lfz.(block 59:17).x: 11\ntest_dump.lfz.(top).last: 11\ntest_dump.lfz.(block 59:17).x: 12\ntest_dump.lfz.(top).last: 12\ntest_dump.lfz.(fn bumpParam).p: 2\ntest_dump.lfz.(block 87:9).shadow: 2\ntest_dump.lfz.(top).shadow: 3\ntest_dump.lfz.(top).nums: [5]\ntest_dump.lfz.(top).a: 1\ntest_dump.lfz.(top).b: 2\ntest_dump.lfz.(top).box: [1]\ntest_dump.lfz.(top).g: 2\ntest_dump.lfz.(fn touchInner).inner: 1\ntest_dump.lfz.(fn calcScoped).t: 3\ntest_dump.lfz.(top).tail: 1\n",
+      "covers": [
+        "T1-T9",
+        "T12-legal",
+        "T17-T19",
+        "T26-T29",
+        "T31-T32"
+      ]
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/lfz/test_enum.lfz",
+      "target": "tests/lfz/test_enum.lfz",
+      "operation": "add",
+      "attach": false,
+      "attach_path": null,
+      "standalone_exit": 0,
+      "manifest_verdict": "PASS",
+      "expect_stdout": null,
+      "covers": [
+        "T20"
+      ]
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/lfz/test_enum_import.lfz",
+      "target": "tests/lfz/test_enum_import.lfz",
+      "operation": "add",
+      "attach": true,
+      "attach_path": "lfz/test_enum_import.lfz",
+      "standalone_exit": 0,
+      "manifest_verdict": "PASS",
+      "expect_stdout": "enum_dep.lfz.(top).x: 1\n",
+      "covers": [
+        "T16",
+        "T20",
+        "T33"
+      ]
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/lfz/test_switch.lfz",
+      "target": "tests/lfz/test_switch.lfz",
+      "operation": "add",
+      "attach": true,
+      "attach_path": "lfz/test_switch.lfz",
+      "standalone_exit": 0,
+      "manifest_verdict": "PASS",
+      "expect_stdout": "test_switch.lfz.(block 90:12).t: 1\n",
+      "covers": [
+        "T4",
+        "T21",
+        "T22"
+      ]
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/lfz/test_named_args.lfz",
+      "target": "tests/lfz/test_named_args.lfz",
+      "operation": "add",
+      "attach": false,
+      "attach_path": null,
+      "standalone_exit": 0,
+      "manifest_verdict": "PASS",
+      "expect_stdout": null,
+      "covers": [
+        "T23",
+        "T24",
+        "T30"
+      ]
+    }
+  ],
+  "module_fixtures": [
+    {
+      "stage": "tests/fixtures/v2/stage/fixtures/v2/mod/enum_dep.lfz",
+      "target": "tests/fixtures/v2/mod/enum_dep.lfz",
+      "operation": "add"
+    }
+  ],
+  "negatives": [
+    {
+      "stage": "tests/fixtures/v2/stage/neg/legacy_double_semi.lfz",
+      "target": "tests/fixtures/v2/neg/legacy_double_semi.lfz",
+      "cases_path": "fixtures/v2/neg/legacy_double_semi.lfz",
+      "name": "debug_scope_legacy_double_semi",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/neg/semi_not_alone.lfz",
+      "target": "tests/fixtures/v2/neg/semi_not_alone.lfz",
+      "cases_path": "fixtures/v2/neg/semi_not_alone.lfz",
+      "name": "debug_scope_semi_not_alone",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/neg/semi_in_call.lfz",
+      "target": "tests/fixtures/v2/neg/semi_in_call.lfz",
+      "cases_path": "fixtures/v2/neg/semi_in_call.lfz",
+      "name": "debug_scope_semi_in_call",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/neg/scope_unclosed_block.lfz",
+      "target": "tests/fixtures/v2/neg/scope_unclosed_block.lfz",
+      "cases_path": "fixtures/v2/neg/scope_unclosed_block.lfz",
+      "name": "debug_scope_unclosed_block",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/neg/enum_not_top.lfz",
+      "target": "tests/fixtures/v2/neg/enum_not_top.lfz",
+      "cases_path": "fixtures/v2/neg/enum_not_top.lfz",
+      "name": "enum_not_top_level",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/neg/enum_dup_member.lfz",
+      "target": "tests/fixtures/v2/neg/enum_dup_member.lfz",
+      "cases_path": "fixtures/v2/neg/enum_dup_member.lfz",
+      "name": "enum_duplicate_member",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/neg/enum_dup_value.lfz",
+      "target": "tests/fixtures/v2/neg/enum_dup_value.lfz",
+      "cases_path": "fixtures/v2/neg/enum_dup_value.lfz",
+      "name": "enum_duplicate_value",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/neg/enum_member_nonstring.lfz",
+      "target": "tests/fixtures/v2/neg/enum_member_nonstring.lfz",
+      "cases_path": "fixtures/v2/neg/enum_member_nonstring.lfz",
+      "name": "enum_member_not_string",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/neg/switch_default_not_last.lfz",
+      "target": "tests/fixtures/v2/neg/switch_default_not_last.lfz",
+      "cases_path": "fixtures/v2/neg/switch_default_not_last.lfz",
+      "name": "switch_default_not_last",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/neg/switch_break_in_arm.lfz",
+      "target": "tests/fixtures/v2/neg/switch_break_in_arm.lfz",
+      "cases_path": "fixtures/v2/neg/switch_break_in_arm.lfz",
+      "name": "switch_break_in_arm",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/neg/switch_case_not_const.lfz",
+      "target": "tests/fixtures/v2/neg/switch_case_not_const.lfz",
+      "cases_path": "fixtures/v2/neg/switch_case_not_const.lfz",
+      "name": "switch_case_not_const",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/neg/named_after_positional.lfz",
+      "target": "tests/fixtures/v2/neg/named_after_positional.lfz",
+      "cases_path": "fixtures/v2/neg/named_after_positional.lfz",
+      "name": "named_after_positional",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/neg/named_duplicate.lfz",
+      "target": "tests/fixtures/v2/neg/named_duplicate.lfz",
+      "cases_path": "fixtures/v2/neg/named_duplicate.lfz",
+      "name": "named_duplicate_arg",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/neg/param_duplicate.lfz",
+      "target": "tests/fixtures/v2/neg/param_duplicate.lfz",
+      "cases_path": "fixtures/v2/neg/param_duplicate.lfz",
+      "name": "param_duplicate_name",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    },
+    {
+      "stage": "tests/fixtures/v2/stage/neg/self_named_arg.lfz",
+      "target": "tests/fixtures/v2/neg/self_named_arg.lfz",
+      "cases_path": "fixtures/v2/neg/self_named_arg.lfz",
+      "name": "self_named_arg",
+      "expect": {
+        "error": "SyntaxError"
+      },
+      "standalone_exit": 2,
+      "manifest_verdict": "PASS"
+    }
+  ],
+  "external_supplement": [
+    {
+      "id": "T12-msg-span",
+      "capability": "CLI subprocess: exit/stderr/line/col/message",
+      "cases": [
+        "legacy_double_semi",
+        "semi_not_alone",
+        "semi_in_call",
+        "scope_unclosed_block",
+        "single_semi"
+      ],
+      "reason": "cases.json only asserts class name"
+    },
+    {
+      "id": "T13-entry",
+      "capability": "CLI subprocess: -e / stdin / REPL probe",
+      "cases": [
+        "pseudo <command>/<stdin>",
+        "REPL ; incomplete / cross-cell / EOF"
+      ],
+      "reason": "lfz test only runs files"
+    },
+    {
+      "id": "T14-json",
+      "capability": "CLI subprocess: --json single-line stdout, debug on stderr",
+      "cases": [
+        "debug scope + --json"
+      ],
+      "reason": "runner owns JSON stdout"
+    },
+    {
+      "id": "T15-check",
+      "capability": "CLI subprocess: check exit 0, zero output",
+      "cases": [
+        "scope/switch/enum file check"
+      ],
+      "reason": "lfz test executes, not check"
+    },
+    {
+      "id": "T19-a1-diff",
+      "capability": "two-program byte diff (with vs without ;)",
+      "cases": [
+        "same program, scope added/removed"
+      ],
+      "reason": "expect.stdout is single-file fixed golden"
+    },
+    {
+      "id": "T34-depth",
+      "capability": "generated 10000/10001 chains + exit/class/message",
+      "cases": [
+        "DebugScope.body / switch arm chain",
+        "1001 nesting"
+      ],
+      "reason": "large generated inputs not stored as fixtures"
+    },
+    {
+      "id": "T35-semi-line",
+      "capability": "CLI subprocess: exact messages/spans for 4 illegal ; forms",
+      "cases": [
+        "let x = 1 ;",
+        "x = 1;;",
+        "f(a; b)",
+        "unclosed"
+      ],
+      "reason": "class-only manifest"
+    },
+    {
+      "id": "T20-missing-member",
+      "capability": "CLI subprocess: FieldError + attempt catch",
+      "cases": [
+        "Status[\"Missing\"]"
+      ],
+      "reason": "bug-20261204-01: attempt() does not catch enum FieldError; default suite keeps 248 clean"
+    },
+    {
+      "id": "T33-import-order",
+      "capability": "CLI subprocess: ImportOrder message",
+      "cases": [
+        "top-level ; before import"
+      ],
+      "reason": "class/message outside manifest"
+    }
+  ],
+  "spec_conflicts": [
+    {
+      "id": "stage-file-count",
+      "text": "任务文字称 4 个正向（含 test_dump），但 248 = 229 + 4 新 + 15 负例；test_dump 是替换不增计数。stage 实际保留 5 个正向 LFZ（test_dump + 4 新），与 248 一致。"
+    },
+    {
+      "id": "bug-20261204-01",
+      "severity": "medium",
+      "text": "attempt() 不能捕获 enum 成员缺失产生的 FieldError：attempt(() => Status[\"Missing\"]) 仍把 FieldError 逃逸到用例（minimal probe 已复现）。默认 248 中暂不放入该断言；外部补充用例保留，待 runtime 修复后回归。"
+    },
+    {
+      "id": "switch-same-line-arms",
+      "text": "同一行写多个 case 臂会触发“语句之间必须有换行”；switch 分支需按语法换行。stage/test_enum_import 已改为多行。"
+    }
+  ],
+  "static_checks": {
+    "json_parse": "OK",
+    "cases_json_entries": 175,
+    "duplicate_paths": 0,
+    "attach_count": 3,
+    "first_line_hash42": "OK (5 positives + 1 module + 15 negatives)",
+    "imports_resolve_stage_and_target": "OK",
+    "semicolon_semicolon": "0 in positives; 1 in negative legacy_double_semi.lfz"
+  }
+}

@@ -1,3 +1,48 @@
+# LFZ V2 黑盒覆盖快照（2026-12-04）
+
+> 当前口径：分支 `v2-language-identity`，V2 最终候选 02 `Temp/V2/candidate-02/lfz.exe`，1,488,384 B，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`，`--version=lfz 2.0.0`；官方 Rust **825/825**（824 + runtime fast-path）。
+> `lfz test --json` → **248 / 248 PASS，0 FAIL，0 ERROR，exit 0**（两次逐例 path/verdict 相同）。
+> 构成：76 个自动发现 `.lfz`（`tests/lfz` 47 + `tests/csv` 29）+ 172 条 `cases.json` 用例（JSON 条目 175，其中 3 条 `attach` 不计数）。
+> **以下“T12 当前覆盖快照”及其后续 `;;` 行属 v1 历史**，保留不改；v2 已用单 `;` 写入日志取代 `;;` 快照。
+
+## V2.1 用例构成
+
+| 构成 | 数量 | 说明 |
+|---|---:|---|
+| 自动发现 `tests/lfz/*.lfz` | **47** | 旧 43（`test_dump` 重写）+ 4 新：`test_enum`、`test_enum_import`、`test_switch`、`test_named_args` |
+| 自动发现 `tests/csv/*.lfz` | **29** | 未变 |
+| `cases.json` 清单用例 | **172** | 旧 157 + 15 条 V2 解析期负例 |
+| `expect.stdout` attach | **3** | `test_dump`、`test_switch`、`test_enum_import`；不增加 `total` |
+| **默认集合计** | **248** | 47 + 29 + 172；`lfz test --json` 实测 248/248 |
+
+## V2.2 特性覆盖
+
+| 特性 | 用例组 | assert 数 | 负例 | stdout attach | 状态 | 证据 |
+|---|---|---:|---:|---:|---|---|
+| 调试范围：解析 / 独占行 / 配对 / AST | `test_dump` + 4 neg | 19（与下行同一文件） | 4 | 1 | 通过 | `tests/evidence/2026-12-04-v2/` |
+| 调试范围：T1–T9 / T12 合法 / T17–T19 / T26–T29 / T31–T32 | `test_dump` | 19 | 0 | 1 | 通过 | stdout-test_dump.txt |
+| 调试范围：T13–T15 入口 / `--json` / `check` | 外部补充 | 0 | 0 | 0 | 待补（外部 harness） | `docs/reports/V2-blackbox.md` §8 |
+| `enum` 值/成员/不可变/JSON/显示 | `test_enum` + 4 neg | 25 | 4 | 0 | 通过（缺失成员 attempt 已回填，bug-20261204-01 关闭） | `tests/evidence/2026-12-04-v2/candidate-02/` |
+| `enum` 导入 / 模块 basename / `export` | `test_enum_import` + module | 9 | 0 | 1 | 通过（T16/T33） | stdout-test_enum_import.txt |
+| `switch` 首匹配/默认/重复/无匹配/非标量/控制流 | `test_switch` + 3 neg | 12 | 3 | 1 | 通过 | stdout-test_switch.txt |
+| 分支体 `block L:C` 标签 | `test_switch` | 含上行 12 | 0 | 1 | 通过 | stdout-test_switch.txt |
+| 命名实参位置/未知/重复/缺参/管道/内置/`self:` | `test_named_args` + 4 neg | 16 | 4 | 0 | 通过 | `tests/evidence/2026-12-04-v2/` |
+| 命名实参插值 / format spec | `test_named_args` | 含上行 16 | 0 | 0 | 通过 | 同上 |
+| 旧 229 回归 | 旧套件 | 229 paths | 0 | 0 | 通过（test_dump ERROR→PASS，其余 228 不变） | baseline-compare.txt |
+
+## V2.3 未纳入默认集的外部补充（待 tooling/verifier 能力）
+
+| 项 | 原因 |
+|---|---|
+| T12 四条 `;` 非法消息/span、T35 精确消息 | `cases.json` 只断错误类名 |
+| T13 `-e`/stdin/REPL、T14 `--json` 通道、T15 `check` | `lfz test` 只执行文件；需 CLI 子进程 |
+| T19 加/删 `;` 双程序逐字节 diff | `expect.stdout` 是单文件固定 golden |
+| T34 10000/10001 深度生成输入 | 大输入不入库，需生成器 |
+| T20 缺失成员 `attempt` 捕获 | 已回填 `test_enum`：`!ok` / `FieldError` / `value == nil`；候选 01 PASS，**bug-20261204-01 关闭** |
+| T33 ImportOrder 消息 | 类名以外的消息需 CLI |
+
+---
+
 # T12 当前覆盖快照（2026-10-25）
 
 当前正式166/166通过；旧130保留，以下为T12新增覆盖。下面旧阶段统计按原日期保留。

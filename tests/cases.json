@@ -166,6 +166,24 @@
     { "path": "fixtures/t30/csv_neg/rd_bare_cr.lfz",              "name": "t30_csv_read_bare_cr",                     "expect": { "error": "ValueError" } },
     { "path": "fixtures/t30/csv_neg/grp_bare_cr.lfz",             "name": "t30_csv_group_bare_cr",                    "expect": { "error": "ValueError" } },
     { "path": "fixtures/t30/csv_neg/rd_bad_utf8.lfz",             "name": "t30_csv_read_bad_utf8",                    "expect": { "error": "ValueError" } },
-    { "path": "fixtures/t30/csv_neg/grp_bad_utf8.lfz",            "name": "t30_csv_group_bad_utf8",                   "expect": { "error": "ValueError" } }
+    { "path": "fixtures/t30/csv_neg/grp_bad_utf8.lfz",            "name": "t30_csv_group_bad_utf8",                   "expect": { "error": "ValueError" } },
+    {"path": "lfz/test_dump.lfz", "attach": true, "expect": {"stdout": "test_dump.lfz.(fn clamp).s: 1\ntest_dump.lfz.(block 21:9).t: 1\ntest_dump.lfz.(top).alpha: 3\ntest_dump.lfz.(top).acc: 3\ntest_dump.lfz.(block 59:17).x: 11\ntest_dump.lfz.(top).last: 11\ntest_dump.lfz.(block 59:17).x: 12\ntest_dump.lfz.(top).last: 12\ntest_dump.lfz.(fn bumpParam).p: 2\ntest_dump.lfz.(block 87:9).shadow: 2\ntest_dump.lfz.(top).shadow: 3\ntest_dump.lfz.(top).nums: [5]\ntest_dump.lfz.(top).a: 1\ntest_dump.lfz.(top).b: 2\ntest_dump.lfz.(top).box: [1]\ntest_dump.lfz.(top).g: 2\ntest_dump.lfz.(fn touchInner).inner: 1\ntest_dump.lfz.(fn calcScoped).t: 3\ntest_dump.lfz.(top).tail: 1\n"}},
+    {"path": "lfz/test_switch.lfz", "attach": true, "expect": {"stdout": "test_switch.lfz.(block 90:12).t: 1\n"}},
+    {"path": "lfz/test_enum_import.lfz", "attach": true, "expect": {"stdout": "enum_dep.lfz.(top).x: 1\n"}},
+    {"path": "fixtures/v2/neg/legacy_double_semi.lfz", "name": "debug_scope_legacy_double_semi", "expect": {"error": "SyntaxError"}},
+    {"path": "fixtures/v2/neg/semi_not_alone.lfz", "name": "debug_scope_semi_not_alone", "expect": {"error": "SyntaxError"}},
+    {"path": "fixtures/v2/neg/semi_in_call.lfz", "name": "debug_scope_semi_in_call", "expect": {"error": "SyntaxError"}},
+    {"path": "fixtures/v2/neg/scope_unclosed_block.lfz", "name": "debug_scope_unclosed_block", "expect": {"error": "SyntaxError"}},
+    {"path": "fixtures/v2/neg/enum_not_top.lfz", "name": "enum_not_top_level", "expect": {"error": "SyntaxError"}},
+    {"path": "fixtures/v2/neg/enum_dup_member.lfz", "name": "enum_duplicate_member", "expect": {"error": "SyntaxError"}},
+    {"path": "fixtures/v2/neg/enum_dup_value.lfz", "name": "enum_duplicate_value", "expect": {"error": "SyntaxError"}},
+    {"path": "fixtures/v2/neg/enum_member_nonstring.lfz", "name": "enum_member_not_string", "expect": {"error": "SyntaxError"}},
+    {"path": "fixtures/v2/neg/switch_default_not_last.lfz", "name": "switch_default_not_last", "expect": {"error": "SyntaxError"}},
+    {"path": "fixtures/v2/neg/switch_break_in_arm.lfz", "name": "switch_break_in_arm", "expect": {"error": "SyntaxError"}},
+    {"path": "fixtures/v2/neg/switch_case_not_const.lfz", "name": "switch_case_not_const", "expect": {"error": "SyntaxError"}},
+    {"path": "fixtures/v2/neg/named_after_positional.lfz", "name": "named_after_positional", "expect": {"error": "SyntaxError"}},
+    {"path": "fixtures/v2/neg/named_duplicate.lfz", "name": "named_duplicate_arg", "expect": {"error": "SyntaxError"}},
+    {"path": "fixtures/v2/neg/param_duplicate.lfz", "name": "param_duplicate_name", "expect": {"error": "SyntaxError"}},
+    {"path": "fixtures/v2/neg/self_named_arg.lfz", "name": "self_named_arg", "expect": {"error": "SyntaxError"}}
   ]
 }

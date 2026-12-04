@@ -1,0 +1,5 @@
+﻿#42
+enum Status { A = "a" }
+let r = attempt(() => Status["Missing"])
+assert(r.ok == false, "ok")
+assert(r.error["class"] == "FieldError", "class")

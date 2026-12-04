@@ -1,0 +1,5 @@
+#42
+switch 1 {
+    default { 0 }
+    case 1 { 1 }
+}

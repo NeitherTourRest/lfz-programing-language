@@ -1,0 +1,5 @@
+candidate-01 SHA256 fa351b1d3f0543d5cf478e2aad087b4070722ac9403a2e2106d55aa1619a1552
+run1 total=248 passed=248 failed=0 errored=0
+baseline_entries=229 missing=0
+changed=[('tests/lfz/test_dump.lfz', 'ERROR', 'PASS')]
+new=19 new_all_pass=True

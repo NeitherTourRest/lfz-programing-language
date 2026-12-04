@@ -1,0 +1,4 @@
+#42
+switch "on" {
+    case a.b.c { 1 }
+}
