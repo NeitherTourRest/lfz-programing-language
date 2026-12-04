@@ -413,3 +413,11 @@ join 改为持原数组借用遍历，校正 BUILTIN_NAMES 注释。逐字节逆
 - 决策: 追加 ADR 记录 test-only 见证扩展（trigger_at/组合触发），供 verifier 审阅；不改生产契约。
 - 下一步: 停写，交 team-lead 安排 05D 两内置及新增资源证据统一独立审阅；正式性能窗口仍未 GO。
 - 阻塞: 无。
+
+## [2026-12-04 11:46] V2-contract 运行时可实现性只读评审
+- 来源: team-lead 子任务（完整启动，DeepSeek 新会话）；分支 `v2-language-identity` HEAD `2f91ce9`。
+- 完成: 只读通读 `docs/spec/V2-contract.md` 与三 spec §3.6/§4.5/§8.1/§31–§33；沿 `env.rs`/`evaluator.rs`/`value.rs`/`error.rs`/`builtins.rs`/`modules.rs`/`source.rs` 相关路径推演实现。未改 spec/src/tests/需求/看板，未实现、未编译、未提交/委派。
+- 产出: `.opencode/team/agents/runtime-dev/V2-SPEC-REVIEW.md`。结论 **NO-GO（条件式）**：§7 命名实参+管道 NO-GO（`CallNamed` 缺注入元数据，`desugar_pipe` 只处理 `Call`）；§3–§4/§5/§6 条件 GO。
+- 决策: 提出 P0-1（管道注入 AST/spec）与 P1-1..P1-3（Env BindingKind、label 物化/Barrier 门控、struct 默认值延迟求值边界）需 architect 裁决；P1-4（modules.local 递归 DebugScope/EnumDecl）归 core。
+- 下一步: team-lead 汇总 core/runtime 双评审；按报告 §8 顺序分派。
+- 阻塞: P0-1 关闭前不实现命名实参管道绑定；P1 ADR 未定前不实现热路径 label/Barrier。

@@ -1,3 +1,16 @@
+## 2026-12-04 V2 语言身份迭代
+
+| ID | 负责人 | 状态 | 产出与通过条件 |
+|---|---|---|---|
+| V2-01 | language-architect | 规范冻结（补边界句） | 三spec §31–33 + V2-contract + ADR；A1/早退不打印/switch ValueError/三项/只记数据变量 |
+| V2-02 | release-manager | 已完成 | 新分支 `v2-language-identity`，HEAD `2f91ce9`，教程页基线提交；v1.4.0 tag 未动 |
+| V2-03 | core-dev / runtime-dev | 双评审 NO-GO（条件式） | P0 管道+named AST；P1 BindingKind/label+Barrier/默认值追踪/模块递归/`;`行终结/AST深度/REPL/枚举导入/self/ValueMsg/去重；迁移清单 |
+| V2-04 | language-architect | 已完成（P0 1/1、P1 12/12关闭） | `V2-contract.md` 509行；CallNamed.pipe、semi_alone、BindingKind、label/Barrier、默认值、modules、CaseValue/ValueMsg/HashSet、迁移清单；ADR/提案D闭合表 |
+| V2-05 | core-dev / runtime-dev | 定向确认中 | 8接口点逐项闭合/残余；GO后按切片实现（core 6步、runtime Env/Value先行） |
+| V2-04 | team-lead | 进行中 | 记录边界裁决（绑定不记账、显式赋值记账、self排除），协调评审后进入实现 |
+
+用户已定：`;` 开关、格式 `文件名.(作用域).变量名: 值`、分号只用于此功能、不兼容旧 `;;`、测试重写；缝合围绕 Agent coding 与场景特化，优先 C/C++/Python/Java。
+
 ## 2026-12-03 22:14 模型回退与三路恢复
 
 14 角色模型恢复 `deepseek/deepseek-flash`，移除项目 GPT 默认覆盖；静态核查通过（证据见 DECISIONS 与本人 JOURNAL）。经 ChatGPT 额度中断的三项任务在原会话续派：55 新黑盒（test-engineer，固定候选01）、CSV 运行中资源补证（runtime-dev，仅测试/必要时最小修复并上报）、订单示范（app-dev，固定候选01）。正式性能窗口与学生对照仍未启动。

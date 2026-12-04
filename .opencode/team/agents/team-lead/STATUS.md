@@ -1,3 +1,7 @@
+## 2026-12-04 V2 语言身份设计进行中
+
+V2 规范 v2.0.1 已闭合：P0 1/1、P1 12/12、29项次要；CallNamed.pipe/PipeInjection、semi_alone、BindingKind 9种、label预计算/Barrier门控、默认值Barrier、modules递归、CaseValue/ValueMsg/HashSet、迁移清单。core/runtime 正在8接口点定向确认；GO后按切片实现（core前端→runtime Env/Value→evaluator→测试重写）。未改 src/tests/需求/看板。
+
 ## 2026-12-03 22:36 R-512独立通过、黑盒审计与资源补证中
 
 T30 v1.4.0发布候选完成：15提交/HEAD 78feeb4/tag v1.4.0、dist=候选02（SHA E7C2CD40…）、dist test229+订单15/15、交付清单G1–G7、工作树干净；未push/merge。全部T30需求已记录（R141/142/143/144/306/512通过限02，R417未证实收益）。待用户决定是否推送/合并main；PPT需答辩机目检/PDF；Linux/02未复跑。

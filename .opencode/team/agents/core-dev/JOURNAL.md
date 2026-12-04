@@ -243,3 +243,11 @@ C快照后root GO；仅error.rs新增reason/variant/helper及映射，机械精�
 - 决策: 测试夹具按现有lexer把无效 `# note` 改为 `// note`；REPL `load_source` 不含文件 `#42` 前导；未改权威文法、无跨角色新ADR。
 - 下一步: 停写交runtime处理 evaluator 穷尽执行/图防御/while/capture/dump/attempt；tooling 于两方停写后唯一完整Rust/CLI/check/fmt/REPL回归及真实大栈深度边界。
 - 阻塞: `src/evaluator.rs` 尚无新变体真实执行导致全库E0004，刻意不以空分支绕过；尚非完整产品通过。
+
+## [2026-12-04 11:43] V2-03 V2-contract 只读可实现性评审
+- 来源: team-lead 子任务 V2-03（分支 `v2-language-identity`，HEAD `2f91ce9`；只读评审，不改 spec/src/tests/需求/看板）
+- 完成: 通读 `docs/spec/V2-contract.md` 全文 + syntax §31–§33/A10–A13/A28–A33/§2.6/§2.8/§3.3–§3.5 + semantics §3.6/§8.1/§31–§33 + interface-contract §10.4/§10.5/§31–§33，并定点只读 lexer/parser/ast/error/modules/formatter/cli 与迁移资产；产出逐项问题清单（1 P0 + 3 P1 + 10 P2 + 8 P3）。
+- 产出: `.opencode/team/agents/core-dev/V2-SPEC-REVIEW.md`（NO-GO：B1 管道注入+命名实参不可实现；B2 `;` 独占行判定归属/错误优先级；B3 DebugScope/Switch 未进 AST 深度遍历；B4 modules+evaluator 顶层声明扫描需成对递归；B5 顶层 `;` 与 import 顺序）。正向确认：单字符 Semi/删 Dump、Reserved 关键字、parse_unary 挂 switch、parse_stmt_seq 复用、check/fmt/REPL 无需结构改动、§8.1 与 V2 §8 消息逐条一致。
+- 决策: 无跨角色新 ADR（属评审输入）；建议 B1 先走 ADR 再动 `ast.rs`，并把 C7 迁移漏项与 C8 `grep ";;"=0` 自相矛盾交 team-lead。
+- 下一步: 等 B1/B2–B5 文字落定、C5 消息细节补齐后再进入 core 实现；未编译、未运行测试（任务书禁止实现）。
+- 阻塞: B1 未裁决前 `ast.rs` 命名实参部分不能开工。

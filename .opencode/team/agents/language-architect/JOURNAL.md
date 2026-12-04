@@ -408,3 +408,48 @@
 - 决策: DECISIONS追加「T30 G01/G02 首次闸门修正裁决」；范围/错误类/需求/旧测试与R304不变，无源码测试修改、无cargo/提交/委派。
 - 下一步: verifier定向复审两项，通过前不得GO实现；新ABI需后续真实构造中取消/截止及丢弃验证。
 - 阻塞: 独立闸门仍待复审，本文不宣称产品或复审通过。
+
+## [2026-12-04 11:08] V2 语言身份设计提案（A 单分号调试范围 + B 跨语言缝合）
+- 来源: team-lead 子任务、完整启动；分支 v2-language-identity / HEAD 2f91ce9；只写提案，不改 spec/源码/测试/需求/看板。
+- 完成: 读 syntax §2.3/§5-A10–A13/§7/§9/§14、semantics §3.6/§3.7/§8.1、interface §10.5、ast/parser/evaluator/env/lexer 的 Dump 实现与旧测试、FEATURE-AUDIT 拒绝项；设计 A（成对 `;`、A1 非作用域、语句写入记账、`file.(scope).name: value`、早退不打印、REPL/stdin/-e 与错误）、B（enum/switch/kwargs 第一波 + 12 项候选对照 + 暂不做清单）、C（v2.0.0、spec §31–§33、源码/测试/文档/性能/Agent 迁移与验收）。
+- 产出: `.opencode/team/agents/language-architect/V2-DESIGN-PROPOSAL.md`（683 行；8 个精确输出例子；4 条待拍板）。
+- 证据: 依据逐条行号见提案附录 1；`git status --short` 显示本人仅新增该文件（另有 team-lead 侧既存修改，非本人所写）；未 cargo/未运行 LFZ/未 commit/未委派。
+- 决策: 推荐 A1 非作用域（加 `;` 不改变程序）、`;;` 不兼容、switch 无匹配 ValueError、case/default 用上下文关键字、kwargs 仅用户函数；全部待用户拍板后先 ADR 再改 spec。
+- 下一步: team-lead 汇总 4 条拍板项 → 用户确认 → 追加 ADR 并改写三 spec §31–§33 → 交 core/runtime 评审可实现性。
+- 阻塞: 无；设计未冻结，产品/性能/Agent 收益均未验证。
+
+## [2026-12-04 11:34] V2 五项拍板落地与 v2.0.0 规范冻结
+- 来源: team-lead 轻量启动；用户拍板 A1、早退不打印、switch ValueError、三项全做、只打印数据变量；只改文档，不改 src/tests/需求/看板。
+- 完成: 先追加 ADR；改写三 spec 并新增 §31–§33 与 `V2-contract.md`；把提案 A.4.2/例子/测试矩阵/A.8 改为“只打印数据变量 + 静态范围”，回填拍板结果。
+- 产出: `docs/spec/syntax.md`（+§31 调试范围/§32 enum+switch/§33 命名实参；同步 §2.3/§2.6/§2.8/§3.1/§3.3/§3.4/§4.4/§5/§7/§9/§12/§14/§15）、`semantics.md`（§3.6 重写、§3.7/§4.2/§4.5.0/§4.5.1/§8.1、§31–§33）、`interface-contract.md`（§10.4–§10.7、§31–§33）、`V2-contract.md`（348 行：不变量/文法/AST/屏障追踪/输出字节/错误模板/消费者/25 项测试矩阵/迁移/验收）、`DECISIONS.md` ADR、提案（694 行）。
+- 证据: `git diff --stat -- docs/spec .opencode/team/DECISIONS.md` = 4 文件 623+/112−；`git diff --check` exit 0；自写 UTF-8/行尾检查 BAD=0；章节锚点 §31–§33 与 V2 §1–§12 均存在。
+- 决策: A1 非作用域（加 `;` 不改变程序）；只记数据变量、静态范围（屏障）；标签=绑定所在作用域（捕获取 home）；`<file>.(<scope>).<name>: <value>`；早退/错误不打印；`;` 体值=块值；switch 无匹配 ValueError；enum string-backed/不可变；kwargs 仅用户函数+修插值 `:`；v2.0.0 破坏性、无兼容开关。
+- 下一步: core/runtime 只读评审可实现性（Env.label/捕获 home、屏障弹帧、binds_locals 递归、EnumNs 触点、switch 标签求值成本、插值词法回归），通过后切片实现；test-engineer 先做迁移映射与 T1–T25。
+- 阻塞: 无；实现/性能/Agent 证据未产生，不宣称通过。
+
+## [2026-12-04 11:36] V2 调试范围边界确认（形参 / `for` / `self`）
+- 来源: team-lead 轻量启动；用户确认“绑定事件不记账、范围内显式改写记账、`self` 永久排除”。
+- 完成: `semantics.md` §3.6 写入明确规则；`V2-contract.md` §4.3 判定表加“形参/`for` 显式赋值 ✅”行与边界说明，测试矩阵新增 T26–T29 并在验收项引用；`interface-contract.md` §31.3 同步“绑定事件”措辞。未改其它设计。
+- 产出: 三文件小改（不新增章节）；V2-contract 353 行，T26–T29 位于 423–426 行。
+- 证据: `git diff --check -- docs/spec .opencode/team/DECISIONS.md .opencode/team/agents/language-architect` exit 0；三文件 UTF-8 无尾随空格/TAB/CR。
+- 决策: 形参/`for` 变量**只绑定 → 不打印**；范围内赋值/复合赋值（或以其为根的容器写入）→ **打印**；`self` **永久排除**。
+- 下一步: 停写，交 core/runtime 评审。
+- 阻塞: 无。
+
+## [2026-12-04 11:54] V2 双评审闭合（v2.0.1）
+- 来源: core-dev `V2-SPEC-REVIEW.md`（B1 P0；B2–B5 P1）与 runtime-dev `V2-SPEC-REVIEW.md`（P0-1；P1-1–P1-8；P2-1–P2-18）；逐项关闭或写明有理由不做。
+- 完成: P0-1/B1 管道注入 `CallNamed.pipe/PipeInjection`；P1-1 BindingKind；P1-2 label 预计算/空栈 Barrier；P1-3 默认值 Barrier；P1-4/B4 模块递归；B2 lexer `semi_alone`；B3/C14/P2-18 深度/span；P1-5..8、P2-1..7/10..17 与 C2/C5..C17 的补钉；迁移清单/`;;` 负例范围。
+- 产出: 三 spec + `V2-contract.md`（约 508 行）+ 提案新增第四部分 D 闭合表；`DECISIONS.md` 新增 11:48 ADR，并修正 11:25 条目误插入（恢复 test-engineer 条目完整、错误类计数改 13）。
+- 证据: `git diff --check` exit 0；8 文件 UTF-8 无尾随空格/TAB/CR；tracked 6 文件 764+/139−；`src/tests` 无改动；闭合表 P0 1 + P1 12 + P2 29 行 + 4 项有理由不做。
+- 决策: 纯位置 `Call` 保持 v1 追加（完整 data-last 即末参）；`self:` SyntaxError；导入枚举需 `let E=m.E`；`ValueMsg` 存 String；switch 重复 HashSet O(k)；错误类现 13 个不新增。
+- 下一步: 停写；core/runtime 对 8 个接口点定向确认后实现。
+- 阻塞: 无；实现/性能/Agent 未验。
+
+## [2026-12-04 12:00] V2 最终规范补钉（Arc 标签 / AST 深度 / 图校验 / P3）
+- 来源: core/runtime 定向确认（均 GO 条件式）；用户/team-lead 定 7 项；只改文档。
+- 完成: label 统一 `Arc<str>`（Block/Env/CapturedVar.home_label/top）；`CallNamed.args/named[].value/pipe` 进 AST 深度；`validate_execution_graph` 递归 `DebugScope.body`+`EnumDecl`；`for` 每轮 `child_labeled(body_block.label)`、默认值 scope 取所在 env 标签（globals→top）；`Block.label` 进 AST/interface；grep 口径排除 `docs/spec`/`docs/guide/errors.md` 并补迁移清单；P3 钉死（case m.E 两段/三段、重复 case 后者 span、空 switch 必 ValueError、HashSet 类型 tag、named `_` 消息、ArgCount.m、Self 无槽、piped 判定）。
+- 产出: `V2-contract.md` 515 行、`syntax.md` 1371、`semantics.md` 618、`interface-contract.md` 1294、提案 D.5、`DECISIONS.md` 12:00 ADR（并修订 11:48 的 Rc→Arc）。
+- 证据: `git diff --check` exit 0；8 文件 UTF-8/行尾 BAD=0；tracked 6 文件 790+/140−；`src/tests` 空。
+- 决策: 纯位置 `Call` 保持 v1 追加；Arc 仅用于标签；日志键 `(Rc file, Arc label, Rc name)`。
+- 下一步: 停写；按切片实现前做最终核对。
+- 阻塞: 无；实现/性能/Agent 未验。

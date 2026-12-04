@@ -790,6 +790,20 @@ T29 候选 `f0d483f7…a4ed9` 通过一次正式 R304 及独立复算。19/19 �
 - 调度：release-manager `ses_dc36c67f1ffeLmbsPzURHIIe9o` 做分支原子提交/tag v1.4.0/dist/229+订单smoke/交付清单；不push/merge。
 - 下一步：收发布结果→向用户汇报并问是否合并/推送main。
 
+## [2026-12-04] V2 语言身份迭代启动
+- 来源：用户明确要求新分支、重做 `;` 调试范围、缝合 C/C++/Python/Java 语法，围绕 Agent coding 与场景特化。
+- 完成：确认单分号开/关、格式 `文件名.(作用域).变量名: 值`、分号只用于此功能、不保留旧 `;;`、测试重写；release-manager 从 `448e6ba` 建 `v2-language-identity`（HEAD `2f91ce9`，教程页基线提交，v1.4.0 tag 未动）。
+- 调度：language-architect `ses_dc1039a5cffeJkAsHpUbiTAppJ` 写 V2 设计提案（只设计，不改产品）。
+- 下一步：提案回后 team-lead 审阅并向用户汇报，确认调试范围语义与第一波缝合特性，再进入 spec/实现。
+
+### V2 五项拍板
+- 用户确认：A1 非作用域；早退/错误不打印；switch 无匹配 ValueError；第一波 enum+switch+命名实参；记账只打印数据变量（不含 fn/struct/enum 名、形参、循环变量）。
+- 架构师冻结 ADR + 三 spec §31–§33 + V2-contract；仍未改 src/tests/需求/看板。之后 core/runtime 可实现性评审，再实施。
+- 边界裁决：形参/`for` 绑定事件不记账；范围内显式赋值/复合赋值打印；`self` 永久排除。架构师补 spec 一句并加 T26–T29；core/runtime 只读评审已派（`ses_dc0df2922ffeL2QY9z5QX4vYiV` / `ses_dc0df2921ffeOreof7YeDqZyFg`）。
+- core 评审 NO-GO：B1 pipe+named AST 缺表示（P0）、B2–B4、迁移/测试清单缺口；runtime 评审仍在跑，汇总后回架构师修 spec/ADR。
+- runtime 评审 NO-GO：同卡 P0；另指 BindingKind、label/Barrier 热路径、struct 默认值误记、modules 递归、REPL/导入枚举/self/ValueMsg/去重。两份报告汇总给架构师修订，未改产品。
+- 架构师 v2.0.1 闭合 P0 1/1、P1 12/12、29项次要；core/runtime 定向确认8接口点，GO后实现。
+
 ## [2026-12-04 02:45] T30 v1.4.0发布候选完成
 - 来源：release-manager完成。
 - 完成：15原子提交/HEAD 78feeb4/tag v1.4.0、dist=候选02 SHA E7C2CD40…、dist test229+订单15/15、交付清单T30节G1–G7、工作树干净；未push/merge。
