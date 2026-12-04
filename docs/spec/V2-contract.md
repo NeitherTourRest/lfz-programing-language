@@ -473,7 +473,7 @@ else -> 既有 NotCallable
 | T28 | `for` 变量：绑定 vs 改写 | 仅绑定不出现；范围内 `x = e` / `x += e`（或 `x` 为根的容器写入）→ **打印** |
 | T29 | `self` 永久排除 | `self.x = e` → **不打印**；`self` 不作为可记账名字（重绑定按既有语法/错误语义） |
 | T30 | 管道 + 命名 | `1 |> f(a: 2)` 注入末参；`x |> f(_, a: 1)` → `DuplicateParam`；`x |> f(1)` 保持 v1；零参 → `ArgCount`；`x |> f(a: 1)` 中管道值求值在位置之后、命名之前 |
-| T31 | BindingKind | `fn f` 名赋值不打印；`let g = f; g = 2` 打印；`E = 1` → `EnumRebind`；`import` 别名及其容器写入不打印 |
+| T31 | BindingKind | `fn f` 声明后 `f = 2`（Fn 可变、合法）不打印；`var g = f; g = 2` → 打印 `file.(top).g: 2`（函数值变量仍是数据变量）；`E = 1` → `EnumRebind`；`import` 别名及其容器写入不打印 |
 | T32 | 默认值屏障 | struct 默认值内写外层变量 → 零日志；默认值内自开 `; … ;` → 正常打印 |
 | T33 | 模块递归 | `; let x = 1 ; export x` 成功；`export E` 成功；范围内声明参与 import 冲突；顶层 `;` 在 import 前 → `ImportOrder` |
 | T34 | AST 深度 | `DebugScope.body` / `switch` 臂内长链：10000 合法、10001 `SyntaxError`；解析嵌套 1001 同 |
