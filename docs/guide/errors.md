@@ -3,7 +3,7 @@
 > LFZ 采用 **Python 风格**的错误模型：**类名 + 中文消息 + 位置（行/列）+ 源码行 + 插入符**，运行期错误附 `Traceback`。
 > 权威定义：[`docs/spec/semantics.md`](../spec/semantics.md) §8（用户可见行为）；[`docs/spec/interface-contract.md`](../spec/interface-contract.md) §8.1（实现映射）。
 > 配套：[`README.md`](README.md) ｜ [`tutorial.md`](tutorial.md) ｜ [`reference.md`](reference.md) ｜ [`testing.md`](testing.md)
-> 最后更新: 2026-10-27（T14：非执行语法检查；1.4.0候选） by docs-writer
+> 最后更新: 2026-12-04（V2：调试范围 / enum / switch / 命名实参） by docs-writer
 
 ---
 
@@ -16,7 +16,7 @@
 | 错误类 | 什么时候出现 | 中文消息模板 | 阶段 |
 |---|---|---|---|
 | `CosmosAnswerError` | `.lfz` 文件缺少合法 `#42` 前导 | `你忘记了宇宙的答案` | 加载 |
-| `SyntaxError` | 词法/语法错误（非法字符、未闭合串/注释、意外记号、单 `;`、同行两语句、`#` 位置非法、`_` 位置非法、**解析/AST 嵌套超深**等） | 见 §2 细分表 | 加载/解析 |
+| `SyntaxError` | 词法/语法错误（非法字符、未闭合串/注释、意外记号、`;` 未独占行/未闭合、同行两语句、`#` 位置非法、`_` 位置非法、**解析/AST 嵌套超深**等） | 见 §2 细分表 | 加载/解析 |
 | `NameError` | 引用未定义的名字 | `未定义的名字 '{name}'` | 运行 |
 | `TypeError` | 运算符/条件/调用/参数/格式说明符类型不符；**重绑定 `let` 变量** | 见 §2 细分表 | 运行 |
 | `IndexError` | 数组下标越界（含负索引规范化后越界） | `下标 {i} 越界（长度 {n}）` | 运行 |
@@ -45,7 +45,17 @@
 | 块注释未闭合 | `块注释在此处未闭合（缺少 '*/'）` |
 | 意外记号 | `这里期待 {expected}，但得到 {got}` |
 | 表达式未结束 | `表达式未结束：行尾不能终止表达式；请用括号跨行` |
-| 单个 `;` | `单独的 ';' 非法；打印变量请用 ';;'` |
+| `;` 与其它记号同行 | `调试分号 ';' 必须独占一行` |
+| 相邻（同行、列 +1）两个 `;`（旧写法） | `';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合` |
+| EOF 或块 `}` 前仍未闭合范围 | `调试范围未闭合：缺少配对的 ';'` |
+| 枚举不在模块顶层 | `枚举声明只能出现在模块顶层` |
+| 枚举成员名/值重复或值不是字符串 | `枚举成员名重复：'{name}'` / `枚举成员值重复：'{value}'` / `枚举成员值必须是字符串字面量` |
+| `switch` 的 `default` 不在最后/多于一个 | `switch 的 default 必须位于最后且至多一个` |
+| `switch` 分支里写 `break` | `switch 不会贯穿，不需要 break` |
+| `case` 值不是常量 | `case 值必须是常量` |
+| 命名实参写在位置实参前 | `命名实参必须写在位置实参之后` |
+| 同一调用命名重复 / 形参重名 | `命名实参名重复：'{name}'` / `参数名重复：'{name}'` |
+| `self:` 或命名值为 `_` | `'self' 不能作为命名实参名` / `占位符 '_' 不能作为命名实参的值` |
 | 同一逻辑行两语句 | `语句之间必须有换行` |
 | 赋值目标非法 | `赋值左侧必须是变量、字段或下标` |
 | `_` 位置非法 | `占位符 '_' 只能出现在管道右侧的调用实参中` |
@@ -70,6 +80,16 @@
 | 参数个数不符 | `函数 {name} 期待 {n} 个参数，得到 {m}` |
 | 格式说明符与值类型不符 | `格式说明符 '{spec}' 不适用于 {t}` |
 | 重绑定 `let` 变量 | `不能重新赋值 let 变量 '{name}'；let 只锁重绑定，不锁内容` |
+| `switch` 被匹配值不是标量 | `switch 的被匹配值必须是 int / string / bool / nil，得到 {t}` |
+| `case` 基名不是 enum | `case 值必须是字面量或枚举成员（'{name}' 不是枚举）` |
+| 修改 enum / 重绑定 enum | `枚举 '{enum}' 的成员不可修改` / `不能重新赋值枚举 '{name}'` |
+| 重绑定 import 名 | `不能重新赋值导入名 '{name}'` |
+| enum 下标键非 string | `运算符 '[]' 不支持 {t} 与 string` |
+| 内置函数收到命名实参 | `内置函数 {name} 不支持命名参数` |
+| 未知命名参数 | `函数 {func} 没有名为 '{arg}' 的参数` |
+| 同一形参被重复指定 | `参数 '{name}' 被重复指定` |
+| 管道注入的参数已被显式指定 | `管道注入的参数 '{name}' 已被显式指定` |
+| 使用命名实参但仍有未绑定形参 | `函数 {name} 期待 {n} 个参数，得到 {m}；缺少：{names}` |
 
 **`OverflowError` 细分**（`SE §8.1`、`IC §10.7`）：
 
@@ -91,8 +111,14 @@
 | padEnd / padStart 填充串为空（即使无需补齐） | `填充串不能为空` |
 | JSON 解析失败 | `JSON 解析失败（字节偏移 {offset}）：{reason}` |
 | JSON 编码失败 | `JSON 编码失败：{reason}` |
+| `switch` 无匹配且无 `default` | `switch 没有匹配的 case，且缺少 default（值：{v}）` |
+| `switch` 的 case 值重复 | `switch 的 case 值重复：{v}` |
 
 文件 IO 的参数类型错误是 TypeError（path / contents 须 string）；系统读写失败是 IOError。readFile 非法 UTF-8 是 IOError，源代码加载非法 UTF-8 是 SyntaxError。文件 IO 在求值期执行，帧非空时带 Traceback。log(0) 是 -Inf，log(-1) / sin(float("inf")) 是 NaN，均不抛异常（SE §4.5.6）。
+
+**`FieldError`（V2 enum 成员缺失）**：`枚举 '{enum}' 没有成员 '{name}'`。它仍归既有 `FieldError` 类，不新增错误类。
+
+**`ValueError`（V2 switch 运行期）**：`switch 没有匹配的 case，且缺少 default（值：{v}）`、`switch 的 case 值重复：{v}`。
 
 > v1 明确**不输出** `hint` / `提示：` 行（保证输出逐字符稳定，`SE §8.1` 末尾）。
 
@@ -272,7 +298,9 @@ SyntaxError: 嵌套深度超限（超过 1000 层）
 | 你会看到 | 原因 | 改法 |
 |---|---|---|
 | `CosmosAnswerError: 你忘记了宇宙的答案` | `.lfz` 文件第 1 行不是 `#42` | 第 1 行写 `#42`（三字符，后紧跟换行） |
-| `SyntaxError: 单独的 ';' 非法；打印变量请用 ';;'` | 用了单个 `;` | 用换行分隔语句；打印变量用 `;;` |
+| `SyntaxError: 调试分号 ';' 必须独占一行` | `;` 与其它代码写在同一行 | `;` 单独一行；不用调试就删掉 |
+| `SyntaxError: ';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合` | 还在用 v1 的 `;;` | 改用独占行的 `;` 开/闭，或删除 |
+| `SyntaxError: 调试范围未闭合：缺少配对的 ';'` | 开了 `;` 没闭合 | 在同一语句序列补闭合 `;` |
 | `SyntaxError: 语句之间必须有换行` | 一行写了多条语句 | 一条语句一行 |
 | `SyntaxError: 表达式未结束：行尾不能终止表达式；请用括号跨行` | 行尾有未完成运算符 | 把整个表达式放进括号 `( ... )` |
 | `SyntaxError: 赋值左侧必须是变量、字段或下标` | 对非 lvalue 赋值（如 `f() = 1`） | 只对变量/字段/下标赋值 |
@@ -420,3 +448,31 @@ T30 **不新增错误类**，复用既有类；`attempt` 白名单仅为整数�
 - 配置预检在打开文件**之前**完成，所以 `csvGroupSum({}, "missing.csv")` 报 `CSV 配置缺少字段：whereField`，而不是 IO 错误。
 - 解构失败**不半发布**：目标环境不新增槽、不改旧绑定/旧 cell；右值已发生的副作用不回滚（绑定发布原子性，不是事务）。
 - 普通 CSV/解构错误可被 `attempt` 捕获；取消/截止不可。`check` 完整解析模式，但不验证 RHS 值、不执行 CSV/IO。完整边界见 [记录解构与 CSV 指南](records-csv.md) 与 [T30 契约](../spec/T30-contract.md)。
+
+## V2 语言身份：新增错误与迁移
+
+V2 **不新增错误类**，仍为 13 个具体类（含 `ExecutionLimitError`）；以下消息分别归入既有 `SyntaxError` / `TypeError` / `ValueError` / `FieldError`。
+
+| 场景 | 错误类 | 消息 |
+|---|---|---|
+| `;` 未独占一行 | `SyntaxError` | `调试分号 ';' 必须独占一行` |
+| 旧 `;;` | `SyntaxError` | `';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合` |
+| 范围未闭合 | `SyntaxError` | `调试范围未闭合：缺少配对的 ';'` |
+| enum 不在顶层 / 成员重复 | `SyntaxError` | `枚举声明只能出现在模块顶层` / `枚举成员名重复：'{name}'` / `枚举成员值重复：'{value}'` |
+| switch 的 default 位置 / break / case 常量 | `SyntaxError` | `switch 的 default 必须位于最后且至多一个` / `switch 不会贯穿，不需要 break` / `case 值必须是常量` |
+| 命名实参顺序/重复/`self:`/`_` | `SyntaxError` | 见 §2 |
+| switch 无匹配且无 default | `ValueError` | `switch 没有匹配的 case，且缺少 default（值：{v}）` |
+| switch case 值重复 | `ValueError` | `switch 的 case 值重复：{v}` |
+| switch 被匹配值非标量 | `TypeError` | `switch 的被匹配值必须是 int / string / bool / nil，得到 {t}` |
+| enum 成员缺失 | `FieldError` | `枚举 '{enum}' 没有成员 '{name}'` |
+| enum 重赋值/成员赋值 | `TypeError` | `不能重新赋值枚举 '{name}'` / `枚举 '{enum}' 的成员不可修改` |
+| 命名实参未知/重复/内置 | `TypeError` | 见 §2 |
+
+迁移要点：
+
+- 旧 `;;` 不是“换个分号”那么简单：它打印**当前可见变量快照**，而 `; … ;` 只打印**范围内发生的写入**。多数情况下删除 `;;`；需要观察时，把 `;` 放到目标数据写入的前后。
+- `switch` 分支不要写 `break`（无贯穿）；`default` 必须最后。
+- 内置函数暂不接受命名实参；需要命名实参时用用户函数或 lambda 包装。
+- 调试范围不创建作用域，也不拦截 `return`/`break`/`continue`；早退时日志不打印。
+
+权威规范见 [V2 契约](../spec/V2-contract.md) 与 `syntax.md` / `semantics.md` §31–§33。

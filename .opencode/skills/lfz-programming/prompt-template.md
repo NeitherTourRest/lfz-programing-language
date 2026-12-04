@@ -17,19 +17,20 @@
 
 【硬性要求】
 1. 每个 `.lfz` 文件第一行必须恰好是 `#42`（三字符 + 换行），否则无法运行。
-2. 打印变量用 `;;`（独立一行），不要用 `;`。
-3. 整除用 `div(a, b)`；`/` 恒为 float。
-4. `let` 不可重绑定，需要重新赋值用 `var`。
-5. 条件/逻辑运算必须是 bool（无 truthiness）。
-6. 交付前逐条核对《LFZ 编程指南》的「自检清单」。
-7. **按指南 §0.5先check再实跑**：先 `lfz check <file.lfz>`；成功只代表前端通过，再用 `cargo run --quiet -- run <file.lfz>` 运行，
+2. **调试范围只用独占一行的 `; … ;`**：开/闭各占一行；不要用旧 `;;`，不要把 `;` 当语句分隔符。闭合时打印 `文件名.(作用域).变量名: 值`。
+3. **enum** 只能写在模块顶层，成员值只能是字符串字面量；**switch** 是表达式，分支之间换行、不要写 `break`、`default` 唯一且最后，无匹配且无 default 会 `ValueError`；**命名实参**只用于用户函数/lambda/方法（内置拒绝），位置实参必须在前。
+4. 整除用 `div(a, b)`；`/` 恒为 float。
+5. `let` 不可重绑定，需要重新赋值用 `var`。
+6. 条件/逻辑运算必须是 bool（无 truthiness）。
+7. 交付前逐条核对《LFZ 编程指南》的「自检清单」。
+8. **按指南 §0.5先check再实跑**：先 `lfz check <file.lfz>`；成功只代表前端通过，再用 `cargo run --quiet -- run <file.lfz>` 或 `lfz run <file.lfz>` 运行，
    确认**退出码为 `0`** 再交付；若报错，按指南 §4.5「错误类 → 原因 → 修法」修正后重跑。
-8. **字符串处理纪律**：不要对 `string` 取下标（`s[i]` 非法 → 先 `split("", s)`，见指南 §4-22）；
+9. **字符串处理纪律**：不要对 `string` 取下标（`s[i]` 非法 → 先 `split("", s)`，见指南 §4-22）；
    **大 n 时不要在循环里用 `s = s + …` 或 `push` 累积**（O(n²)，用指南 §4.6 的 O(n) 写法）。
-9. 当前1.4.0候选已实现 79 内置及 range(n)/range(lo,hi)，使用指南 §6 已列签名。字符串按 Unicode 标量计数；indexOf 最坏 O(n·m)，contains 线性扫描。文件 IO 为 UTF-8，相对路径基于进程 CWD；本项目只在项目内读写，临时件放 Temp/，父目录需存在。T30 记录解构/CSV 见指南 §6.9。
-10. 参数须放CLI的 -- 后，用argv()读取；JSON用jsonParse/jsonStringify，不手写拼接/解析。业务JSON正常模式输出，--json为执行状态；详见指南§6.2。
-11. -e/stdin源码无需#42；stdin源码已读到EOF，不能再从同一stdin读数据。JSON两内置作高阶回调要lambda包装，不直接取其函数值。
-12. 附 stdout/stderr 与真实退出码，文件 IO 标明路径及副作用。
+10. 当前候选已实现 79 内置及 range(n)/range(lo,hi)，使用指南 §6 已列签名。字符串按 Unicode 标量计数；indexOf 最坏 O(n·m)，contains 线性扫描。文件 IO 为 UTF-8，相对路径基于进程 CWD；本项目只在项目内读写，临时件放 Temp/，父目录需存在。T30 记录解构/CSV 见指南 §6.9；V2 三项见 §6.10。
+11. 参数须放CLI的 -- 后，用argv()读取；JSON用jsonParse/jsonStringify，不手写拼接/解析。业务JSON正常模式输出，--json为执行状态；详见指南§6.2。
+12. -e/stdin源码无需#42；stdin源码已读到EOF，不能再从同一stdin读数据。JSON两内置作高阶回调要lambda包装，不直接取其函数值。
+13. 附 stdout/stderr 与真实退出码，文件 IO 标明路径及副作用。
 
 【输出格式】
 - 一个或多个 ```lfz 代码块（含 `#42` 首行）；
@@ -45,7 +46,10 @@
 
 【检查点】
 - 首行是否恰好 `#42` + 换行；
-- 是否误用 `;` 作分隔或打印变量（应为 `;;`）；
+- `;` 是否只作独占一行的调试范围开关？是否残留旧 `;;`？范围内是否成对闭合？
+- `enum` 是否在模块顶层、成员值是否字符串字面量？是否对 enum/成员赋值？
+- `switch` 分支是否逐行、无 `break`、`default` 唯一且最后？被匹配值是否标量？
+- 命名实参是否只用于用户函数/lambda/方法？位置实参是否全在前、名字是否精确？
 - `/` 是否被误当整除（应为 `div`）；
 - 是否对 `let` 重绑定（应改 `var` 或只改容器内容）；
 - 是否依赖容器内置就地修改（应接收返回的新值）；
@@ -86,10 +90,61 @@ print(sum_even([1, 2, 3, 4, 5]))
 
 输出：`6`
 
+## V2 最小任务基线（验证三项新能力）
+
+```
+用 LFZ 写一个程序：
+1. 定义 enum Color { Red = "red", Blue = "blue" }（模块顶层）；
+2. 写 fn describe(c, fallback)，用 switch 匹配 Color.Red / Color.Blue，default 返回 fallback；
+3. 用命名实参调用 describe("red", fallback: "未知") 与 describe("green", fallback: "未知")；
+4. 用独占一行的 ; … ; 观察 a、b、seen 三个数据变量。
+```
+
+参考解（实测通过，exit 0）：
+
+```lfz
+#42
+enum Color {
+    Red = "red",
+    Blue = "blue",
+}
+
+fn describe(c, fallback) {
+    switch c {
+        case Color.Red { "红" }
+        case Color.Blue { "蓝" }
+        default { fallback }
+    }
+}
+
+var seen = 0
+;
+let a = describe("red", fallback: "未知")
+seen += 1
+let b = describe("green", fallback: "未知")
+seen += 1
+;
+print(a)
+print(b)
+print(seen)
+```
+
+实测输出（文件名 `v2_baseline.lfz`）：
+```
+v2_baseline.lfz.(top).a: 红
+v2_baseline.lfz.(top).seen: 2
+v2_baseline.lfz.(top).b: 未知
+红
+未知
+2
+```
+
+判定：`check` exit0；`run` exit0；日志只含数据变量且按首次写入顺序；无 `;;`；switch 无 `break`。
+
 ## 模板 C：Agent 数据脚本调用约定
 
 ```text
-使用LFZ 1.4.0，读取argv()[0]的JSON配置，按任务完成数据处理。
+使用LFZ 2.0.0，读取argv()[0]的JSON配置，按任务完成数据处理。
 若交付.lfz文件，首行必须#42；用-e执行的CODE不加该前导。
 正常stdout只输出一个jsonStringify业务结果，诊断写eprint。
 若调用者要求CLI --json，则业务print改走stderr，stdout仅执行状态。
@@ -197,3 +252,16 @@ print(jsonStringify(totals))
 ```
 
 交付时报告真实命令、stdout/stderr、退出码与 SHA；不宣称防错率或性能收益（本轮未做学生/AI 对照）。完整证据见 `docs/reports/T30-skill-evidence.md`。
+
+## V2 三项补充（2026-12-04，候选02 实跑）
+
+任务涉及 V2 语法时，先读 `SKILL.md` §4.7 与 §6.10，再写完整程序。必须遵守：
+
+1. **调试范围**：只有独占一行的 `;` 能开/闭范围；开/闭各一行、同层成对。不要写旧 `;;`，不要写 `let x = 1 ;`。**`; … ;` 不是 `;;` 的替代品**：把 `;;` 机械替换成两行 `;` 会 exit 0 但快照静默消失；打印已有变量用 `print`。范围不建作用域；闭合时才打印；`return`/`break`/`continue`/错误穿出不打印。
+2. **enum**：只能模块顶层；成员值只能是**非插值字符串字面量**（省略时值=成员名）；`E.M` / `E["M"]` 是普通 string；`E` 与 `E.M` 不可赋值；导入的枚举先 `let E = m.E`。
+3. **switch**：是**表达式**；分支之间必须换行；`case` 只收 int/string/bool/nil 字面量或 `Enum.Member`；`default` 唯一且最后；**不要写 `break`**；无匹配且无 default → `ValueError`；case 重复 → `ValueError`；被匹配值必须是标量。
+4. **命名实参**：只用于用户函数/lambda/方法；位置实参必须全部在前；名字精确匹配形参；内置一律拒绝（`内置函数 … 不支持命名参数`）；`self:` 与 `_` 作命名值都是 `SyntaxError`。
+5. **管道 + 命名**：`x |> f(a: 1)` 把 `x` 注入最后形参，若该形参已被命名占用 → `PipeArgConflict`；用 `x |> f(_, a: 1)` 明确占位。
+6. **证据**：报告 `check` 与 `run` 的命令、stdout、stderr、exit；示例须在固定候选上实跑。**未跑 V2 Agent 对照，不宣称收益。**
+
+最小任务基线见上一节；完整证据见 `docs/reports/V2-skill-evidence.md`。

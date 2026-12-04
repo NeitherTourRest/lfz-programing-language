@@ -2,7 +2,7 @@
 
 > 每一条都标注了 **spec 章节号**（`SY` = [`docs/spec/syntax.md`](../spec/syntax.md)，`SE` = [`docs/spec/semantics.md`](../spec/semantics.md)，`IC` = [`docs/spec/interface-contract.md`](../spec/interface-contract.md)）。本参考是**导读**，权威定义以 spec 为准。
 > 配套：上手 [`README.md`](README.md) ｜ 教程 [`tutorial.md`](tutorial.md) ｜ 错误 [`errors.md`](errors.md) ｜ 测试 [`testing.md`](testing.md)
-> 最后更新: 2026-10-27（T14：非执行语法检查；1.4.0候选） by docs-writer
+> 最后更新: 2026-12-04（V2：调试范围 / enum / switch / 命名实参；候选 02） by docs-writer
 
 ---
 
@@ -18,7 +18,7 @@
 | 行注释 | `// ...` 到行尾 | SY §2.4 |
 | 块注释 | `/* ... */`，**不可嵌套**，等价一个空格；未闭合 → `SyntaxError` | SY §2.4 |
 | 标识符 | `(letter \| "_") {letter \| digit \| "_"}`，**仅 ASCII**；单独 `_` 是占位符 token | SY §2.6 |
-| 关键字 | `let var fn return if else while for in break continue struct true false nil self` | SY §2.6 |
+| 关键字 | `let var fn return if else while for in break continue struct true false nil self`；**V2 新增保留字** `switch enum`；`case default` 是上下文关键字（仅 switch 分支位） | SY §2.6、§32.1 |
 | 保留（未启用） | `match class import from try catch rescue yield async await and or not is` | SY §2.6 |
 | 整数字面量 | 十进制 / `0x..` / `0b..` / `0o..`；`1_000` 合法；越界 → `SyntaxError` | SY §2.7 |
 | 浮点字面量 | 必须含小数点且点后有数字，或指数式（`1e10`）；`.5` 非法 | SY §2.7 |
@@ -40,13 +40,14 @@
 | 结构体声明 | `struct 名 { 成员表 }`；成员 = `字段: 表达式` 或 `fn ...`；逗号必填、尾逗号可选 | SY §7、§5-A7 |
 | `if` | `if 条件 { ... } else { ... }`（`if` 是**表达式**） | SY §7 |
 | `while` | `while 条件 { ... }` | SY §7 |
-| `for` | `for 变量 in 表达式 { ... }`（只能遍历 `array` / `struct`） | SY §7、SE §4.5.4 |
+| `for` | `for 变量 in 表达式 { ... }`（只能遍历 `array` / `struct`；**enum 不可迭代**） | SY §7、SE §4.5.4、§32 |
 | 跳转 | `return [表达式]` / `break` / `continue`；`return` 行尾 = 返回 `nil` | SY §7、§5-A19 |
-| **变量 dump** | 单独一行 `;;`（独占逻辑行，输出通道 stdout） | SE §3.6、SY §5-A10 |
-| 表达式语句 | 任意表达式（含语句首 `{ ... }` = 匿名 struct 字面量） | SY §7、§5-A9 |
+| **调试范围** | `;`（开）与 `;`（闭）各**独占一行**；范围内语句照常执行，闭合时打印写入日志 | SY §31、SE §3.6/§31 |
+| 枚举声明 | `enum 名 { 成员 [= "字符串"], ... }`（仅 Program/模块顶层） | SY §32.2、SE §32 |
+| 表达式语句 | 任意表达式（含语句首 `{ ... }` = 匿名 struct 字面量；`switch` 可作表达式） | SY §7、§32.4、§5-A9 |
 
 > **换行规则**：一条语句占一条逻辑行；**唯一**的跨行手段是括号 `( )` `[ ]`（含字面量/声明体 `{ }`）。**不允许**行尾运算符续行（SY §3.1、§5-A2）。
-> **单个 `;` 永远非法**（`SyntaxError`）——不要用分号分隔语句（SY §5-A11）。
+> **`;` 不再是语句分隔符**：它只用于调试范围，且必须独占一行（SY §31）。旧 `;;` 已废弃，会报 `SyntaxError`（迁移说明见 §3.7）。
 
 ---
 
@@ -57,7 +58,10 @@
 | 字面量 | `123` / `3.14` / `"文本"` / `true` / `false` / `nil` | SY §7 |
 | 数组 | `[e1, e2, ...]`（逗号必填，尾逗号可选） | SY §7、§5-A8 |
 | 结构体字面量 | `[类型名] { 字段: 值, ... }`（无类型名即匿名） | SY §7 |
-| 调用 / 索引 / 字段 | `f(...)` / `a[i]` / `s.k`（同源：`s.k ≡ s["k"]`）；**下标 `[]` 只适用于 `array` / `struct`** | SY §7、SE §4.5.9 |
+| 调用 / 索引 / 字段 | `f(...)` / `a[i]` / `s.k`（同源：`s.k ≡ s["k"]`）；**下标 `[]` 只适用于 `array` / `struct` / `enum`（enum 键须 string）** | SY §7、SE §4.5.9、§32 |
+| 命名实参调用 | `f(位置实参..., 名字: 表达式, ...)`；位置实参必须在前 | SY §33 |
+| `switch` 表达式 | `switch 表达式 { case 常量 { ... } ... default { ... } }` | SY §32.4、SE §32 |
+| 枚举成员 | `E.M` 或 `E["M"]`，返回成员字符串 | SY §32.3、SE §32 |
 | 一元 | `-`（取负）/ `!`（逻辑非） | SY §4.1 |
 | 二元 | 见优先级表 | SY §4.1 |
 | `if` 表达式 | `if c { a } else { b }` 可作为值 | SY §7 |
@@ -128,7 +132,7 @@ align = "<" | ">" | "^"      type = "d" | "x" | "X" | "o" | "b" | "f" | "e" | "s
 | 闭包 | **按 cell 引用捕获**外层变量，与定义处共享单元 | SE §4.5.3 |
 | 条件 | 必须 `bool`（无 truthiness）；`if`/`while`/`&&`/`\|\|`/`filter` 谓词等 | SE §4.5.0 |
 | **循环每轮新绑定** | 循环体里的 `let`/`var` **每执行一轮就产生一个新绑定**（各自新 cell），可放心在循环内声明；闭包捕获的是**当轮**那个 cell | SE §4.5.0、§4.5.3 |
-| 值显示 | `print`/`str`/`;;` 同一显示形式；字符串**顶层原样、嵌套加引号**；环 → `<cycle>` | SE §3.7 |
+| 值显示 | `print`/`str`/调试范围日志同一显示形式；字符串**顶层原样、嵌套加引号**；环 → `<cycle>`；enum → `<enum E>` | SE §3.7、§32 |
 | **float 显示** | **最短往返优先**：先取能唯一还原该 `f64` 的最短数字串；**仅定点形式**的整值补 `.0`（`1.0`、`100.0`）；`\|x\| ≥ 1e16` 或 `0 < \|x\| < 1e-4` 改用**指数**形式且**不补** `.0`（`1e16`、`1e-5`） | SE §3.7 |
 
 > 实测：`1.0`→`1.0`、`100.0`→`100.0`、`1.5`→`1.5`、`1e16`→`1e16`、`1e-5`→`1e-5`。两条旧读法（"最短往返""整值补 `.0`"）**不再冲突**：`.0` 只管定点形式，越出定点阈值时指数形式就是最短往返形式（SE §3.7 v1.1 补钉）。
@@ -206,13 +210,162 @@ print()                           // 空行
 
 > `&&` / `||` 两侧与结果都必须是 `bool` 且**短路**（SE §4.2）。
 
+### 3.7 调试范围 `; … ;`（V2）
+
+**概念**：`;` 不是语句分隔符，而是**调试范围**的开/关标记。范围内的数据写入会在闭合时汇总打印；加/删 `;` 除日志外不改变程序。
+
+**语法骨架**（照抄 SY §31.2）：
+
+```ebnf
+debug_scope = ";" , { NEWLINE | statement } , ";" ;
+```
+
+规则：
+
+- 开、闭两个 `;` 都必须**独占逻辑行**。`; // 注释` 合法；`; x`、`let x = 1 ;`、`;;` 都非法。
+- 同一层下一个 `;` 即闭合；同层两个 `;`（两行）= 一个空范围。嵌套要放进内层块（`if`/`while`/`for`/`fn`/`switch` 分支体）。
+- 范围**不创建作用域**：体内的 `let`/`var` 落在包围作用域，闭合后仍可见。
+- 只记录**数据变量**：`let`/`var`/解构、裸名重绑定、复合赋值、容器写入（根名）。`fn`/`struct`/`enum`/`import` 名、形参、`for` 变量、`self` 不记录。跨函数/闭包/方法体的写入不记到调用者的范围。
+- 闭合时按**首次写入顺序**输出；同一 `(file, scope, name)` 只一行，值取最后一次。空日志零行。
+- `return`/`break`/`continue` 或运行时错误从范围内穿出 → **不打印**，控制流/错误不变。
+
+**输出格式**（SY §31.5、SE §3.6）：
+
+```text
+<file>.(<scope>).<name>: <value>
+```
+
+- `<file>`：源文件 basename；`-e` → `<command>`，stdin → `<stdin>`，REPL → `<repl>`。
+- `<scope>`：`top`、`fn <名字>`、`fn <anonymous>`、`block L:C`（`{` 的 1-based 行列）。
+- `: ` 是 ASCII 冒号 + 一个空格。
+- `<value>` 与 `print` 同一显示形式。
+
+```lfz
+#42
+var total = 0
+;
+total = 10
+;
+print(total)
+```
+
+文件 `ref_debug.lfz` 的 stdout：
+
+```text
+ref_debug.lfz.(top).total: 10
+10
+```
+
+**常见错误**：
+
+| 写法 | 结果 |
+|---|---|
+| `let x = 1 ; let y = 2` | `SyntaxError: 调试分号 ';' 必须独占一行` |
+| `;;` | `SyntaxError: ';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合` |
+| 只开不闭 | `SyntaxError: 调试范围未闭合：缺少配对的 ';'` |
+
+> 两个 A1 已知例外：`enum` 只能直接位于 Program（不能放进范围）；顶层 `DebugScope` 算普通语句，若写在 `import` 之前，后续 `import` 会报 `ImportOrder`（SY §31.2）。
+
+### 3.8 `enum` 与 `switch`（V2）
+
+**`enum` 概念**：把一组字符串常量收进一个不可变的命名空间，避免魔法字符串散落。
+
+```ebnf
+enum_decl = "enum" , IDENT , "{" , [ enum_member_list ] , "}" ;
+enum_member = IDENT , [ "=" , STRING ] ;
+```
+
+- 只能直接位于 Program / 模块顶层；成员值必须是非插值字符串，省略时值 = 成员名原文。
+- 成员名唯一、成员值唯一；`enum E { }` 合法。
+- `E.M` / `E["M"]` 返回成员字符串；缺失 → `FieldError: 枚举 'E' 没有成员 'M'`。
+- `type(E) == "enum"`；`str(E)` / `print(E)` → `<enum E>`；`len(E)` = 成员数；`has("M", E)` 查成员名。
+- 枚举绑定不可重赋值（`TypeError: 不能重新赋值枚举 'E'`），成员不可修改；不支持 `for x in E`、`keys/values/entries/del` 和整表 JSON 序列化。成员本身是普通 string，可比较、拼接、进 CSV/JSON。
+- 导入的枚举不能直接 `case m.E.M`（三段）；先 `let E = m.E`，再 `case E.Member`。
+
+```lfz
+#42
+enum Status {
+    Paid = "paid",
+    Void = "void",
+}
+print(Status.Paid)
+print(type(Status))
+print(len(Status))
+print(has("Void", Status))
+```
+
+stdout：`paid`、`enum`、`2`、`true`。
+
+**`switch` 概念**：按一个标量值选择分支的**表达式**，首匹配、无贯穿。
+
+```ebnf
+switch_expr  = "switch" , expression , "{" , { NEWLINE | case_arm }
+               , [ default_arm , { NEWLINE } ] , "}" ;
+case_arm     = "case" , case_const , block ;
+default_arm  = "default" , block ;
+case_const   = ( [ "-" ] , INT ) | STRING | "true" | "false" | "nil"
+             | IDENT "." IDENT ;
+```
+
+- 被匹配值只求一次，必须是 `int`/`string`/`bool`/`nil`，否则 `TypeError`。
+- `case` 值只能是 int 字面量、非插值字符串、`true`/`false`/`nil` 或 `枚举名.成员名`；重复 case 值 → `ValueError`。
+- 首匹配执行，**不贯穿**，所以分支里不能写指向该 `switch` 的 `break`（`SyntaxError: switch 不会贯穿，不需要 break`）。
+- `default` 可选、至多一个、必须最后。无匹配且无 `default` → `ValueError: switch 没有匹配的 case，且缺少 default（值：...）`。
+- 每个分支体是块，各自新作用域；`switch` 的值 = 选中块的块值（空块 → `nil`）。
+
+```lfz
+#42
+enum Status {
+    Paid = "paid",
+    Void = "void",
+}
+fn label(s) {
+    switch s {
+        case Status.Paid { "已付款" }
+        case Status.Void { "已作废" }
+        default { "未知" }
+    }
+}
+print(label("paid"))
+print(label("other"))
+```
+
+stdout：`已付款`、`未知`。
+
+### 3.9 命名实参（V2）
+
+**概念**：调用时用 `名字: 值` 指定形参，顺序无关。
+
+```ebnf
+call_args = [ positional , { "," , positional } , [ "," ] ]
+          , [ named , { "," , named } , [ "," ] ] ;
+named     = IDENT , ":" , expression ;
+```
+
+- **位置实参必须全部在前**；命名之后又写位置 → `SyntaxError: 命名实参必须写在位置实参之后`。
+- 同一调用命名重复、形参重名、`self:`、命名值是 `_` → `SyntaxError`。
+- 用户函数 / lambda / 方法支持；**内置函数暂不支持**（`len(x: xs)` → `TypeError: 内置函数 len 不支持命名参数`）。
+- 未知名字、同一形参被位置+命名或两次命名、缺参 → `TypeError`；缺参消息带 `缺少：{names}`。
+- 求值顺序：被调者 → 位置实参（左→右）→ 管道表达式 → 命名实参（左→右）；绑定失败发生在调用点，实参副作用不回滚。
+- 管道：无 `_` 时注入**最后一个形参**（已被显式指定 → `管道注入的参数 '...' 已被显式指定`）；`_` 可指定位置，`_` 与命名撞同一形参 → `参数 '...' 被重复指定`。
+
+```lfz
+#42
+fn area(width, height) => width * height
+print(area(height: 3, width: 4))
+fn clamp(lo, hi, x) => if x < lo { lo } else if x > hi { hi } else { x }
+print(clamp(x: 42, hi: 10, lo: 0))
+```
+
+stdout：`12`、`10`。
+
 ---
 
 ## 4. 管道 `|>`（特色）
 
 - 语法：`L |> R`，其中 `R` 是调用、函数名、方法或 lambda；解析期脱糖（运行时零开销，SY §4.3）。
-- **data-last**：`L |> F(a1,...,an)` 把 `L` **追加为末参**；**无 `_`** 时如此。
-- **`_` 占位**：右侧调用中**恰有一个** `_` → `L` 替换该位；**≥2 个 `_`** → `SyntaxError`。
+- **data-last**：`L |> F(a1,...,an)` 把 `L` **追加为末参**；**无 `_`** 时如此。V2 中若调用含命名实参，管道注入目标是**最后一个形参**（不是追加到命名列表末尾）；该形参已被显式指定 → `TypeError`（SY §33.2、SE §33）。
+- **`_` 占位**：右侧调用中**恰有一个** `_` → `L` 替换该位；**≥2 个 `_`** → `SyntaxError`。`_` 只能作位置实参，不能作命名实参的值。
 - `L |> R`（`R` 非调用）→ `R(L)`；`R` 不是函数 → `TypeError: 管道右侧必须是函数，得到 ...`。
 - `_` **只绑定词法上直接包含它的最近管道的 RHS**，且**不得出现在 lambda 体内**（SY §4.3 规则 6、§5-A24）。
 - 左结合：`L |> R1 |> R2` = `R2(R1(L))`。
@@ -229,7 +382,7 @@ print()                           // 空行
 
 | 内置 | 签名 | 返回 | 说明 |
 |---|---|---|---|
-| `len` | `len(x) -> int` | `int` | array 元素数 / struct **数据字段**数 / **string 的 Unicode 标量数**（`len("abc")==3`、`len("你好")==2`）；对 string 是 **O(n)** |
+| `len` | `len(x) -> int` | `int` | array 元素数 / struct **数据字段**数 / **string 的 Unicode 标量数** / **enum 成员数**（`len("abc")==3`、`len("你好")==2`）；对 string 是 **O(n)** |
 | `range` | `range(n) -> array[int]` / `range(lo, hi) -> array[int]` | `array[int]` | `[0,n)` / `[lo,hi)`；n<=0 / hi<=lo → 空；须 int，只有 1/2 参，无 step。物化数组，时间/内存 O(结果长度)，超容量 → OverflowError |
 | `push` | `push(v, xs) -> array` | `array` | 追加（新数组） |
 | `pop` | `pop(xs) -> array` | `array` | 去掉末元素；空 → `IndexError` |
@@ -257,10 +410,10 @@ print()                           // 空行
 | `keys` | `keys(s) -> array[string]` | `array` | **数据字段**键，**字节序升序** |
 | `values` | `values(s) -> array` | `array` | 与 `keys` 同序 |
 | `entries` | `entries(s) -> array` | `array[[k,v]]` | 元素 `[key, value]`，按 `keys` 序 |
-| `has` | `has(k, s) -> bool` | `bool` | 仅数据字段；方法 → `false` |
+| `has` | `has(k, s) -> bool` | `bool` | struct 数据字段（方法 → `false`）；**enum 成员名**（V2） |
 | `del` | `del(k, s) -> struct` | `struct` | 去 `k`（新 struct）；缺失/方法 → `FieldError` |
 
-> **数据面**：方法（函数值字段）**不参与** `keys`/`values`/`entries`/`has`/`len`/`del`/`==`/display（A5，SE §3.7、§4.5.9）。
+> **数据面**：方法（函数值字段）**不参与** `keys`/`values`/`entries`/`has`/`len`/`del`/`==`/display（A5，SE §3.7、§4.5.9）。`enum` 只支持 `len`/`has`/`E.M`/`E["M"]`；`for`、`keys`/`values`/`entries`/`del` 与整表 JSON 序列化不支持。
 
 ### 5.3 字符串（13）
 
@@ -297,7 +450,7 @@ print()                           // 空行
 | `str` | `str(x) -> string` | 显示形式（SE §3.7） |
 | `int` | `int(x) -> int` | 向零截断；`NaN` → `ValueError`；`±Inf`/超 i64 → `OverflowError` |
 | `float` | `float(x) -> float` | 支持 `"inf"`/`"-inf"`/`"nan"` |
-| `type` | `type(x) -> string` | `"int"/"float"/"string"/"bool"/"nil"/"array"/"struct"/"function"` |
+| `type` | `type(x) -> string` | `"int"/"float"/"string"/"bool"/"nil"/"array"/"struct"/"function"/"enum"` |
 | `print` `eprint` | `print(...)` / `eprint(...) -> nil` | 显示形式拼接、空格连接、末尾换行（stdout / stderr） |
 | `input` | `input(prompt?) -> string` | 先打印 prompt；EOF → `IOError`；去行尾换行 |
 | `assert` | `assert(cond, msg?) -> nil` | 失败 → `AssertionError`（致命） |
@@ -329,7 +482,7 @@ print()                           // 空行
 - 禁止 BOM、注释、尾逗号、单引号、裸键、前导 `+`/非法零、NaN/Infinity、裸控制字符；空白仅空格/TAB/LF/CR。正确解码 UTF-16 代理对，拒孤立代理。解码后重复键拒绝，如 `"a"` 和 `"\u0061"`。
 - 解析内容里的 `$`、`${...}` 是普通数据。序列化不转义 `$`、`/` 和其它 Unicode；控制字符、双引号和反斜杠按 JSON 转义。
 - 同时打开的 array/object 容器最多128层；标量为0层，空容器为1层，解析与编码同口径。循环引用拒绝；共享但无环子树可重复编码。
-- struct 使用数据面，忽略函数值方法字段；根函数、数组中的函数和结构体模板拒绝，NaN/Inf拒绝；不执行方法、不修改输入、不返回部分结果。错误和精确偏移见 [errors.md §8](errors.md)。
+- struct 使用数据面，忽略函数值方法字段；根函数、数组中的函数和结构体模板拒绝，NaN/Inf拒绝；不执行方法、不修改输入、不返回部分结果。**enum 命名空间本身**与 `function` 同档拒绝；`jsonStringify(E.M)`（成员是 string）正常。错误和精确偏移见 [errors.md §8](errors.md)。
 - `argv` 是一等函数值，`type(argv)=="function"`、`str(argv)=="<fn argv>"`，同次执行身份稳定；词法变量仍优先，可遮蔽。只有该内置在本轮新增取值能力；其它内置作回调须用 lambda 包裹，例如 `map((s) => jsonParse(s), texts)`。
 - 解析时间 O(n + Σk log k)，n为输入字节数、k为各对象键数，键比较成本另计；空间O(n)，递归128有界。编码时间按展开输出字节数与各对象键排序计，共享子树每次出现都计入输出。struct字段索引为平均查找优化，不能称最坏O(1)；不暴露哈希迭代顺序。
 
@@ -355,7 +508,11 @@ print()                           // 空行
 ## 6. 一页纸自检清单
 
 - [ ] 文件第 1 行是 `#42`（且仅 `.lfz` 文件需要）。
-- [ ] 用**换行**分隔语句，不用 `;`。
+- [ ] 用**换行**分隔语句；`;` 只用于调试范围且独占一行，旧 `;;` 已废弃。
+- [ ] 调试范围只观察**数据写入**；形参、`for` 变量、`self`、函数/结构体/枚举名不会出现在日志里。
+- [ ] `enum` 只在 Program/模块顶层；成员值是 string；不要 `for x in E`。
+- [ ] `switch` 无贯穿，不要写 `break`；无 `default` 时必须保证有匹配，否则 `ValueError`。
+- [ ] 命名实参只用于用户函数/lambda/方法；内置函数不接受命名实参。
 - [ ] `if`/`while` 条件一定是 `bool`。
 - [ ] 不会重绑定的用 `let`，要改值用 `var`。
 - [ ] `array`/`struct` 是引用；想"复制"需自己构造新容器。
@@ -380,8 +537,9 @@ print()                           // 空行
 | EBNF 文法 | `syntax.md` §7 |
 | 语句 / 块 / 换行模式 | `syntax.md` §3 |
 | 优先级、管道脱糖 | `syntax.md` §4 |
-| 27 条歧义消解（A1–A27） | `syntax.md` §5 |
-| `;;` 语义、值显示、求值语义、错误模型 | `semantics.md` §3.6、§3.7、§4.5、§8 |
+| 歧义消解（A1–A28，含 v2 增补） | `syntax.md` §5 |
+| 调试范围、enum/switch、命名实参 | `syntax.md` §31–§33、`semantics.md` §31–§33、`V2-contract.md` |
+| 值显示、求值语义、错误模型 | `semantics.md` §3.6、§3.7、§4.5、§8 |
 | 79 个内置函数表 | `interface-contract.md` §10.7、§16、§18、§25、§28、§30 |
 | 记录解构文法/语义、CSV 内置 | `syntax.md` §30、`semantics.md` §30、`T30-contract.md` |
 | 错误类实现映射、loader、`Span`、帧 | `interface-contract.md` §8.1、§10 |

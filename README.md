@@ -1,10 +1,25 @@
 # LFZ 语言与解释器 — 程序设计课程作业
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-> 最后更新: 2026-11-21 by release-manager
+> 最后更新: 2026-12-04（V2 人类向指南） by docs-writer
 > 仓库地址: https://github.com/NeitherTourRest/lfz-programing-language
 
 LFZ 是一个解释型通用脚本语言及其解释器，配套黑盒测试、性能对比、人/AI 开发指南与 Agent 开发应用。项目由 14 名 opencode AI 开发团队协作完成。
+
+## V2 语言身份（候选 02，未发布）
+
+V2 把 v1 的 `;;` 全量变量快照改为**调试范围** `; … ;`，并新增三项语言能力：
+
+- **调试范围 `; … ;`**：开、闭两个 `;` 都必须**独占一行**，同层下一个 `;` 即关闭。范围**不创建作用域**，加/删 `;` 只改变日志，不改变程序结果。闭合时按首次写入顺序输出 `<file>.(<scope>).<name>: <value>`，只记录数据变量（`let`/`var`/解构、裸名重绑定、复合赋值、容器根名）；`fn`/`struct`/`enum`/`import` 名、形参、`for` 变量、`self` 不记录；`return`/`break`/`continue` 或运行时错误穿出时不打印。
+- **`enum`（string-backed）**：`enum OrderStatus { Paid = "paid", ... }`。成员值是普通 `string`，用 `OrderStatus.Paid` 或 `OrderStatus["Paid"]` 读取；`type(E) == "enum"`，`len(E)`、`has("Paid", E)` 可用；枚举绑定不可重赋值，成员不可修改，不支持迭代与整表 JSON 序列化。
+- **`switch` 表达式**：首匹配、无贯穿、不需要 `break`，`default` 可选且必须最后。被匹配值必须是 `int`/`string`/`bool`/`nil`；无匹配且无 `default` → `ValueError`；分支体各自新作用域。
+- **命名实参**：`f(height: 3, width: 4)` 顺序无关；位置实参必须全部在前。**仅用户函数 / lambda / 方法**支持，内置函数暂不支持。管道默认注入最后形参（`x |> f()`），`_` 可指定位置（`x |> f(_)`）。
+
+旧 `;;` 已不再是合法语法，会报 `SyntaxError: ';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合`。迁移时不要机械替换：v1 的 `;;` 是“当前可见变量快照”，v2 的 `;` 是“范围内写入日志”，通常应删除 `;;`，或把 `;` 放到需要观察的数据写入前后并接受输出变化。
+
+权威规范见 [V2 契约](docs/spec/V2-contract.md) 与 `docs/spec/` 三份 spec 的 §31–§33；人类向讲解见 [开发者指南](docs/guide/README.md)、[语言参考](docs/guide/reference.md) 与 [单页教程](docs/guide/lfz-tutorial.html)。
+
+> 本节示例在 V2 最终候选 `Temp/V2/candidate-02/lfz.exe`（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）上实跑；官方回归为 Rust **825/825**、黑盒 **248/248**（见 [候选 02 报告](docs/reports/V2-candidate-02.md)）。证据见 [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)。该候选**不是正式发布**，`dist/lfz.exe` 仍是 T30 候选 02；本轮**未测量** V2 性能或 Agent 收益。
 
 ## T30 记录解构与 CSV 内置（固定候选 02，未发布）
 
@@ -213,7 +228,7 @@ T13两项省分配生产优化因唯一性能窗口有回归而拒收，已恢�
 ## 交付物索引（8 项）
 | # | 交付物 | 位置 | 评分项 |
 | -- | -- | -- | -- |
-| 1 | LFZ 语法规则文档 | `docs/spec/`（syntax / semantics / interface-contract） | — |
+| 1 | LFZ 语法规则文档 | `docs/spec/`（syntax / semantics / interface-contract；V2 增量见 `V2-contract.md`） | — |
 | 2 | LFZ 解释器源程序 | `src/`（25 个 `.rs` 文件，Rust 仅 std） | 1（20 分） |
 | 3 | LFZ 完整黑盒测试集 | `tests/`（182 用例；`lfz/` + `fixtures/` + `cases.json` + `coverage-matrix.md` + `REPORT.md`） | 2（20 分） |
 | 4 | LFZ 性能测试报告 | `benchmarks/` + `docs/reports/performance.md` | 3（10 分） |
@@ -225,6 +240,7 @@ T13两项省分配生产优化因唯一性能窗口有回归而拒收，已恢�
 ## 验收与证据
 | 证据 | 位置 |
 | -- | -- |
+| V2 人类向指南示例（候选 02，命令/stdout/exit/SHA） | [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)（2026-12-04） |
 | T30 记录解构与 CSV 人类指南示例（候选 02，命令/stdout/exit/SHA） | [T30 人类指南证据](docs/reports/T30-human-guide-evidence.md)（2026-12-03） |
 | Linux 兼容性实测（WSL2 Ubuntu 24.04：构建成功、693/726 Rust、182 黑盒、sortviz、exec/http Unsupported） | [Linux 兼容性报告](docs/reports/linux-compatibility.md)（2026-12-01） |
 | T29 候选独立验收与性能证据 | [独立验收](docs/reports/T29-independent-verification.md)、[回调帧实现与实测](docs/reports/T29-callback-frames.md) |
@@ -260,7 +276,7 @@ T13两项省分配生产优化因唯一性能窗口有回归而拒收，已恢�
 | `v1.0-final` | P9/P10 | 最终交付（LFZ v1）：规范冻结 + 解释器（445 单测全绿）+ 黑盒集（85 用例全绿）+ 性能报告 + 人/AI 指南 + 341 行排序可视化应用 + Git 历史 + 答辩 PPT |
 | `v1.1.0` | P4.4 | 打包：裸文件调用 `lfz <file>`、release profile（lto/strip）、自包含 `dist/lfz.exe` + 构建/安装脚本 |
 | `v1.2.0` | P7 | `lfz-programming` skill 包：5 步 Agent 工作流、错误→修复映射、安装 README、需求追溯、4 个实测程序 |
-| `v1.2.1` | T11 | 修复批次收口：6 条 ADR（`repeat`/`range` 容量溢出统一 `OverflowError`、`PARSE_DEPTH_LIMIT=1000`、`AST_DEPTH_LIMIT=10000`、§9.2 样例订正、`float` 显示口径、零帧错误渲染）+ `;;`×`--json` 通道修复 + 越界写 span 修复；**482 单测 / 90 黑盒全绿** |
+| `v1.2.1` | T11 | 修复批次收口：6 条 ADR（`repeat`/`range` 容量溢出统一 `OverflowError`、`PARSE_DEPTH_LIMIT=1000`、`AST_DEPTH_LIMIT=10000`、§9.2 样例订正、`float` 显示口径、零帧错误渲染）+ v1 `;;`×`--json` 通道修复（v2 已废弃 `;;`，见文首迁移说明）+ 越界写 span 修复；**482 单测 / 90 黑盒全绿** |
 | `v1.3.0` | T11 / Agent benchmark v2 | 15 新内置与 range 双参、文件 IO、494 Rust 测试 / 130 黑盒；v2 正式首轮 8/8 整题、131/131 功能用例与源码/协议独立审查证据；解释器仍为 1.0.1，发布以 Git 附注标签为凭据 |
 
 > **`v1.3.0` 交付里程碑**：69 内置、494 Rust 测试与 130 黑盒，以及 v2 正式首轮 8/8 整题、131/131 功能用例的独立认证与原始证据归档；以 Git 附注标签为发布凭据。解释器版本仍为 1.0.1。历史上 `v1.0-final` 为 P10 首次终交付标签，`v1.2.1` 为 T11 修复批次里程碑。

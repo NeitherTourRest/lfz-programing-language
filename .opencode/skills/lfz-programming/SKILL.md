@@ -1,15 +1,15 @@
 ---
 name: lfz-programming
-description: 编写、修改或调试 LFZ 语言（.lfz）程序时使用，也用于回答 LFZ 语法/语义问题。给出 #42 首行铁律、语法速查、13 个错误类清单、记录解构与 CSV 内置（T30）、常见陷阱与可运行示例；在本仓库用 `cargo run --quiet -- run <file.lfz>` 运行。
+description: 编写或调试 LFZ 程序、回答 LFZ 语法语义问题时使用。面向 V2 调试范围、enum/switch、命名实参，并给出错误类、常见陷阱、可运行示例与自检清单。
 ---
 
 # LFZ 编程指南（AI 专用）
 
 > 读者：**未接触过 LFZ 的编程 Agent**。目标：只凭本文件写出**正确、可运行**的 LFZ 程序。
-> 事实源：`docs/spec/{syntax,semantics,interface-contract}.md`（含 T12 §16 / T14 §17 / T15 §18 / T16 §19–21）。本文件是**速查/转述**，不定义新语法；与 spec 冲突时以 spec 为准。
+> 事实源：`docs/spec/{syntax,semantics,interface-contract}.md` + `docs/spec/V2-contract.md`（V2 v2.0.2；含 T12 §16 / T14 §17 / T15 §18 / T16 §19–21）。本文件是**速查/转述**，不定义新语法；与 spec 冲突时以 spec 为准。
 > 使用纪律：**只允许使用本文件列出的语法**。不要用 Python / C / JS 的规则去猜 LFZ——LFZ 在若干处刻意不同（见 §4）。
-> **版本对齐（2026-12-03，T30候选02）**：本候选内置共 **79 个**（新增 `csvRead`/`csvGroupSum`）、错误类仍 **13**；记录解构与 CSV 见 **§6.9**，全部示例绑定固定候选02 SHA `E7C2CD40…CEA8194` 实跑。未做学生/AI 收益实测，不宣称防错率或性能收益。
-> **历史对齐（2026-11-04，T19准备；原文保留）**：语言规范共 **76个内置、13类错误**，T19新增forEachLine最终候选5d2219/1041920B已冻结，作者聚焦实跑记录见专属报告；现有dist与旧证据仍按各轮实际hash，不据规范计数推断产物能力。支持argv、JSON、`-e`、stdin源码及非执行check；项目外PATH旧解释器不保证相同能力。T19状态见§6.8及docs/reports/T19-skill-evidence.md。
+> **版本对齐（2026-12-04，V2 候选02 最终）**：V2 **删除旧 `;;`**，改为**独占一行**的 `; … ;` 调试范围（写入日志，格式 `文件名.(作用域).变量名: 值`）；新增 **`enum`（string-backed）/ `switch`（表达式、无贯穿、无 break、`default` 最后、无匹配 `ValueError`）/ 命名实参（仅用户函数、lambda、方法；内置拒绝）**。三项用法与坑见 **§6.10**；示例在 `Temp/V2/candidate-02/lfz.exe`（1,488,384 B，`lfz 2.0.0`，SHA-256 `7088DB02…FBD39`）实跑；官方计数 Rust **825/825**、黑盒 **248/248**。旧 `;;` 只作迁移说明/负例。**未跑 V2 Agent 对照，不宣称收益。**（历史 candidate-01 证据保留于 `docs/reports/V2-skill-evidence.md` §9。）
+> **历史对齐（2026-12-03，T30候选02）**：T30 候选内置共 **79 个**（`csvRead`/`csvGroupSum`）、错误类仍 **13**；记录解构与 CSV 见 **§6.9**。**历史对齐（2026-11-04，T19准备）**：76内置、13类；旧证据按各轮 hash，不据规范计数推断产物能力。
 
 > 🚫 **硬纪律：不要凭记忆写 LFZ。** 本文件**没写的语法一律视为不存在**；拿不准就先查 §10 列出的 spec，或改用本文件已列出的等价写法。宁可用保守写法，也不要"猜一个大概像 Python 的写法"。
 
@@ -25,7 +25,7 @@ description: 编写、修改或调试 LFZ 语言（.lfz）程序时使用，也�
   cargo run --quiet -- test                 # 运行测试集
   ```
 - **退出码（按语境区分，详见 §5）**：`0` 成功；**`lfz run` 下 `assert` / `fail` 失败（运行期错误）→ `2`**；**`lfz test` 下有用例失败 → `1`**；CLI 参数错误 / 语法错误 / 运行时错误 / 用例 error → `2`。
-- **1.4.0 入口**：`lfz run FILE [-- ARG...]`、`lfz FILE.lfz [-- ARG...]`、`lfz -e CODE [-- ARG...]`（也可 `run -e`）、`lfz - [-- ARG...]`（也可 `run -`）。`-e`/stdin 源码不加 `#42`；REPL 未实现，无参调用仍报错。参数/JSON 工作流见 §6.2。
+- **2.0.0 入口**：`lfz run FILE [-- ARG...]`、`lfz FILE.lfz [-- ARG...]`、`lfz -e CODE [-- ARG...]`（也可 `run -e`）、`lfz - [-- ARG...]`（也可 `run -`）。`-e`/stdin 源码不加 `#42`；REPL 未实现，无参调用仍报错。参数/JSON 工作流见 §6.2。
 
 ---
 
@@ -68,7 +68,7 @@ lfz check --json -e 'print(1 / 0)'
 ```
 
 - 三来源：`check FILE`、`check -e CODE`、`check -`。文件沿run的加载规则，`.lfz`首行仍须精确`#42`加换行；非.lfz文件豁免。CODE/stdin不要求、不消费该前导；stdin读UTF-8到EOF。
-- check只加载、词法、语法及现有AST深度检查，不求值。正常成功stdout/stderr均空、exit0；前端失败stderr诊断、stdout空、exit2。源内`print`/`eprint`/`;;`/`input`/文件IO/无限循环不执行；读取待检查源码和stdin仍是宿主IO。它不是安全沙箱，也不检查未定义名、类型、运行期arity、IO路径或终止性。
+- check只加载、词法、语法及现有AST深度检查，不求值。正常成功stdout/stderr均空、exit0；前端失败stderr诊断、stdout空、exit2。源内`print`/`eprint`/`; … ;`/`;;`（负例）/`input`/文件IO/无限循环不执行；读取待检查源码和stdin仍是宿主IO。它不是安全沙箱，也不检查未定义名、类型、运行期arity、IO路径或终止性。
 - 合法check加`--json`：成功严格三键`ok:true,mode:"check",executed:false`；前端失败为`ok:false,mode:"check",executed:false`，再接原`error,message,file,line,col,traceback`字段。stdout恰一行、stderr空。带位置traceback只是单个`<module>`定位记录，不是实际执行栈；无位置IO错误line/col为null、traceback为空。
 - CLI参数错误是例外：即使有`--json`，仍stderr用法文本、stdout空、exit2。不要无条件json解析任意失败调用。
 - `-e`紧随的一项原样作为CODE，包括空串、`--json`、`--`、`--help`。CODE外`--json`可前后重复；check拒绝CODE外任何`--`及脚本参数、缺源/多源/缺CODE/未知选项和`check --help`。帮助用`lfz --help`。
@@ -109,14 +109,14 @@ print("Hello, LFZ!")
 |---|---|---|---|
 | `LfzError`（基类） | 不直接抛出 | — | — |
 | `CosmosAnswerError` | `.lfz` 文件缺合法 `#42` 前导 | `你忘记了宇宙的答案` | 加载 |
-| `SyntaxError` | 词法/语法错：非法字符、字符串未闭合、块注释未闭合、未列举转义、整数越界、意外记号、单 `;`、同行两语句、赋值目标非法、`#`/`_` 位置非法、管道多 `_`、`break`/`continue` 在循环外、`return` 在函数外、非 UTF-8 | `非法字符 '$'`；`单独的 ';' 非法；打印变量请用 ';;'`；`语句之间必须有换行`；`文件不是合法的 UTF-8 编码（首个非法字节位于字节偏移 {off}）` | 加载/解析 |
+| `SyntaxError` | 词法/语法错：非法字符、字符串未闭合、块注释未闭合、未列举转义、整数越界、意外记号、`;` 不独占行/`;;`/范围未闭合、同行两语句、赋值目标非法、`#`/`_` 位置非法、管道多 `_`、`break`/`continue` 在循环外、`return` 在函数外、enum/switch/命名实参语法错、非 UTF-8 | `非法字符 '$'`；`调试分号 ';' 必须独占一行`；`';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合`；`调试范围未闭合：缺少配对的 ';'`；`语句之间必须有换行`；`枚举声明只能出现在模块顶层`；`switch 不会贯穿，不需要 break`；`命名实参必须写在位置实参之后`；`文件不是合法的 UTF-8 编码（首个非法字节位于字节偏移 {off}）` | 加载/解析 |
 | `NameError` | 引用未定义的名字 | `未定义的名字 'x'` | 运行 |
-| `TypeError` | 运算符/条件/调用/参数/格式说明符类型不符；调用非函数；管道右侧非函数；参数个数不符；**重绑定 `let` 变量** | `条件必须是 bool，得到 int`；`运算符 '+' 不支持 int 与 string`；`不能重新赋值 let 变量 'a'；let 只锁重绑定，不锁内容` | 运行 |
+| `TypeError` | 运算符/条件/调用/参数/格式说明符类型不符；调用非函数；管道右侧非函数；参数个数不符；**重绑定 `let` 变量**；**enum 重绑定/成员赋值、switch 被匹配值非标量、命名实参未知/重复/内置拒绝/管道冲突** | `条件必须是 bool，得到 int`；`运算符 '+' 不支持 int 与 string`；`不能重新赋值 let 变量 'a'；let 只锁重绑定，不锁内容`；`不能重新赋值枚举 'E'`；`switch 的被匹配值必须是 int / string / bool / nil，得到 array`；`内置函数 max 不支持命名参数` | 运行 |
 | `IndexError` | 数组下标越界（含负索引规范化后越界） | `下标 5 越界（长度 2）` | 运行 |
 | `FieldError` | struct 缺该字段（`.k` / `["k"]` 读取缺失键；`del` 的键不是数据字段） | `结构体没有字段 'missing'` | 运行 |
 | `ZeroDivisionError` | `/`、`%`、`div(a,b)` 的除数为零（**含 float**） | `除以零` / `对零取模` | 运行 |
 | `OverflowError` | `int` 运算超出 i64；`int(±Inf)`；`int(float)` 截断后超 i64 | `整数溢出：结果超出 i64 范围` | 运行 |
-| `ValueError` | 转换失败（`int("abc")`、`int(NaN)`）；非法格式说明符；空数组取极值；`randInt(lo>=hi)` | `无法把 string 转换为 int（'abc'）`；`格式说明符非法：'{spec}'`；`空数组没有极值（min）`；`区间非法：3 >= 2` | 运行 |
+| `ValueError` | 转换失败（`int("abc")`、`int(NaN)`）；非法格式说明符；空数组取极值；`randInt(lo>=hi)`；**switch 无匹配且无 default、case 值重复** | `无法把 string 转换为 int（'abc'）`；`格式说明符非法：'{spec}'`；`空数组没有极值（min）`；`区间非法：3 >= 2`；`switch 没有匹配的 case，且缺少 default（值：9）`；`switch 的 case 值重复：1` | 运行 |
 | `IOError` | `input()` 遇 EOF；不可读文件 | `输入结束（EOF）`；`无法读取：{path}` | 运行 |
 | `AssertionError` | **仅** `assert(cond,msg)` 失败 或 `fail(msg)` | `断言失败：{msg}`；`{msg}`（`fail`） | 运行 |
 | `RecursionError` | 求值帧深度 > 10000，或深结构处理超限 | `递归深度超限（超过 10000 层）` | 运行 |
@@ -217,7 +217,68 @@ let r = [1, 2, 3, 4] |> filter((x) => x % 2 == 0) |> map((x) => x * 10) |> sum()
 let q = 10 |> push(_, [1, 2])      // _ 占位：注入到该位 → push(10, [1, 2])
 ```
 
-**`;;`（变量 dump）**：独立一行，把当前可见变量按 `name ： value` 写 **stdout**（内层→外层、遮蔽去重）。
+**调试范围 `; … ;`（V2；旧 `;;` 已删除）**
+
+```lfz
+#42
+var total = 0
+;
+total += 5                 // 范围内对数据变量的写入会记账
+;
+print(total)               // stdout 先出现：report.lfz.(top).total: 5
+```
+
+- 开/闭 `;` **各自独占一行**；`; // 注释` 合法，`; x` / `let x = 1 ;` 非法。
+- 闭合时按**首次写入顺序**打印数据变量：`<file>.(<scope>).<name>: <value>`（ASCII 冒号+空格）；范围不建作用域；`return`/`break`/`continue`/运行时错误直接穿出时**不打印**。
+- 只记 `let`/`var` 的绑定与显式写入、容器根名；**不记** `fn`/`struct`/`enum`/`import` 名、形参/`for` 变量的**绑定**、`self`；函数/闭包/方法体内的写入不记到调用者的范围。
+
+**`enum`（string-backed；只能模块顶层）**
+
+```lfz
+enum Status {
+    Pending = "pending",
+    Paid = "paid",
+}
+let s = Status.Paid        // "paid"（普通 string）
+print(Status["Paid"])      // "paid"；缺失成员 → FieldError
+print(len(Status))         // 2
+print(has("Paid", Status)) // true
+```
+
+- 成员值是**非插值字符串字面量**，省略 `= "…"` 时值 = 成员名；成员名/值唯一。
+- `E.M` / `E["M"]` 得到 string；`type(E) == "enum"`；显示 `<enum E>`；`E` 与 `E.M` 不可赋值（`TypeError`）。
+- 导入的枚举：先 `let E = m.E`，再 `case E.Member`。
+
+**`switch`（表达式；无贯穿）**
+
+```lfz
+let label = switch status {
+    case Status.Pending { "待付款" }
+    case Status.Paid { "已付款" }
+    case "shipped" { "已发货" }
+    default { "未知" }
+}
+```
+
+- `switch` 是**表达式**，可作语句/右值/函数尾表达式；被匹配值只能是 `int`/`string`/`bool`/`nil`。
+- 分支间必须**换行**；`case` 值只能是 int/string/bool/nil 字面量或 `Enum.Member`；`default` **至多一个且必须最后**。
+- **首匹配、无贯穿**：分支里**不要写 `break`**（`switch 不会贯穿，不需要 break`，`SyntaxError`）。
+- 无匹配且无 `default` → `ValueError`；`case` 值重复 → `ValueError`（运行期检查）。
+
+**命名实参（仅用户函数 / lambda / 方法）**
+
+```lfz
+fn clamp(n, lo, hi) { ... }
+print(clamp(15, lo: 0, hi: 10))            // 正确：位置 n 在前，命名 lo/hi 在后
+print(15 |> clamp(_, lo: 0, hi: 10))       // 正确：_ 是位置占位，管道值替换到 n
+// print(15 |> clamp(lo: 0, hi: 10))       // 错：无 _ 时注入末参 hi，与命名 hi 冲突
+```
+
+- 写法 `f(pos..., name: value, ...)`；**位置实参必须全部在前**；同一调用命名不得重复；形参不得重名。
+- `switch`/`enum` 是保留字，不能作字段名（用字符串键）。
+- **内置函数不接受命名实参**（`TypeError: 内置函数 {name} 不支持命名参数`）。
+- 管道：有 `_` 时把左值替换到该位置；无 `_` 时注入**最后一个形参**，若该形参已被位置/命名给出 → `PipeArgConflict`。上例正确写法见 §6.10。
+
 
 **注释**：`//` 行注释；`/* ... */` 块注释（**不可嵌套**，未闭合到 EOF → `SyntaxError`）。
 
@@ -234,9 +295,9 @@ let q = 10 |> push(_, [1, 2])      // _ 占位：注入到该位 → push(10, [1
 > 这些是 LFZ 与 Python/C 的**刻意差异**，逐条给「错误写法 → 结果 → 正确写法」。
 > 本节片段若作为 `.lfz` 文件，首行须为 `#42`。
 
-1. **`;` 是非法语句分隔符**（不是必需，也不是可省略）。
-   - 错误：`let x = 1; let y = 2` → `SyntaxError: 语句之间必须有换行`；单独 `;` → `SyntaxError: 单独的 ';' 非法；打印变量请用 ';;'`。
-   - 正确：**一条语句一行**，不要写 `;`。**打印变量用 `;;`**（独立一行）。
+1. **`;` 不是语句分隔符，只用于调试范围，且必须独占一行**（V2）。
+   - 错误：`let x = 1; let y = 2` → `SyntaxError: 调试分号 ';' 必须独占一行`；`let x = 1 ;` 同；旧写法 `;;` → `SyntaxError: ';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合`。
+   - 正确：**一条语句一行**，不要写 `;` 分隔。需要看变量写入时，把单独的 `;` 放在**自己一行**开启，再在另一行用单独的 `;` 闭合（见 §3 / §6.10）。
 
 2. **`/` 恒为真除法，返回 `float`**：`7 / 2 == 3.5`（不是 3）。
    - 整数向下取整用内置 **`div(a, b)`**：`div(7, 2) == 3`、`div(-7, 2) == -4`。
@@ -262,6 +323,7 @@ let q = 10 |> push(_, [1, 2])      // _ 占位：注入到该位 → push(10, [1
 9. **管道是 data-last**：`xs |> f(a)` = `f(a, xs)`（无 `_` 时把 `xs` 追加为**末参**）。
    - `_` 占位：`10 |> push(_, [1, 2])` = `push(10, [1, 2])`。
    - `_` 只能出现在**管道右侧调用的实参**中，且**不得穿 lambda**：`xs |> map((x) => x + _)` → `SyntaxError`。
+   - **命名实参 + 管道（V2）**：`x |> f(a: 1)` 把 `x` 注入**最后一个形参**，该形参若已被命名占用 → `TypeError: 管道注入的参数 'a' 已被显式指定`。要精确控制位置用 `x |> f(_, a: 1)`（`_` 算位置实参）。
 
 10. **容器内置返回新值，不改原容器**（函数式更新）：
     - `let ys = push(9, xs)` —— **不**改 `xs`；`sort(xs)` 不改 `xs`。
@@ -275,9 +337,9 @@ let q = 10 |> push(_, [1, 2])      // _ 占位：注入到该位 → push(10, [1
 
 14. **`float` 特值**：`sqrt(-1)` → `nan`；`float("inf")` / `float("nan")` 合法；显示为 `nan` / `inf` / `-inf`；整值浮点带 `.0`（`str(1.0) == "1.0"`）。
 
-15. **关键字不能作字段名**：`let` `var` `fn` `return` `if` `else` `while` `for` `in` `break` `continue` `struct` `true` `false` `nil` `self`。
-    - 错误：`r.self`、`{ self: 1 }` → `SyntaxError`。
-    - 正确：用字符串键 `r["self"]`、`{ "self": 1 }`。
+15. **关键字不能作字段名**：`let` `var` `fn` `return` `if` `else` `while` `for` `in` `break` `continue` `struct` `true` `false` `nil` `self`；V2 新增保留字 **`switch` `enum`**（`case`/`default` 只在 switch 分支位是关键字）。
+    - 错误：`r.self`、`{ self: 1 }`、`r.switch`、`r.enum` → `SyntaxError`。
+    - 正确：用字符串键 `r["self"]`、`{ "self": 1 }`、`r["switch"]`。
 
 16. **无 truthiness、无隐式转换**：`if`/`while`/`&&`/`||`/`filter` 谓词等**必须是 `bool`**，否则 `TypeError`。唯一隐式转换是 `int → float` 加宽（`|int| > 2^53` 时可能不精确）。
 
@@ -325,8 +387,20 @@ let q = 10 |> push(_, [1, 2])      // _ 占位：注入到该位 → push(10, [1
 | 你看到的（类名 / 消息关键字） | 大概率踩了 | 改法（正确写法） |
 |---|---|---|
 | `CosmosAnswerError: 你忘记了宇宙的答案` | 首行不是恰好 `#42`+换行（§1） | 首行**只有** `#42` 三字符（无空格、无尾随、无前导空行） |
-| `SyntaxError: 语句之间必须有换行` | 用 `;` 分隔语句 / 一行两语句（§4-1） | **一条语句一行**，删掉 `;` |
-| `SyntaxError: 单独的 ';' 非法；打印变量请用 ';;'` | 想用 `;` 打印变量（§4-1） | 打印变量用**独立一行的 `;;`** |
+| `SyntaxError: 语句之间必须有换行` | 同一行写了两条语句（没有 `;` 时的旧规则） | **一条语句一行** |
+| `SyntaxError: 调试分号 ';' 必须独占一行` | `;` 与其它记号同行（`let x = 1 ;`、`f(a; b)`）（§4-1） | `;` 必须**单独一行**；删掉行内 `;` |
+| `SyntaxError: ';;' 已废弃…` | 用了旧 `;;` dump（§4-1） | 改成 `;` … `;`（各独占一行），或直接删掉（见 §6.10） |
+| `SyntaxError: 调试范围未闭合：缺少配对的 ';'` | 只开不闭，或块 `}`/EOF 先到（§6.10） | 在同一语句序列补一行闭合 `;` |
+| `SyntaxError: 枚举声明只能出现在模块顶层` | `enum` 写进块/函数/调试范围（§6.10） | 把 `enum` 移到文件顶层（import 之后、其它语句之前/同层） |
+| `SyntaxError: switch 不会贯穿，不需要 break` | 在 switch 分支里写 `break`（§6.10） | 删掉 `break`；switch 首匹配即结束 |
+| `SyntaxError: 命名实参必须写在位置实参之后` | `f(a: 1, 2)`（§6.10） | 位置实参全部放前：`f(2, a: 1)` |
+| `SyntaxError: 'self' 不能作为命名实参名` | 写 `f(self: x)`（§6.10） | `self` 是隐式接收者，不能命名传入 |
+| `TypeError: 内置函数 … 不支持命名参数` | 对 `max(a: 1)` 等内置用命名实参（§6.10） | 内置只用位置实参；命名实参只用于用户函数/lambda/方法 |
+| `TypeError: 函数 … 没有名为 '…' 的参数` | 命名实参拼错（§6.10） | 按形参声明名精确拼写 |
+| `TypeError: 参数 '…' 被重复指定` | 同一形参被位置+命名或两次命名给出（§6.10） | 每个形参只指定一次 |
+| `TypeError: 管道注入的参数 '…' 已被显式指定` | `x \|> f(a: 1)` 且末参就是 `a`（§4-9） | 用 `x \|> f(_, a: 1)` 或去掉命名 |
+| `TypeError: 不能重新赋值枚举 'E'` | 对 enum 名赋值（§6.10） | enum 不可变；需要变量请新建 `let`/`var` |
+| `TypeError: switch 的被匹配值必须是 int / string / bool / nil…` | `switch` 了 array/struct/float（§6.10） | 先转成标量（如 `len(xs)`、`str(x)`）再 switch |
 | `SyntaxError: 非法字符 '\'` | `${...}` 内写了 `\"`（§4-8） | `${}` 内是 CODE 模式 → 用**普通双引号 `"`**；插值内禁止换行 |
 | `SyntaxError: 非法字符 '…'`（其它符号） | 用了别的语言的记号（`->` `++` `..` `\|` `&` `::` `>>` `'`）（§4-19） | 换 LFZ 等价写法；字符串**只用双引号** |
 | `SyntaxError` 出现在跨行处 | 行尾挂运算符 / 行首 `.` `\|>` 续行（§4-6） | 断行**必须放进括号内**（`()` `[]` `{}`） |
@@ -392,6 +466,64 @@ let q = 10 |> push(_, [1, 2])      // _ 占位：注入到该位 → push(10, [1
    ```
 
 > 小数据量（n ≤ 几千）差异可忽略；**大 n（≥ 10⁴）务必用上表的 ✅ 写法**。同理，`len(string)` 是 O(n)，长串循环里别反复调用（见 §6 `len`）。
+
+---
+
+## 4.7 V2 三项新增：常见坑（错误 → 结果 → 正确）
+
+> 全部在 V2 候选02 实跑。完整程序见 §6.10。
+
+### A. 调试范围 `; … ;`（旧 `;;` 已删除）
+
+0. **最重要：`;` 不是 `;;` 的替代品，不能机械替换。**
+   - `;;` 是“**打印当前可见变量的快照**”；`; … ;` 是“**只记录范围内数据写入**”。
+   - 把 `;;` 机械替换成两行孤立的 `;`：程序 **exit 0，但快照静默消失**（没有任何输出提示）——这是最危险的“看似迁移成功”。
+   - 正确：要打印**已有变量**，直接用 `print(x)`；要观察**一段代码里的写入**，才把 `;` 放在该段前后并接受输出变成写入日志。
+   - 实测反例：`skill-l2-mechanical.lfz`（`;;` → 两个 `;`）exit 0，但 `name`/`count`/`grade` 一行都不打印。证据：`Temp/V2/app-verify/skill-l2-repro.txt`。
+
+1. **`;` 必须独占一行，且成对出现在同一语句序列**
+   - 错：`let x = 1 ;` → `SyntaxError: 调试分号 ';' 必须独占一行`
+   - 错：`;;` → `SyntaxError: ';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合`
+   - 错：只开不闭 → `SyntaxError: 调试范围未闭合：缺少配对的 ';'`
+   - 对：`;` 单独一行开，`;` 单独一行闭。
+2. **范围不创建作用域，但闭合时才打印，且只打印“数据变量”**
+   - `; let x = 1 ; print(x)` 合法：`x` 在范围后仍可见。
+   - 只记 `let`/`var` 绑定与显式写入、容器**根名**；不记 `fn`/`struct`/`enum`/`import` 名、形参/`for` 变量的**绑定**、`self`。
+   - `fn f(p) { ; p = 1 ; }` 会打印 `p`（显式改写形参），但函数内写外层全局**不会**被外层范围记到（函数是屏障）。
+3. **早退/错误不打印**
+   - 范围内 `return`/`break`/`continue` 穿出，或 `1/0` 抛错 → 闭合点没执行 → **零日志**，控制流/错误不变。
+4. **输出格式不是 v1 的全角冒号**
+   - `<file>.(<scope>).<name>: <value>`，其中 `: ` 是 **ASCII 冒号 + 空格**；`<file>` 是 basename，`<scope>` 是 `top`/`fn 名`/`fn <anonymous>`/`block L:C`。
+   - `--json` 下调试行走 **stderr**，stdout 仍单行 `{"ok":true}`；`check` 零输出。
+
+### B. `enum`
+
+1. **只能在模块顶层**：`if true { enum E { A } }` → `SyntaxError: 枚举声明只能出现在模块顶层`；也不能放进 `; … ;`。
+2. **成员值只能是字符串字面量**：`enum E { A = 1 }` → `SyntaxError: 枚举成员值必须是字符串字面量`；省略时值 = 成员名。
+3. **enum 不可变**：`E = 1` → `TypeError: 不能重新赋值枚举 'E'`；`E.A = "x"` → `TypeError: 枚举 'E' 的成员不可修改`。
+4. **`E.M` 就是 string**：可直接 `==`/拼接/进 CSV/JSON；`jsonStringify(E)` 整体不支持，`jsonStringify(E.M)` 正常。
+5. **导入的枚举不能直接三段 case**：先 `let E = m.E`，再 `case E.Member`。
+
+### C. `switch`
+
+1. **是表达式，不是语句**：可 `let y = switch x { … }`、可作函数尾表达式；分支体是块，各自作用域。
+2. **分支之间必须换行**：一行写多个 `case` → `SyntaxError: 语句之间必须有换行`。
+3. **不要写 `break`**：`case 1 { break }` → `SyntaxError: switch 不会贯穿，不需要 break`；首匹配即结束。
+4. **`default` 至多一个、必须最后**：否则 `SyntaxError: switch 的 default 必须位于最后且至多一个`。
+5. **被匹配值必须是标量**：int/string/bool/nil；array/struct/float → `TypeError`（float 需先转换/取整）。
+6. **无匹配且无 default → `ValueError`**：`switch 没有匹配的 case，且缺少 default（值：9）`。`switch x { }` 同样报错。
+7. **case 值重复 → `ValueError`**：重复检查发生在执行任何分支之前。
+8. **`case` 值只能是常量**：int/string/bool/nil 字面量或 `Enum.Member`；表达式/浮点/数组 → `SyntaxError: case 值必须是常量`。
+
+### D. 命名实参
+
+1. **位置实参必须全部在前**：`f(a: 1, 2)` → `SyntaxError: 命名实参必须写在位置实参之后`。
+2. **只用于用户函数 / lambda / 方法**：`max(a: 1, b: 2)` → `TypeError: 内置函数 max 不支持命名参数`。
+3. **名字必须精确匹配形参**：`f(a: 1, c: 2)` → `TypeError: 函数 f 没有名为 'c' 的参数`；同一调用两次同名声明的命名实参 → `SyntaxError: 命名实参名重复：'a'`；位置实参与命名实参撞同一形参 → `TypeError: 参数 'a' 被重复指定`。
+4. **`self:` 非法**：`SyntaxError: 'self' 不能作为命名实参名`；方法内 `self` 隐式绑定，不计入形参。
+5. **会与管道抢末参**：`1 |> f(b: 2)` 中 `f` 末参是 `b`，已命名给出 → `TypeError: 管道注入的参数 'b' 已被显式指定`；用 `1 |> f(_, b: 2)` 把管道值放到位置实参。
+6. **缺参仍报错**：没有默认参数；`f(a: 1)` 缺 `b` → `TypeError: 函数 f 期待 2 个参数，得到 1；缺少：b`。
+7. **`_` 不能作命名实参的值**：`f(a: _)` → `SyntaxError: 占位符 '_' 不能作为命名实参的值`。
 
 ---
 
@@ -547,14 +679,15 @@ print("Hello, LFZ!")
 Hello, LFZ!
 ```
 
-### L2 — 类型 / 算术陷阱 / `if` 表达式 / 插值 / `;;`
+### L2 — 类型 / 算术陷阱 / `if` 表达式 / 插值 / V2 调试范围
 
 ```lfz
 #42
+;
 let name = "LFZ"
 var count = 3
 count = count + 1
-
+;
 print("hello, ${name}")
 print("7 / 2 = ${7 / 2}")
 print("div(7, 2) = ${div(7, 2)}")
@@ -562,24 +695,24 @@ print("-7 % 3 = ${-7 % 3}")
 print("round(2.5) = ${round(2.5)}")
 print("round(3.5) = ${round(3.5)}")
 
+;
 let grade = if count > 3 { "high" } else { "low" }
+;
 print("grade = ${grade}")
-
-;;
 ```
 
-输出：
+输出（源文件 `02_basics.lfz`，exit `0`）：
 ```
+02_basics.lfz.(top).name: LFZ
+02_basics.lfz.(top).count: 4
 hello, LFZ
 7 / 2 = 3.5
 div(7, 2) = 3
 -7 % 3 = 2
 round(2.5) = 2
 round(3.5) = 4
+02_basics.lfz.(top).grade: high
 grade = high
-name ： LFZ
-count ： 4
-grade ： high
 ```
 
 ### L3 — struct + 方法 + 管道 + lambda + 插值（稍复杂综合）
@@ -738,6 +871,72 @@ false
 true
 ```
 
+### L6 — V2 综合：enum + switch + 命名实参 + 调试范围
+
+> 源文件：`docs/guide/ai/examples/07_v2_features.lfz`。覆盖三项 V2 新能力与“只记数据变量/容器根名”。
+
+```lfz
+#42
+enum Status {
+    Pending = "pending",
+    Paid = "paid",
+    Shipped = "shipped",
+}
+
+fn label(s) {
+    switch s {
+        case Status.Pending { "待付款" }
+        case Status.Paid { "已付款" }
+        case "shipped" { "已发货" }
+        default { "未知(" + s + ")" }
+    }
+}
+
+fn clamp(n, lo, hi) {
+    if n < lo { lo }
+    else if n > hi { hi }
+    else { n }
+}
+
+var total = 0
+;
+let rows = [
+    { status: Status.Paid, amount: 5 },
+    { status: Status.Pending, amount: 7 },
+]
+for r in rows {
+    if r.status == Status.Paid { total += r.amount }
+}
+rows[0].amount = 6
+;
+print(label("paid"))
+print(label("refunded"))
+print(clamp(15, lo: 0, hi: 10))
+print(clamp(-5, 0, hi: 10))
+print(Status.Paid)
+print(len(Status))
+print(has("Paid", Status))
+print(total)
+print(rows)
+```
+
+输出（实测，exit `0`）：
+```
+07_v2_features.lfz.(top).rows: [{amount: 6, status: "paid"}, {amount: 7, status: "pending"}]
+07_v2_features.lfz.(top).total: 5
+已付款
+未知(refunded)
+10
+0
+paid
+3
+true
+5
+[{amount: 6, status: "paid"}, {amount: 7, status: "pending"}]
+```
+
+> 注意：`total` 的首次写入在 `if` 体内，仍在同一个调试范围（没有函数屏障），所以会记账；`r` 是 `for` 变量，只绑定不打印；`rows[0].amount = 6` 记**根名** `rows`，闭合时渲染当前容器内容。
+
 ---
 
 ## 8. 交付前自检清单（逐项打勾）
@@ -746,7 +945,15 @@ true
 - [ ] CLI check与源码check断言区分，usage错误的--json文本例外已处理？
 
 - [ ] 每个 `.lfz` 文件**首行恰好 `#42` + 换行**？（无变体、无前导空白）
-- [ ] 没有用 `;` 作语句分隔或打印变量？（打印变量用 `;;`，独立一行）
+- [ ] **没有用 `;` 作语句分隔**？`;` 只作调试范围且**独占一行**；没有旧 `;;`？（见 §6.10）
+- [ ] **没有把 `;;` 机械替换成两行 `;`**？（那会 exit 0 但快照静默消失；打印已有变量用 `print`，`;` 只观察范围内写入）
+- [ ] 调试范围**成对闭合**？范围外的变量是否仍在同一作用域使用（范围不建作用域）？
+- [ ] 调试范围是否只用来观察数据变量？没有指望它打印 `fn`/`struct`/`enum`/`import`、形参绑定、`for` 变量绑定或 `self`？
+- [ ] `enum` 是否在**模块顶层**？成员值是否都是**非插值字符串字面量**？没有对 `E`/`E.M` 赋值？
+- [ ] `switch` 分支**逐行**书写、没有 `break`、`default` 唯一且在最后？被匹配值是标量？
+- [ ] 每个 `switch` 要么有 `default`，要么确保匹配一定命中？（无匹配会 `ValueError`）
+- [ ] 命名实参是否只用于**用户函数/lambda/方法**？位置实参全在前？名字拼写与形参一致？
+- [ ] 管道 + 命名实参是否用 `_` 明确占位，避免 `PipeArgConflict`？
 - [ ] 是否把 `/` 误当整除？（整除用 `div`）
 - [ ] 有没有对 `let` 变量重绑定？（不可；改用 `var`，或只改容器内容 `a[i]=`）
 - [ ] 所有条件/逻辑运算/`filter` 谓词都是 `bool`？（无 truthiness）
@@ -780,8 +987,10 @@ true
 1. 每个 `.lfz` 文件首行恰好为 #42；
 2. 自己对照指南 §8 自检清单逐项检查；
 3. **不要对字符串取下标**（`s[i]` 非法，用 `split("", s)`）；**大 n 时不要在循环里 `s = s + …` 或 `push` 累积**（O(n²)，见指南 §4.6）；
-4. 先check再按任务授权run，保存两步真实结果；check不执行，不保证运行成功。
-5. 给出预期的 stdout 输出。
+4. **调试范围只用独占一行的 `; … ;`**：开/闭各占一行，不要用旧 `;;`，不要把 `;` 当语句分隔符；
+5. **enum** 只能写在模块顶层，成员值只能是字符串字面量；**switch** 是表达式，分支之间换行、不要写 `break`、`default` 唯一且最后；**命名实参**只用于用户函数/lambda/方法，位置实参必须在前，内置不接受命名实参；
+6. 先check再按任务授权run，保存两步真实结果；check不执行，不保证运行成功。
+7. 给出预期的 stdout 输出。
 ```
 
 **最小任务基线**（用来验证「只看指南能否写对」）：写一个函数，接收整数数组，返回偶数元素之和；用管道 `filter`/`reduce` 实现；打印结果。`[1,2,3,4,5]` → `6`。参考解（实测通过）：
@@ -796,15 +1005,57 @@ print(sum_even([1, 2, 3, 4, 5]))
 
 输出：`6`
 
+**V2 最小任务基线**（三项新能力各用一次；实测 stdout 见下，exit `0`）：
+
+```lfz
+#42
+enum Color {
+    Red = "red",
+    Blue = "blue",
+}
+
+fn describe(c, fallback) {
+    switch c {
+        case Color.Red { "红" }
+        case Color.Blue { "蓝" }
+        default { fallback }
+    }
+}
+
+var seen = 0
+;
+let a = describe("red", fallback: "未知")
+seen += 1
+let b = describe("green", fallback: "未知")
+seen += 1
+;
+print(a)
+print(b)
+print(seen)
+```
+
+实测输出（文件名为 `v2_baseline.lfz`）：
+```
+v2_baseline.lfz.(top).a: 红
+v2_baseline.lfz.(top).seen: 2
+v2_baseline.lfz.(top).b: 未知
+红
+未知
+2
+```
+
+> 验证点：enum 成员 → switch 命中/`default` → 命名实参 `fallback:` → `; … ;` 只记录 `a`、`seen`、`b`（首次写入顺序）。
+
 ---
 
 ## 10. 权威来源
 
 - 语法：`docs/spec/syntax.md`｜语义：`docs/spec/semantics.md`｜接口/错误/内置表：`docs/spec/interface-contract.md`（含 T12 §16 / T14 §17 / T15 §18 / T16 §19–21）。
+- **V2 契约**：`docs/spec/V2-contract.md`（v2.0.2；`;` 调试范围 / enum / switch / 命名实参的不变量、错误模板、测试矩阵与迁移清单）。
 - runner/CLI 契约：`docs/tooling/runner-contract.md`。
-- 本指南的实测验证记录：同目录 `VERIFICATION.md`（§8 为 T11-③ 的 D1–D7 修订实测证据）。
+- 本指南的实测验证记录：同目录 `VERIFICATION.md`（§8 为 T11-③ 的 D1–D7 修订实测证据；§12 为 V2 候选02 实测）。
 - 本 skill 包的**安装与使用**：同目录 `README.md`（三种安装方式 + 运行前提 + 不做什么）。
-- 示例源码目录：`docs/guide/ai/examples/`（`01_hello` / `02_basics` / `03_students` / **`04_wordcount`**）。
+- 示例源码目录：`docs/guide/ai/examples/`（`01_hello` / `02_basics` / `03_students` / **`04_wordcount`** / `07_v2_features`）。
 - AI指南入口：`docs/guide/ai/README.md`（与本文件内容同步）；人类向手册：`docs/guide/README.md`。
 
 
@@ -1257,3 +1508,125 @@ print(jsonStringify(totals))
 - 本节只覆盖候选02 上的记录解构与两个 CSV 内置；`csvRead` 全量物化，`csvGroupSum` 单遍聚合，但**不**据源码推断性能/内存优势。
 - 文件读取边界与 T19 相同：普通文件、TOCTOU/读中修改/同步 OS 阻塞不消灭；非普通文件与打开/读取失败是 `IOError`。
 - 完整命令与逐例 stdout/exit 见 `docs/reports/T30-skill-evidence.md`；原始流水在 `Temp/T30-skill/transcript.txt`。旧各节与链接保留；旧测试/成绩不被本节改写。
+
+---
+
+## 6.10 V2：调试范围 / enum / switch / 命名实参（候选02 实跑）
+
+> 事实源：`docs/spec/syntax.md` §31–§33、`docs/spec/semantics.md` §3.6/§31–§33、`docs/spec/V2-contract.md`（v2.0.2）。
+> 证据：`docs/reports/V2-skill-evidence.md`。候选：`Temp/V2/candidate-02/lfz.exe`（1,488,384 B，`lfz 2.0.0`），SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`。官方回归：Rust 825/825、黑盒 248/248。
+
+### 6.10.1 30 秒速查
+
+```lfz
+#42
+enum Status { Pending = "pending", Paid = "paid" }
+
+fn tag(s, fallback) {
+    switch s {
+        case Status.Pending { "wait" }
+        case Status.Paid { "ok" }
+        default { fallback }
+    }
+}
+
+var total = 0
+;
+total += 5
+let t = tag("paid", fallback: "?")
+;
+print(total)   // 5
+print(t)       // ok
+```
+
+输出（文件 `demo.lfz`）：
+```
+demo.lfz.(top).total: 5
+demo.lfz.(top).t: ok
+5
+ok
+```
+
+### 6.10.2 调试范围 `; … ;`（替代旧 `;;`）
+
+| 规则 | 写法/结果 |
+|---|---|
+| 开/闭 `;` 各**独占一行** | `;` 前只能有空白或行尾 `//` 注释；`let x = 1 ;`、`x = 1;;` 均 `SyntaxError` |
+| 成对、同层 | 只开不闭，或块 `}`/EOF 先到 → `SyntaxError: 调试范围未闭合：缺少配对的 ';'` |
+| 不建作用域 | 范围内 `let`/`var` 在闭合后仍可见；加/删 `;` 不改变结果（只多日志） |
+| 只在闭合时打印 | 早退（`return`/`break`/`continue`）或运行期错误穿出 → **零日志** |
+| 只记数据变量 | `let`/`var` 绑定、裸名重绑定、复合赋值、容器根名；不记 `fn`/`struct`/`enum`/`import` 名、形参/`for` 变量**绑定**、`self` |
+| 静态范围 | 函数/lambda/方法体内的写入**不记到调用者**；被调函数自己开的范围照常打印 |
+| 输出 | `<file>.(<scope>).<name>: <value>`；ASCII `: `；顺序 = 首次写入；同键一行取最后值 |
+| 通道 | 同 `print`：stdout；`--json` 下 stderr（stdout 仍单行 JSON）；`check` 零输出 |
+
+**作用域标签**：Program/模块/REPL/`-e`/stdin 顶层 = `top`；命名函数 = `fn 名字`；匿名 = `fn <anonymous>`；`if`/`else`/`while`/`for`/`switch` 分支体 = `block L:C`（`{` 的 1-based 行:列）。
+
+**旧 `;;` 迁移**：`;;` 是“当前可见变量快照”，`; … ;` 是“范围内写入日志”，**不能机械替换**。把 `;;` 换成两行孤立的 `;` 会 **exit 0 但快照静默消失**（无报错、无输出），这是最危险的误迁移。要打印已有变量用 **`print(x)`**；要观察一段代码的写入，才把 `;` 放到该段前后并接受输出变化。`;;` 现在只用于负例（`';;' 已废弃…`）。
+
+**入口**：`-e` → `<command>`；stdin → `<stdin>`；REPL → `<repl>`；`lfz check` 只解析不求值。
+
+### 6.10.3 `enum`（string-backed）
+
+```lfz
+enum Status {
+    Pending = "pending",
+    Paid = "paid",          // 尾逗号可选
+}
+```
+
+- **只能模块顶层**（直接位于 Program；不能进块/函数/`; … ;`），否则 `SyntaxError: 枚举声明只能出现在模块顶层`。
+- 成员值必须是**非插值字符串字面量**；省略 `= "…"` 时值 = 成员名；成员名/值唯一。
+- `E.M` / `E["M"]` → string；缺失 → `FieldError: 枚举 'E' 没有成员 'M'`。
+- `type(E) == "enum"`；`str(E)` / `print(E)` → `<enum E>`；`len(E)` 成员数；`has("M", E)`；`E == E` 同一性。
+- `E = …` / `E.M = …` → `TypeError`；不支持 `for x in E`、`keys/values/entries`、`del`、`jsonStringify(E)`。
+- **导入的枚举**：先 `let E = m.E`，再 `case E.Member`；`case m.E.M` 是语法错。
+
+### 6.10.4 `switch`（表达式、无贯穿）
+
+```lfz
+let out = switch status {
+    case Status.Paid { "paid" }
+    case "refund" { "refund" }
+    case 0 { "zero" }
+    case true { "yes" }
+    case nil { "none" }
+    default { "other" }
+}
+```
+
+- 是**表达式**：可作语句、`let` 右值、函数尾表达式；不能作后缀基。
+- 被匹配值只能是 `int`/`string`/`bool`/`nil`；array/struct/float → `TypeError`。
+- 分支之间**必须换行**；`case` 值只能是 int/string/bool/nil 字面量或 `Enum.Member`；其它表达式 → `SyntaxError: case 值必须是常量`。
+- `default` **至多一个、必须最后**；`switch x { }` 合法。
+- **首匹配、无贯穿**：分支里不要写 `break`（`SyntaxError: switch 不会贯穿，不需要 break`）；`continue` 仍指向最近循环；`return` 正常穿出。
+- 无匹配且无 `default` → `ValueError: switch 没有匹配的 case，且缺少 default（值：…）`；`case` 值重复 → `ValueError`（执行任何分支前检查）。
+- 分支体各自新作用域；表达式值 = 选中块块值（空块 `nil`）。
+
+### 6.10.5 命名实参（仅用户函数 / lambda / 方法）
+
+```lfz
+fn clamp(n, lo, hi) {
+    if n < lo { lo } else if n > hi { hi } else { n }
+}
+print(clamp(15, lo: 0, hi: 10))          // 10
+print(15 |> clamp(_, lo: 0, hi: 10))     // 10：_ 占位置参数 n
+```
+
+- 文法：`f(位置..., 名字: 值, ...)`；**位置实参必须全部在前**；同一调用命名不得重复；形参不得重名。
+- 名字按**精确形参名**绑定；未知 → `TypeError`；位置+命名撞同一形参 → `TypeError: 参数 '…' 被重复指定`；缺参 → `TypeError`（带 `缺少：…`）。
+- **内置函数一律拒绝命名实参**：`TypeError: 内置函数 {name} 不支持命名参数`。
+- `self` 隐式绑定；`self:` → `SyntaxError`；`_` 不能作命名实参的值。
+- **求值顺序**：被调者 → 位置实参 → 管道表达式 → 命名实参；绑定失败时前面的副作用已经发生（不回滚）。
+- **管道**：有 `_` → 左值替换到该位置；无 `_` → 注入最后一个形参，若已被位置/命名占用 → `PipeArgConflict`；零形参 → `ArgCount`。
+- 插值内可用：`"${f(a: 1)}"` 合法；`"${x:>5}"` 仍是格式说明符；`"${f(a: 1):>5}"` 先调用再格式化。
+
+### 6.10.6 最小任务基线（V2）
+
+完整程序与实测输出见 §9 末尾「V2 最小任务基线」。判分点：enum 成员命中、switch `default`、命名实参、`; … ;` 按首次写入顺序只打印数据变量。候选02 实测 exit `0`。
+
+### 6.10.7 范围与证据
+
+- 本节只覆盖 V2 候选02（最终）上实跑通过的行为；**未跑 V2 Agent 对照**，不宣称 Agent 收益、防错率或性能。
+- 旧 `;;` 只保留迁移说明与负例；历史 T30/T7 证据不改写。
+- 完整命令、stdout、exit、SHA 与负例清单见 `docs/reports/V2-skill-evidence.md`。

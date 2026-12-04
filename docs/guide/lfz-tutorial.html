@@ -278,9 +278,10 @@
 
 <header class="topbar">
   <div class="topbar-inner">
-    <div class="brand">LFZ 教程<span>语法入门 · v1.4.0</span></div>
+    <div class="brand">LFZ 教程<span>语法入门 · v2.0.0</span></div>
     <nav class="topnav">
       <a href="#hello">基础教程</a>
+      <a href="#enum">enum/switch</a>
       <a href="#cheatsheet">语法速查</a>
       <a href="#records">T30 新特性</a>
       <a href="#pitfalls">常见错误</a>
@@ -303,6 +304,8 @@
       <a href="#operators">运算符与优先级</a>
       <a href="#control">条件与循环</a>
       <a href="#functions">函数与闭包</a>
+      <a href="#enum">enum 与 switch</a>
+      <a href="#named">命名实参</a>
       <a href="#arrays">数组</a>
       <a href="#structs">结构体与方法</a>
       <a href="#pipes">管道 |&gt;</a>
@@ -315,7 +318,7 @@
       <a href="#cheatsheet">一页纸速查</a>
     </nav>
     <div class="sidebar-note">
-      本页只讲语法与用法；权威定义见 <code>docs/spec/</code>。示例对应 LFZ v1.4.0（T30）。
+      本页只讲语法与用法；权威定义见 <code>docs/spec/</code>。示例对应 LFZ v2.0.0（候选 02）。
     </div>
   </aside>
 
@@ -325,8 +328,9 @@
     <p class="lead">
       LFZ 是一门解释型通用脚本语言：源码保存为 <code>.lfz</code>，用 <code>lfz run</code> 执行。
       它保留了脚本语言的轻量，同时加入了几处有辨识度的设计：文件身份标记 <code>#42</code>、
-      变量现场仪表盘 <code>;;</code>、data-last 管道 <code>|&gt;</code>、检查型记录解构，
-      以及面向 CSV→JSON 任务的 <code>csvRead</code> / <code>csvGroupSum</code>。
+      调试范围 <code>; … ;</code>、data-last 管道 <code>|&gt;</code>、检查型记录解构、
+      <code>enum</code>/<code>switch</code> 与命名实参，以及面向 CSV→JSON 任务的
+      <code>csvRead</code> / <code>csvGroupSum</code>。
     </p>
 
     <div class="admonition info">
@@ -341,6 +345,8 @@
       <a href="#variables">变量</a>
       <a href="#control">控制流</a>
       <a href="#functions">函数</a>
+      <a href="#enum">enum/switch</a>
+      <a href="#named">命名实参</a>
       <a href="#structs">结构体</a>
       <a href="#pipes">管道</a>
       <a href="#records">记录解构</a>
@@ -360,15 +366,17 @@
         <thead><tr><th>特征</th><th>写法</th><th>你想它解决什么</th></tr></thead>
         <tbody>
           <tr><td>语言身份</td><td><code>#42</code></td><td>一眼识别这是一份 LFZ 脚本；也是 sci-fi 彩蛋</td></tr>
-          <tr><td>现场仪表盘</td><td><code>;;</code></td><td>运行时直接打印当前可见变量，排错不用先加一堆 print</td></tr>
+          <tr><td>调试范围</td><td><code>; … ;</code></td><td>记录范围内写入的数据变量，闭合时打印；不创建作用域</td></tr>
           <tr><td>数据流</td><td><code>xs |&gt; map(f)</code></td><td>data-last 管道，读起来像“把 xs 交给 map”</td></tr>
+          <tr><td>枚举与分支</td><td><code>enum</code> / <code>switch</code></td><td>string-backed 枚举 + 首匹配、无贯穿的表达式分支</td></tr>
+          <tr><td>命名实参</td><td><code>f(height: 3, width: 4)</code></td><td>调用处写出参数名，顺序无关（仅用户函数/lambda/方法）</td></tr>
           <tr><td>检查型记录解构</td><td><code>let {amount: string} = row</code></td><td>把依赖字段与类型写在声明处，缺字段/类型错立即报错</td></tr>
           <tr><td>CSV 快路径</td><td><code>csvGroupSum(config, path)</code></td><td>面向订单/报表类任务的单遍筛选与分组汇总</td></tr>
         </tbody>
       </table>
       <div class="admonition warn">
         <strong>先记住三条“反直觉”规则</strong>
-        ① 语句用<strong>换行</strong>分隔，分号 <code>;</code> 永远非法；② 条件必须是 <code>bool</code>，没有 truthiness；
+        ① 语句用<strong>换行</strong>分隔，<code>;</code> 只用于调试范围且必须独占一行；② 条件必须是 <code>bool</code>，没有 truthiness；
         ③ 字符串<strong>不能下标</strong>，要按字符处理请用 <code>split("", s)</code>。
       </div>
     </section>
@@ -408,7 +416,7 @@ print("Hello, LFZ!")</code></pre>
         <li>接受 <code>\n</code>、<code>\r\n</code>、<code>\r</code> 三种行终止符，加载器统一成 <code>\n</code>。</li>
         <li>缩进<strong>只是视觉</strong>，块结构完全由 <code>{ }</code> 决定。</li>
         <li>一条语句占一条逻辑行；跨行只能发生在 <code>( )</code>、<code>[ ]</code>、<code>{ }</code> 内部。不要把运算符留在行尾续行。</li>
-        <li><strong>分号 <code>;</code> 永远非法</strong>；变量转储用单独一行 <code>;;</code>。</li>
+        <li><strong><code>;</code> 只用于调试范围</strong>：开、闭两个 <code>;</code> 都必须<strong>独占一行</strong>；它不是语句分隔符。旧 <code>;;</code> 已废弃。</li>
       </ul>
 
       <h3>3.2 注释</h3>
@@ -429,6 +437,10 @@ print(x)</code></pre>
         <code>let</code> <code>var</code> <code>fn</code> <code>return</code> <code>if</code> <code>else</code>
         <code>while</code> <code>for</code> <code>in</code> <code>break</code> <code>continue</code>
         <code>struct</code> <code>true</code> <code>false</code> <code>nil</code> <code>self</code>
+        <code>switch</code> <code>enum</code>
+      </p>
+      <p>
+        <code>case</code> 与 <code>default</code> 是<strong>上下文关键字</strong>：只在 <code>switch</code> 分支位识别，其它位置仍是普通标识符。
       </p>
       <p>
         下面这些是<strong>保留但未启用</strong>的词，不要拿它们当变量名：
@@ -492,25 +504,35 @@ print("${name} count=${count} xs=${xs}")</code></pre>
       <div class="code-head"><span>输出</span><button class="copy-btn" type="button">复制</button></div>
       <pre class="output"><code>LFZ count=3 xs=[9, 2, 3]</code></pre>
 
-      <h3>4.1 <code>;;</code>：打印当前可见变量</h3>
+      <h3>4.1 <code>; … ;</code>：调试范围</h3>
       <p>
-        单独一行 <code>;;</code> 会把当前所有可见变量写到 stdout：内层作用域 → 外层作用域，同层按声明序，
-        同名只打印最内层。格式为 <code>名字 ： 值</code>（全角冒号）。
+        开、闭两个 <code>;</code> 各<strong>独占一行</strong>。范围内的数据写入会在闭合时按首次写入顺序打印，
+        格式为 <code>&lt;文件名&gt;.(&lt;作用域&gt;).&lt;变量名&gt;: &lt;值&gt;</code>。
+        范围<strong>不创建作用域</strong>；加/删 <code>;</code> 除日志外不改变程序结果。
       </p>
-      <div class="code-head"><span>dump</span><button class="copy-btn" type="button">复制</button></div>
+      <div class="code-head"><span>debug.lfz</span><button class="copy-btn" type="button">复制</button></div>
       <pre><code>#42
-let alpha = 1
+var alpha = 1
 var beta = "two"
-fn greet(n) =&gt; "${n}!"
-let xs = [10, 20]
-;;
+;
+alpha = 2
+beta = beta + "!"
+;
 print("done")</code></pre>
       <div class="code-head"><span>输出</span><button class="copy-btn" type="button">复制</button></div>
-      <pre class="output"><code>alpha ： 1
-beta ： two
-greet ： &lt;fn greet&gt;
-xs ： [10, 20]
+      <pre class="output"><code>debug.lfz.(top).alpha: 2
+debug.lfz.(top).beta: two!
 done</code></pre>
+      <p>
+        只记录数据变量（<code>let</code>/<code>var</code>、重绑定、复合赋值、容器写入的根名）。
+        函数名、结构体名、枚举名、<code>import</code> 别名、形参、<code>for</code> 变量、<code>self</code> 不记录；
+        <code>return</code>/<code>break</code>/<code>continue</code> 或错误穿出时不打印。
+      </p>
+      <div class="admonition warn">
+        <strong>旧 <code>;;</code> 已废弃</strong>
+        <code>;;</code> 会报 <code>SyntaxError: ';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合</code>。
+        它不是“换个分号”：旧 <code>;;</code> 打印当前可见变量快照，新 <code>; … ;</code> 只记录范围内发生的写入。
+      </div>
 
       <div class="admonition warn">
         <strong>常见错误</strong>
@@ -532,6 +554,7 @@ done</code></pre>
           <tr><td><code>nil</code></td><td>空值</td><td><code>nil</code></td></tr>
           <tr><td><code>array</code></td><td>有序数组，引用语义</td><td><code>[1, 2, 3]</code></td></tr>
           <tr><td><code>struct</code></td><td>字段/方法容器，引用语义</td><td><code>{name: "A"}</code></td></tr>
+          <tr><td><code>enum</code></td><td>string-backed 枚举命名空间（不可变）</td><td><code>Status.Paid</code> → <code>"paid"</code></td></tr>
           <tr><td><code>function</code></td><td>函数值</td><td><code>(x) =&gt; x * 2</code></td></tr>
         </tbody>
       </table>
@@ -716,9 +739,86 @@ print("${c()} ${c()} ${c()}")   // 1 2 3</code></pre>
       <p>递归深度上限为 10000 层，超过会报 <code>RecursionError</code>。</p>
     </section>
 
-    <!-- ==================== 9. 数组 ==================== -->
+    <!-- ==================== 9. enum 与 switch ==================== -->
+    <section id="enum">
+      <h2>9. <code>enum</code> 与 <code>switch</code></h2>
+      <p>
+        <code>enum</code> 把一组字符串常量收进不可变的命名空间；<code>switch</code> 是<strong>表达式</strong>，
+        按一个标量值首匹配执行，<strong>无贯穿</strong>。两者都不新增错误类。
+      </p>
+      <div class="code-head"><span>enum + switch</span><button class="copy-btn" type="button">复制</button></div>
+      <pre><code>#42
+enum Status {
+    Paid = "paid",
+    Void = "void",
+}
+fn label(s) {
+    switch s {
+        case Status.Paid { "已付款" }
+        case Status.Void { "已作废" }
+        default { "未知(" + s + ")" }
+    }
+}
+print(label("paid"))
+print(label("refunded"))
+print(type(Status))
+print(len(Status))</code></pre>
+      <div class="code-head"><span>输出</span><button class="copy-btn" type="button">复制</button></div>
+      <pre class="output"><code>已付款
+未知(refunded)
+enum
+2</code></pre>
+
+      <h3>9.1 <code>enum</code> 规则</h3>
+      <ul>
+        <li>只能<strong>直接位于文件顶层</strong>（不能放进块或调试范围）；成员值必须是非插值字符串，省略 <code>= "..."</code> 时值就是成员名。</li>
+        <li><code>E.M</code> 与 <code>E["M"]</code> 都返回成员字符串；缺失 → <code>FieldError: 枚举 'E' 没有成员 'M'</code>。</li>
+        <li><code>type(E) == "enum"</code>；<code>str(E)</code> / <code>print(E)</code> → <code>&lt;enum E&gt;</code>；<code>len(E)</code> 是成员数；<code>has("M", E)</code> 查成员名。</li>
+        <li>无法重赋值枚举、不能修改成员；不能 <code>for x in E</code>，也不能把 <code>E</code> 整个 <code>jsonStringify</code>（成员字符串可以）。</li>
+        <li>成员名唯一、成员值唯一；<code>enum E { }</code> 合法。</li>
+      </ul>
+
+      <h3>9.2 <code>switch</code> 规则</h3>
+      <ul>
+        <li>被匹配值只求一次，必须是 <code>int</code> / <code>string</code> / <code>bool</code> / <code>nil</code>，否则 <code>TypeError</code>。</li>
+        <li><code>case</code> 值只能是 int 字面量、非插值字符串、<code>true</code>/<code>false</code>/<code>nil</code> 或 <code>枚举名.成员名</code>；重复 case 值 → <code>ValueError</code>。</li>
+        <li>首匹配执行，<strong>不贯穿</strong>：分支里不要写指向该 <code>switch</code> 的 <code>break</code>，否则 <code>SyntaxError: switch 不会贯穿，不需要 break</code>。</li>
+        <li><code>default</code> 可选、至多一个、必须最后；无匹配且无 <code>default</code> → <code>ValueError</code>。</li>
+        <li>每个分支体是块，各自新作用域；<code>switch</code> 的值 = 选中块的块值（空块 → <code>nil</code>）。</li>
+      </ul>
+    </section>
+
+    <!-- ==================== 10. 命名实参 ==================== -->
+    <section id="named">
+      <h2>10. 命名实参</h2>
+      <p>
+        用 <code>名字: 值</code> 指定形参，顺序无关；位置实参必须全部在前。
+        只有<strong>用户函数 / lambda / 方法</strong>支持，内置函数暂不支持。
+      </p>
+      <div class="code-head"><span>命名实参</span><button class="copy-btn" type="button">复制</button></div>
+      <pre><code>#42
+fn area(width, height) =&gt; width * height
+print(area(height: 3, width: 4))
+
+fn clamp(lo, hi, x) =&gt; if x &lt; lo { lo } else if x &gt; hi { hi } else { x }
+print(clamp(x: 42, hi: 10, lo: 0))
+
+print(5 |&gt; clamp(0, 10))</code></pre>
+      <div class="code-head"><span>输出</span><button class="copy-btn" type="button">复制</button></div>
+      <pre class="output"><code>12
+10
+5</code></pre>
+      <div class="admonition warn">
+        <strong>常见错误</strong>
+        <code>f(b: 1, 2)</code> → <code>SyntaxError: 命名实参必须写在位置实参之后</code>；
+        <code>len(x: [1, 2])</code> → <code>TypeError: 内置函数 len 不支持命名参数</code>；
+        未知名字、重复指定、缺参都是 <code>TypeError</code>。
+      </div>
+    </section>
+
+    <!-- ==================== 11. 数组 ==================== -->
     <section id="arrays">
-      <h2>9. 数组</h2>
+      <h2>11. 数组</h2>
       <p>
         数组字面量用 <code>[e1, e2, ...]</code>。数组是<strong>引用语义</strong>：赋值、传参共享同一个容器；
         <code>a[i] = v</code> 原地修改。除赋值语法外，容器内置函数都<strong>返回新值</strong>，不修改原数组。
@@ -746,9 +846,9 @@ print(xs |&gt; reduce((acc, x) =&gt; acc + x, 0))</code></pre>
       </div>
     </section>
 
-    <!-- ==================== 10. 结构体 ==================== -->
+    <!-- ==================== 12. 结构体 ==================== -->
     <section id="structs">
-      <h2>10. 结构体与方法</h2>
+      <h2>12. 结构体与方法</h2>
       <p>
         用 <code>struct 名字 { 字段: 默认值, fn 方法() =&gt; ... }</code> 定义模板；
         用 <code>名字 { 字段: 值 }</code> 实例化。字段可以用 <code>s.k</code> 或 <code>s["k"]</code> 访问；
@@ -776,7 +876,7 @@ true
 Alice 现分数 80, isTop=false
 1</code></pre>
 
-      <h3>10.1 数据字段与方法</h3>
+      <h3>12.1 数据字段与方法</h3>
       <p>
         方法（函数值字段）不参与数据面：<code>keys</code>、<code>values</code>、<code>entries</code>、
         <code>has</code>、<code>len</code>、<code>del</code>、<code>==</code> 和显示都会忽略方法。
@@ -799,9 +899,9 @@ print(len(s))        // 2</code></pre>
       </div>
     </section>
 
-    <!-- ==================== 11. 管道 ==================== -->
+    <!-- ==================== 13. 管道 ==================== -->
     <section id="pipes">
-      <h2>11. 管道 <code>|&gt;</code></h2>
+      <h2>13. 管道 <code>|&gt;</code></h2>
       <p>
         管道是 LFZ 的特色语法：<code>L |&gt; R</code> 把 <code>L</code> 作为<strong>最后一个参数</strong>交给 <code>R</code>（data-last）。
         解析阶段就完成脱糖，运行时没有额外开销。
@@ -822,9 +922,9 @@ print(8 |&gt; div(_, 2))                 // div(8, 2) = 4</code></pre>
       </ul>
     </section>
 
-    <!-- ==================== 12. 模块 ==================== -->
+    <!-- ==================== 14. 模块 ==================== -->
     <section id="modules">
-      <h2>12. 模块</h2>
+      <h2>14. 模块</h2>
       <p>
         一个 <code>.lfz</code> 文件可以导出顶层绑定，被另一个文件导入。导入必须写在所有其它顶层语句之前；
         <code>export</code> 只导出本模块直接顶层绑定。路径是相对于<strong>导入者文件</strong>的目录，不是进程工作目录。
@@ -848,9 +948,9 @@ print(calc.add(2))      // 42</code></pre>
       </div>
     </section>
 
-    <!-- ==================== 13. 记录解构 ==================== -->
+    <!-- ==================== 15. 记录解构 ==================== -->
     <section id="records">
-      <h2>13. 记录解构 <span class="badge">T30</span></h2>
+      <h2>15. 记录解构 <span class="badge">T30</span></h2>
       <p>
         记录解构把「从 struct 里取哪些字段、各是什么类型」写在一条 <code>let</code> 里：
       </p>
@@ -866,7 +966,7 @@ print(paid)</code></pre>
 13
 true</code></pre>
 
-      <h3>13.1 规则</h3>
+      <h3>15.1 规则</h3>
       <ul>
         <li>只能以 <code>let</code> 开头；<code>var {x: int} = row</code> 不是解构，会按普通声明报语法错误。</li>
         <li>类型标签只有四种：<code>int</code>、<code>float</code>、<code>string</code>、<code>bool</code>，区分大小写。</li>
@@ -888,9 +988,9 @@ let {f: int} = {f: 1.5}</code></pre>
       </div>
     </section>
 
-    <!-- ==================== 14. CSV ==================== -->
+    <!-- ==================== 16. CSV ==================== -->
     <section id="csv">
-      <h2>14. CSV 内置 <span class="badge">T30</span></h2>
+      <h2>16. CSV 内置 <span class="badge">T30</span></h2>
       <p>
         LFZ 提供两个面向 CSV 的内置函数。它们共享同一个严格 CSV 解析器，支持引号、字段内换行、CRLF、UTF-8 与错误位置。
       </p>
@@ -902,7 +1002,7 @@ let {f: int} = {f: 1.5}</code></pre>
         </tbody>
       </table>
 
-      <h3>14.1 <code>csvRead</code></h3>
+      <h3>16.1 <code>csvRead</code></h3>
       <div class="code-head"><span>orders.csv</span><button class="copy-btn" type="button">复制</button></div>
       <pre><code>region,amount,status
 东,12,paid
@@ -920,7 +1020,7 @@ print(int(amount) + 1)     // 13</code></pre>
         记录解构写 <code>amount: string</code> 只验证形状，不会自动转成数字。
       </div>
 
-      <h3>14.2 <code>csvGroupSum</code></h3>
+      <h3>16.2 <code>csvGroupSum</code></h3>
       <div class="code-head"><span>分组汇总</span><button class="copy-btn" type="button">复制</button></div>
       <pre><code>#42
 let totals = csvGroupSum(
@@ -945,9 +1045,9 @@ print(jsonStringify(totals))   // {"东":10}</code></pre>
       </div>
     </section>
 
-    <!-- ==================== 15. 错误处理 ==================== -->
+    <!-- ==================== 17. 错误处理 ==================== -->
     <section id="errors">
-      <h2>15. 错误处理</h2>
+      <h2>17. 错误处理</h2>
       <table>
         <thead><tr><th>写法</th><th>行为</th></tr></thead>
         <tbody>
@@ -982,10 +1082,10 @@ ValueError</code></pre>
       </div>
     </section>
 
-    <!-- ==================== 16. IO 与 CLI ==================== -->
+    <!-- ==================== 18. IO 与 CLI ==================== -->
     <section id="io">
-      <h2>16. 输入输出与 CLI</h2>
-      <h3>16.1 常用 IO 内置</h3>
+      <h2>18. 输入输出与 CLI</h2>
+      <h3>18.1 常用 IO 内置</h3>
       <table>
         <thead><tr><th>内置</th><th>说明</th></tr></thead>
         <tbody>
@@ -999,7 +1099,7 @@ ValueError</code></pre>
       </table>
       <p>文件路径原样交给 OS，相对路径基于进程当前工作目录；不展开 <code>~</code>，不自动创建父目录。</p>
 
-      <h3>16.2 常用命令</h3>
+      <h3>18.2 常用命令</h3>
       <div class="code-head"><span>CLI</span><button class="copy-btn" type="button">复制</button></div>
       <pre><code>lfz run hello.lfz
 lfz check hello.lfz
@@ -1010,7 +1110,7 @@ lfz run hello.lfz -- arg1 arg2</code></pre>
         <li><code>run</code>：执行脚本。文件参数在 <code>--</code> 之后会进入 <code>argv()</code>。</li>
         <li><code>check</code>：只做加载、词法、语法、AST 深度检查，<strong>不执行</strong>脚本或文件 IO。</li>
         <li><code>repl</code>：持久交互会话，支持多行、错误后继续；REPL 输入不需要 <code>#42</code>。</li>
-        <li><code>test</code>：运行默认测试集；当前版本默认 229 项，失败退出码 1。</li>
+        <li><code>test</code>：运行默认测试集；当前 V2 候选默认 248 项，失败退出码 1。</li>
         <li><code>--json</code>：CLI 状态协议输出；不改变脚本自身 stdout 的语义。</li>
       </ul>
       <div class="admonition info">
@@ -1020,14 +1120,14 @@ lfz run hello.lfz -- arg1 arg2</code></pre>
       </div>
     </section>
 
-    <!-- ==================== 17. 常见错误 ==================== -->
+    <!-- ==================== 19. 常见错误 ==================== -->
     <section id="pitfalls">
-      <h2>17. 常见错误速查</h2>
+      <h2>19. 常见错误速查</h2>
       <table>
         <thead><tr><th>现象</th><th>原因</th><th>正确写法</th></tr></thead>
         <tbody>
           <tr><td><code>CosmosAnswerError</code></td><td>`.lfz` 文件第一行不是精确的 `#42` + 换行</td><td>首行只写 `#42`，不要加空格/空行</td></tr>
-          <tr><td><code>SyntaxError</code> 指向 `;`</td><td>用分号分隔语句</td><td>用换行；变量转储用 `;;`</td></tr>
+          <tr><td><code>SyntaxError</code> 指向 <code>;</code></td><td><code>;</code> 与其它代码同行，或旧写法 <code>;;</code></td><td><code>;</code> 必须独占一行；旧 <code>;;</code> 改用 <code>; … ;</code> 或删除</td></tr>
           <tr><td><code>TypeError: 条件必须是 bool</code></td><td>把 int/string 当条件</td><td>写 `if n != 0`、`if len(xs) > 0`</td></tr>
           <tr><td><code>TypeError: 不能重新赋值 let 变量</code></td><td>对 `let` 变量重新赋值</td><td>需要可变改用 `var`；只改容器内容不受限</td></tr>
           <tr><td><code>TypeError: 运算符 '[]' 不支持 string</code></td><td>写 `s[0]`</td><td>`split("", s)` 后对数组下标</td></tr>
@@ -1041,25 +1141,34 @@ lfz run hello.lfz -- arg1 arg2</code></pre>
           <tr><td>管道后接 `+ 1` 报错</td><td>`|>` 优先级低于算术</td><td>`(xs |&gt; sum()) + 1`</td></tr>
           <tr><td>格式宽度用变量报错</td><td>格式宽度必须是字面数字</td><td>用 `padStart` / `padEnd` 或手工拼接</td></tr>
           <tr><td>长循环字符串越来越慢</td><td>`s = s + c` / 循环 `push` 是 O(n²)</td><td>用 `map` 一次生成后 `join`</td></tr>
-          <tr><td>`csvGroupSum` 配置报错</td><td>缺键/多键/非 string</td><td>恰四键：whereField/equals/groupField/sumField</td></tr>
+          <tr><td><code>csvGroupSum</code> 配置报错</td><td>缺键/多键/非 string</td><td>恰四键：whereField/equals/groupField/sumField</td></tr>
+          <tr><td><code>SyntaxError: switch 不会贯穿，不需要 break</code></td><td>在 <code>switch</code> 分支里写了 <code>break</code></td><td>删除 <code>break</code>；首匹配后自动结束</td></tr>
+          <tr><td><code>ValueError: switch 没有匹配的 case，且缺少 default</code></td><td>值不在任何 case，且没有 <code>default</code></td><td>补 <code>default</code>，或确保值一定匹配</td></tr>
+          <tr><td><code>FieldError: 枚举 'E' 没有成员 'M'</code></td><td>成员名拼错或不存在</td><td>先 <code>has("M", E)</code> 判断，或核对声明</td></tr>
+          <tr><td><code>TypeError: 内置函数 len 不支持命名参数</code></td><td>给内置函数写命名实参</td><td>内置按位置传参；需要命名实参时用用户函数包装</td></tr>
+          <tr><td><code>SyntaxError: 命名实参必须写在位置实参之后</code></td><td>命名实参后面又写位置实参</td><td>位置实参全部放前面</td></tr>
+          <tr><td><code>SyntaxError: ';;' 已废弃</code></td><td>还在用旧 <code>;;</code></td><td>改用独占行的 <code>;</code> 开/闭，或删除</td></tr>
           <tr><td>`attempt` 没捕获限额错误</td><td>全局终止不可捕获</td><td>用 `attempt` 处理普通脚本错误；限额按宿主规则</td></tr>
         </tbody>
       </table>
     </section>
 
-    <!-- ==================== 18. 一页纸 ==================== -->
+    <!-- ==================== 20. 一页纸 ==================== -->
     <section id="cheatsheet">
-      <h2>18. 一页纸速查</h2>
+      <h2>20. 一页纸速查</h2>
       <table>
         <thead><tr><th>主题</th><th>语法</th></tr></thead>
         <tbody>
           <tr><td>文件头</td><td><code>#42</code>（仅 `.lfz` 文件）</td></tr>
           <tr><td>注释</td><td><code>// 行注释</code>、<code>/* 块注释 */</code></td></tr>
           <tr><td>变量</td><td><code>let x = 1</code>、<code>var y = 2</code>、<code>y += 1</code></td></tr>
-          <tr><td>变量转储</td><td>单独一行 <code>;;</code></td></tr>
+          <tr><td>调试范围</td><td>开、闭 <code>;</code> 各独占一行；闭合时打印范围内写入：<code>file.(scope).name: value</code></td></tr>
           <tr><td>条件</td><td><code>if cond { ... } else if cond2 { ... } else { ... }</code></td></tr>
           <tr><td>循环</td><td><code>while cond { ... }</code>、<code>for x in xs { ... }</code></td></tr>
           <tr><td>函数</td><td><code>fn f(a, b) { ... }</code>、<code>fn f(a) =&gt; a + 1</code>、<code>(x) =&gt; x * 2</code></td></tr>
+          <tr><td>枚举</td><td><code>enum E { A = "a", B }</code>、<code>E.A</code>、<code>E["A"]</code></td></tr>
+          <tr><td>分支表达式</td><td><code>switch x { case 1 { ... } default { ... } }</code>（无贯穿，不要 <code>break</code>）</td></tr>
+          <tr><td>命名实参</td><td><code>f(height: 3, width: 4)</code>（用户函数/lambda/方法；内置不支持）</td></tr>
           <tr><td>数组</td><td><code>[1, 2, 3]</code>、<code>xs[0]</code>、<code>xs[0] = 9</code></td></tr>
           <tr><td>结构体</td><td><code>struct P { x: 0, fn f() =&gt; self.x }</code>、<code>P { x: 1 }</code>、<code>p.x</code></td></tr>
           <tr><td>管道</td><td><code>xs |&gt; map(f)</code>、<code>8 |&gt; div(_, 2)</code></td></tr>
@@ -1088,7 +1197,7 @@ lfz run hello.lfz -- arg1 arg2</code></pre>
 </div>
 
 <footer>
-  LFZ 教程 · 语法入门 · 对应 v1.4.0（T30） · 本页为导读，权威定义以 docs/spec/ 为准
+  LFZ 教程 · 语法入门 · 对应 v2.0.0（候选 02） · 本页为导读，权威定义以 docs/spec/ 为准
 </footer>
 
 <script>

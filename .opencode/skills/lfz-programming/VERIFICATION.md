@@ -1,4 +1,4 @@
-> **当前版本：1.4.0 候选02/79内置（T30 记录解构与 CSV）**。旧条目为当时实跑历史；-e/stdin限制已由T12替代。最新作者回归见本文末节及 `docs/reports/T30-skill-evidence.md`；T30 示例为指南可运行性证据，不是学生/AI 盲测，也不宣称收益。
+﻿> **当前版本：V2 候选02（最终，`lfz 2.0.0`）**。V2 删除旧 `;;`，新增 `; … ;` 调试范围、enum/switch、命名实参；官方计数 Rust **825/825**、黑盒 **248/248**。最新作者回归见 §12 与 `docs/reports/V2-skill-evidence.md`；旧 T30/候选01 条目为实跑历史，不覆盖、不重写。
 
 # `lfz-programming` SKILL — 实测验证记录（ai-dx-engineer）
 
@@ -72,14 +72,15 @@ Hello, LFZ!
 exit=0
 ```
 
-### 2.2 `02_basics.lfz`（类型 / 算术陷阱 / if 表达式 / 插值 / `;;`）
+### 2.2 `02_basics.lfz`（类型 / 算术陷阱 / if 表达式 / 插值 / V2 调试范围）
 
 ```lfz
 #42
+;
 let name = "LFZ"
 var count = 3
 count = count + 1
-
+;
 print("hello, ${name}")
 print("7 / 2 = ${7 / 2}")
 print("div(7, 2) = ${div(7, 2)}")
@@ -87,26 +88,28 @@ print("-7 % 3 = ${-7 % 3}")
 print("round(2.5) = ${round(2.5)}")
 print("round(3.5) = ${round(3.5)}")
 
+;
 let grade = if count > 3 { "high" } else { "low" }
+;
 print("grade = ${grade}")
-
-;;
 ```
 
-命令与输出：
+命令与输出（V2 候选02）：
 ```
-> cargo run --quiet -- run docs\guide\ai\examples\02_basics.lfz
+> Temp\V2\candidate-02\lfz.exe check docs\guide\ai\examples\02_basics.lfz
+check-exit=0
+> Temp\V2\candidate-02\lfz.exe run docs\guide\ai\examples\02_basics.lfz
+02_basics.lfz.(top).name: LFZ
+02_basics.lfz.(top).count: 4
 hello, LFZ
 7 / 2 = 3.5
 div(7, 2) = 3
 -7 % 3 = 2
 round(2.5) = 2
 round(3.5) = 4
+02_basics.lfz.(top).grade: high
 grade = high
-name ： LFZ
-count ： 4
-grade ： high
-exit=0
+run-exit=0
 ```
 
 ### 2.3 `03_students.lfz`（**管道 + 插值 + 结构体**，稍复杂综合）
@@ -168,6 +171,30 @@ print(sum_even([1, 2, 3, 4, 5]))
 
 `run --json` → `{"ok":true}`，exit `0`；非 JSON 输出 `6`。
 
+### 2.5 V2 综合示例 `07_v2_features.lfz`（enum / switch / 命名实参 / `; … ;`）
+
+源文件：`docs/guide/ai/examples/07_v2_features.lfz`（内容见 `SKILL.md` §7 L6）。命令与输出：
+
+```
+> Temp\V2\candidate-02\lfz.exe check docs\guide\ai\examples\07_v2_features.lfz
+check-exit=0
+> Temp\V2\candidate-02\lfz.exe run docs\guide\ai\examples\07_v2_features.lfz
+07_v2_features.lfz.(top).rows: [{amount: 6, status: "paid"}, {amount: 7, status: "pending"}]
+07_v2_features.lfz.(top).total: 5
+已付款
+未知(refunded)
+10
+0
+paid
+3
+true
+5
+[{amount: 6, status: "paid"}, {amount: 7, status: "pending"}]
+run-exit=0
+```
+
+覆盖：enum 成员/`len`/`has`/显示、switch 首匹配与 `default`、命名实参 `lo:`/`hi:`/`fallback:`、调试范围只记 `rows`（容器根名）与 `total`（首次写入序）。完整证据见 `docs/reports/V2-skill-evidence.md`。
+
 ---
 
 ## 3. 错误类实测（类名 + 中文消息 + 退出码；`run --json`）
@@ -176,7 +203,9 @@ print(sum_even([1, 2, 3, 4, 5]))
 |---|---|---|---|
 | `.lfz` 缺 `#42` | `CosmosAnswerError` | `你忘记了宇宙的答案` | 2 |
 | `#42 `（尾随空格）/ 仅 3 字节 `#42` / 空 `.lfz` | `CosmosAnswerError` | `你忘记了宇宙的答案` | 2 |
-| 单 `;` | `SyntaxError` | `单独的 ';' 非法；打印变量请用 ';;'` | 2 |
+| `;` 与其它记号同行（`let x = 1 ;`） | `SyntaxError` | `调试分号 ';' 必须独占一行` | 2 |
+| 旧 `;;` | `SyntaxError` | `';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合` | 2 |
+| 只有开启 `;` 没有闭合 | `SyntaxError` | `调试范围未闭合：缺少配对的 ';'` | 2 |
 | `let a = 1` 后 `a = 2` | `TypeError` | `不能重新赋值 let 变量 'a'；let 只锁重绑定，不锁内容` | 2 |
 | `1 + "a"` | `TypeError` | `运算符 '+' 不支持 int 与 string` | 2 |
 | `if 1 { ... }` | `TypeError` | `条件必须是 bool，得到 int` | 2 |
@@ -562,3 +591,74 @@ Rust ReplSession/ReplConfig整个生命周期及析构必须在on_eval_stack，!
 - 16 个主用例全部 `check`/`run`：check 成功 15（`11_dot_class` 为故意语法错误）、run 成功 10；6 个预期失败用例分别覆盖类型/方法/模板/缺文件/步数终止/保留字字段。另 2 个 int 边界探针：`18_int_matrix` run 成功，`17_int_strings` 预期 `ValueError`。合计 check 17/18、run 11/18。
 
 覆盖点：四类型精确匹配、额外字段、单次 RHS、全局 2/局部 1 捕获判据、失败不发布旧绑定仍为 1；`csvRead` 全 string 与显式 `int`；`csvGroupSum` 四键配置、预检先于 IO、不匹配金额不转换、确定性 JSON、无匹配 `{}`；`attempt` 捕获普通 CSV 错误但不吞 `ExecutionLimitError`；`check` 不执行 IO。逐例命令/stdout/退出码见汇总报告。
+
+---
+
+## 12. V2 候选02 实测（最终；2026-12-04）
+
+> 目的：验证 `SKILL.md` §4.7 / §6.10 / §7 L6 / §9 的 V2 内容可在固定候选上复现；不是学生/AI 盲测，不宣称防错率、Agent 收益或性能。
+> 候选：`Temp/V2/candidate-02/lfz.exe`，1,488,384 B，`lfz 2.0.0`，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`（前后一致）。官方回归 Rust 825/825、黑盒 248/248。
+> 原始命令/输出：`Temp/V2-skill/transcript-candidate-02.txt`；汇总报告：`docs/reports/V2-skill-evidence.md`（candidate-01 历史见 §9）。
+
+### 12.1 示例文件（check/run）
+
+| 文件 | check | run | 备注 |
+|---|---|---|---|
+| `01_hello.lfz` | 0 | 0 | `Hello, LFZ!` |
+| `02_basics.lfz` | 0 | 0 | 已重写为 `; … ;` 写入日志；**不再使用 `;;`** |
+| `03_students.lfz` | 0 | 0 | 原输出不变 |
+| `04_wordcount.lfz` | 0 | 0 | 原输出不变 |
+| `05_find_index.lfz` | 0 | 0 | `findIndex witnesses passed` |
+| `07_v2_features.lfz` | 0 | 0 | 新增；enum/switch/命名实参/范围 |
+| `06_find_index_budget.lfz` | 0 | **2** | 设计如此：需 `--max-steps`，`ExecutionLimitError` 不被 `attempt` 吞 |
+
+### 12.2 正例（V2 语义）
+
+| 程序 | 断言 | 结果 |
+|---|---|---|
+| `probe_features.lfz` | 范围内 `a`/`b`/`rows` 记账；函数内写 `total` 不记账；switch/enum/命名实参输出正确 | exit 0；`a: 10`、`b: 21`、`rows: [[0, 7]]`；`total` 无日志 |
+| `a1_plain` vs `a1_scoped` | A1 透明：加/删 `;` 除日志外 stdout 逐字节一致 | 两者均 `6`/`done`；scoped 多一行 `a1_scoped.lfz.(top).total: 6` |
+| `early_return.lfz` | `return` 穿出范围 → 不打印；正常闭合 → 打印 | `find([7])` 零日志；`find([])` 打印 `early_return.lfz.(fn find).hit: 9` |
+| `-e 'var x=1;…'` | `-e` 伪名 `<command>` | `<command>.(top).x: 2`，exit 0 |
+| `run --json` | 调试行走 stderr；stdout 单行 JSON | stdout `{"ok":true}`；stderr 含打印与日志；exit 0 |
+| `check` 含范围文件 | 零输出、不求值 | exit 0，stdout/stderr 空 |
+| `v2_baseline.lfz` | §9 V2 最小基线 | exit 0；`a: 红`、`seen: 2`、`b: 未知` |
+| `skill-l2-mechanical.lfz`（app-dev 反馈，独立复跑） | 把旧 L2 的 `;;` 机械换成两行 `;` | **check 0、run 0，但 name/count/grade 快照全部静默消失**；仅旧 `print` 输出 7 行。结论：`;` **不是** `;;` 的替代品；打印已有变量用 `print` |
+
+### 12.3 负例（逐条匹配 spec 消息）
+
+| 场景 | 类 | 消息（实测） | 退出码 |
+|---|---|---|---|
+| `let x = 1 ;` | `SyntaxError` | `调试分号 ';' 必须独占一行` | 2 |
+| `;;` | `SyntaxError` | `';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合` | 2 |
+| 只有开启 `;` | `SyntaxError` | `调试范围未闭合：缺少配对的 ';'` | 2 |
+| 块内 `enum` | `SyntaxError` | `枚举声明只能出现在模块顶层` | 2 |
+| `enum E { A = 1 }` | `SyntaxError` | `枚举成员值必须是字符串字面量` | 2 |
+| `E = 1` | `TypeError` | `不能重新赋值枚举 'E'` | 2 |
+| `E.A = "x"` | `TypeError` | `枚举 'E' 的成员不可修改` | 2 |
+| switch 无匹配无 default | `ValueError` | `switch 没有匹配的 case，且缺少 default（值：9）` | 2 |
+| switch case 重复 | `ValueError` | `switch 的 case 值重复：1` | 2 |
+| switch 非标量 | `TypeError` | `switch 的被匹配值必须是 int / string / bool / nil，得到 array` | 2 |
+| switch 分支 `break` | `SyntaxError` | `switch 不会贯穿，不需要 break` | 2 |
+| `default` 非最后 | `SyntaxError` | `switch 的 default 必须位于最后且至多一个` | 2 |
+| `case a + 1` | `SyntaxError` | `case 值必须是常量` | 2 |
+| 命名后位置实参 | `SyntaxError` | `命名实参必须写在位置实参之后` | 2 |
+| 命名重复 | `SyntaxError` | `命名实参名重复：'a'` | 2 |
+| 形参重名 | `SyntaxError` | `参数名重复：'a'` | 2 |
+| 内置命名实参 | `TypeError` | `内置函数 max 不支持命名参数` | 2 |
+| 未知命名参数 | `TypeError` | `函数 f 没有名为 'c' 的参数` | 2 |
+| 位置+命名撞同一形参 | `TypeError` | `参数 'a' 被重复指定` | 2 |
+| 管道末参冲突 | `TypeError` | `管道注入的参数 'b' 已被显式指定` | 2 |
+| 命名后缺参 | `TypeError` | `函数 f 期待 2 个参数，得到 1；缺少：b` | 2 |
+| `_` 作命名值 | `SyntaxError` | `占位符 '_' 不能作为命名实参的值` | 2 |
+
+### 12.4 旧 `;;` 残留
+
+- `SKILL.md` / `README.md` / `VERIFICATION.md` / `prompt-template.md` / `docs/guide/ai/README.md`：仅保留迁移说明与负例（`';;' 已废弃…`、`;;` 是旧 dump 的说明）；无正向示例。
+- `docs/guide/ai/examples/02_basics.lfz`：已重写为 `; … ;`；仓库内 `examples/` 其它文件无 `;;`。
+- 历史报告 `docs/reports/T30-*` 不改写（v1 语义，已被 V2 取代）。
+
+### 12.5 未覆盖
+
+- 未跑 V2 Agent 对照（无新学生/新任务对照），因此不宣称 Agent 收益、防错率或学习曲线改善。
+- 未重跑 R304/性能、未验证 Linux；候选02 仅用于指南示例实跑。

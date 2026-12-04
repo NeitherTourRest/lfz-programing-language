@@ -1,0 +1,45 @@
+#42
+// 07_v2_features.lfz — V2：enum / switch / 命名实参 / 调试范围 ;
+
+enum Status {
+    Pending = "pending",
+    Paid = "paid",
+    Shipped = "shipped",
+}
+
+fn label(s) {
+    switch s {
+        case Status.Pending { "待付款" }
+        case Status.Paid { "已付款" }
+        case "shipped" { "已发货" }
+        default { "未知(" + s + ")" }
+    }
+}
+
+// 命名实参只用于用户函数；位置实参必须在命名实参之前。
+fn clamp(n, lo, hi) {
+    if n < lo { lo }
+    else if n > hi { hi }
+    else { n }
+}
+
+var total = 0
+;
+let rows = [
+    { status: Status.Paid, amount: 5 },
+    { status: Status.Pending, amount: 7 },
+]
+for r in rows {
+    if r.status == Status.Paid { total += r.amount }
+}
+rows[0].amount = 6
+;
+print(label("paid"))
+print(label("refunded"))
+print(clamp(15, lo: 0, hi: 10))
+print(clamp(-5, 0, hi: 10))
+print(Status.Paid)
+print(len(Status))
+print(has("Paid", Status))
+print(total)
+print(rows)

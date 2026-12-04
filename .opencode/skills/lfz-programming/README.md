@@ -1,7 +1,7 @@
 # lfz-programming — LFZ 语言的 AI 编程 Skill 包
 
 > 一个 **Skill**：让**从未接触过 LFZ** 的编程 Agent，只凭本包就能写出**正确、可运行**的 `.lfz` 程序。
-> 事实源：`docs/spec/{syntax,semantics,interface-contract}.md`（冻结 v1）。本包只做**速查 / 转述**，与 spec 冲突时**以 spec 为准**。
+> 事实源：`docs/spec/{syntax,semantics,interface-contract}.md` + `docs/spec/V2-contract.md`（冻结 V2 v2.0.2）。本包只做**速查 / 转述**，与 spec 冲突时**以 spec 为准**。
 
 ---
 
@@ -18,10 +18,10 @@
 
 | 文件 | 作用 |
 |---|---|
-| `SKILL.md` | **核心**：`#42` 铁律 + **Agent 工作流（6 步）** + 13 错误类 + 语法速查 + 24 陷阱 + **错误→修法对照表** + **§4.6 O(n) 构建性能红线** + 79 内置（含参数/JSON、双参 range、UTF-8 文件 IO、记录解构与 CSV） + 分级示例 L1–L5 + 自检清单 + 提示模板 |
+| `SKILL.md` | **核心**：`#42` 铁律 + **Agent 工作流（6 步）** + 13 错误类 + 语法速查 + 24 陷阱 + **V2 三项（`; … ;` / enum / switch / 命名实参）** + **错误→修法对照表** + **§4.6 O(n) 构建性能红线** + 79 内置（含 CSV）+ 分级示例 L1–L6 + 自检清单 + 提示模板 |
 | `README.md` | 本文件 —— **安装与使用（最后一公里）** |
-| `prompt-template.md` | 复制即用的 prompt 骨架（新写 / 审查两类）+ 最小任务基线 |
-| `VERIFICATION.md` | **实测证据**：交付要求对照表（任务要求 + spec §11.1 五条）+ 4 个实跑程序（含输出与退出码） |
+| `prompt-template.md` | 复制即用的 prompt 骨架（新写 / 审查两类）+ 经典与 V2 最小任务基线 |
+| `VERIFICATION.md` | **实测证据**：交付要求对照表 + 示例实跑（含 V2 候选02 的 check/run、正负例、A1 透明） |
 
 ---
 
@@ -87,7 +87,7 @@ Copy-Item -Recurse -Force ".\.opencode\skills\lfz-programming\*" $dest
 $env:Path += ";$env:USERPROFILE\.cargo\bin"
 ```
 
-**当前入口（1.4.0）**：文件运行、`-e CODE`、`run -e CODE`、`-`/`run -` stdin 源码及 `test`；脚本参数放在 `--` 后，通过 `argv()` 读取。`-e`/stdin 不要求 #42，REPL仍未实现。项目内 `dist/lfz.exe` 为当前版，外部 PATH 安装不自动更新。
+**当前入口（2.0.0）**：文件运行、`-e CODE`、`run -e CODE`、`-`/`run -` stdin 源码及 `test`；脚本参数放在 `--` 后，通过 `argv()` 读取。`-e`/stdin 不要求 #42，REPL仍未实现。项目内 `dist/lfz.exe` 为当前版，外部 PATH 安装不自动更新。
 **退出码（按语境区分）**：`0` 成功；**`lfz run`** 下 `assert`/`fail` 失败 → `2`；**`lfz test`** 下有用例失败 → `1`；CLI 参数错误 / 语法或运行时错误 → `2`。
 
 ---
@@ -201,3 +201,11 @@ SKILL 新增 §6.9：`let {a: int, b: string} = row` 四个精确类型标签、
 常见坑：`r.error.class` 非法（用 `["class"]`）；方法字段不能当 string 解构；模板 `P` 不能解构（先 `P {}`）；`lfz check` 不执行 CSV/文件 IO；普通 CSV/配置错误可 `attempt`，`ExecutionLimitError` 不可吞。
 
 示例在固定候选02（1,209,344 B，SHA-256 `E7C2CD40…CEA8194`）实跑，18 例（16 主 + 2 探针）命令/stdout/退出码见 `docs/reports/T30-skill-evidence.md`。未派学生/新 Agent，不宣称防错率或性能收益。
+
+## V2 语言身份（2026-12-04，候选02 实跑）
+
+V2 删除旧 `;;`，改为**独占一行**的 `; … ;` 调试范围（闭合时打印写入日志：`文件名.(作用域).变量名: 值`），并新增 **enum（string-backed）/ switch（表达式、无贯穿、无 break、default 最后、无匹配 ValueError）/ 命名实参（仅用户函数、lambda、方法；内置拒绝）**。三项速查、常见坑与最小任务基线见 `SKILL.md` §4.7、§6.10、§9 末尾；提示模板已加入 V2 约束。
+
+⚠️ **迁移红线**：`; … ;` **不是** `;;` 的替代品。把 `;;` 机械替换成两行孤立的 `;` 会 **exit 0 但快照静默消失**；`;` 只记录范围内数据写入，打印已有变量请用 `print(x)`。
+
+示例在固定候选 `Temp/V2/candidate-02/lfz.exe`（1,488,384 B，`lfz 2.0.0`，SHA-256 `7088DB02…FBD39`）实跑：`01`–`05`、`07` 全部 check/run exit0；`02_basics` 已重写为写入日志（不再使用 `;;`），新增 `07_v2_features.lfz`；`06_find_index_budget` 需 `--max-steps` 且按设计以 `ExecutionLimitError` exit2。完整命令/stdout/exit/负例见 `docs/reports/V2-skill-evidence.md`。**未跑 V2 Agent 对照，不宣称收益。**（历史 candidate-01 证据见该报告 §9。）

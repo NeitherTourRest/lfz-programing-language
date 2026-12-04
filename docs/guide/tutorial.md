@@ -1,11 +1,11 @@
 # LFZ 教程：从零写一个「成绩分析器」
 
-> **学完你能做什么**：从零掌握 LFZ 的核心语法（`#42`、变量、控制流、函数与递归、闭包、结构体、管道 `|>`、富字符串插值、`;;`、`assert`/`check`、字符串处理），并独立写出一个能运行的小程序。
+> **学完你能做什么**：从零掌握 LFZ 的核心语法（`#42`、变量、控制流、函数与递归、闭包、结构体、管道 `|>`、富字符串插值、调试范围 `; … ;`、`enum`/`switch`、命名实参、`assert`/`check`、字符串处理），并独立写出一个能运行的小程序。
 > 每一步都有**完整可运行代码**和**实测输出**。照着敲，一次就能成功。
 > 权威定义见 [`docs/spec/`](../spec/)；本教程只讲怎么用。配套：[`README.md`](README.md) · [`reference.md`](reference.md) · [`errors.md`](errors.md) · [`testing.md`](testing.md)
-> 最后更新: 2026-10-27（T14：非执行语法检查；1.4.0候选） by docs-writer
+> 最后更新: 2026-12-04（V2：调试范围 / enum / switch / 命名实参；候选 02） by docs-writer
 
-**说明**：所有示例的第一行都是 `#42`（LFZ 文件前导）。本文中的每段代码都已用 `cargo run --quiet -- run <文件>` 实际运行过，输出为**真实结果**。
+**说明**：所有示例的第一行都是 `#42`（LFZ 文件前导）。本文中的每段代码都已在 V2 最终候选 `Temp/V2/candidate-02/lfz.exe` 上实际运行过（SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`lfz 2.0.0`），输出为**真实结果**。日常使用时把示例存成 `xxx.lfz`，用 `lfz run xxx.lfz`（或 `cargo run --quiet -- run xxx.lfz`）运行。
 
 ---
 
@@ -111,7 +111,7 @@ $ cargo run --quiet -- run s3.lfz
 
 **常见错误**：
 - 条件写成 `if n { ... }`（`n` 是 `int`）→ `TypeError: 条件必须是 bool，得到 int`。
-- 用 `;` 分隔语句 → `SyntaxError: 单独的 ';' 非法；打印变量请用 ';;'`（`docs/spec/syntax.md` §5-A11）。
+- 用 `;` 分隔语句 → `SyntaxError: 调试分号 ';' 必须独占一行`（`docs/spec/syntax.md` §31.4）。`;` 只用于调试范围，且必须独占一行；分隔语句只能用换行。
 
 **补充（容易误解的两点）**：
 - **`else if` 链可用**：`if a { ... } else if b { ... } else { ... }` 是合法写法，可一路串多个分支。
@@ -330,36 +330,40 @@ $ cargo run --quiet -- run s8b.lfz
 
 ---
 
-## Step 9 — `;;`：一键打印当前可见变量
+## Step 9 — 调试范围 `; … ;`
 
-**概念**：单独一行 `;;`（两分号）是**变量 dump 语句**：执行到它时，立即把当前**所有可见变量**写到 stdout，顺序为**内层作用域 → 外层作用域**，同一层按声明序，同名只打印最内层（`docs/spec/semantics.md` §3.6）。它**独占逻辑行**。
+**概念**：V2 用一对**独占一行**的 `;` 圈出一个**调试范围**。范围内被写入的**数据变量**会在闭合时按首次写入顺序打印出来，格式是 `<文件名>.(<作用域>).<变量名>: <值>`（`docs/spec/syntax.md` §31、`docs/spec/semantics.md` §3.6）。
+
+它和旧的 `;;` 不同：`;;` 打印“当前所有可见变量快照”，已经删除；`; … ;` 只记录**范围内实际发生的写入**。范围**不创建作用域**，加/删 `;` 除日志外不改变程序结果。
 
 **代码**（文件 `s9.lfz`）：
 
 ```lfz
 #42
-let alpha = 1
+var alpha = 1
 var beta = "two"
-fn greet(n) => "${n}!"
-struct Point { x: 0, y: 0, }
-let p = Point { x: 1, y: 2 }
-;;
+;
+alpha = 2
+beta = beta + "!"
+;
 print("done")
 ```
 
 **运行**：
 
 ```console
-$ cargo run --quiet -- run s9.lfz
-alpha ： 1
-beta ： two
-greet ： <fn greet>
-Point ： <struct Point>
-p ： {x: 1, y: 2}
+$ lfz run s9.lfz
+s9.lfz.(top).alpha: 2
+s9.lfz.(top).beta: two!
 done
 ```
 
-**关键点**：每行格式为 `<名字> ： <值>`（全角冒号、两侧各一个空格）。`;;` 与 `print` 同走 stdout，按执行顺序交织。
+**关键点**：
+
+- `;` 必须**独占一行**；`let x = 1 ;` 会报 `SyntaxError: 调试分号 ';' 必须独占一行`。
+- 只记录数据变量（`let`/`var`、重绑定、复合赋值、容器写入的根名）。函数名、结构体名、枚举名、`import` 别名、形参、`for` 变量、`self` 不记录。
+- `return`/`break`/`continue` 或运行时错误从范围里穿出时，**不打印**日志。
+- 旧写法 `;;` 会报 `SyntaxError: ';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合`。
 
 ---
 
@@ -423,9 +427,9 @@ AssertionError: 断言失败：一比二大？
 LFZ 内建测试运行器。把断言写进 `tests/**/*.lfz`（首行仍是 `#42`），然后一条命令跑全量：
 
 ```console
-$ cargo run --quiet -- test
+$ lfz test
 ...
-汇总：共 182 个用例，通过 182，失败 0，错误 0
+汇总：共 248 个用例，通过 248，失败 0，错误 0
 ```
 
 - `assert` 失败 → 该用例 `FAIL`（退出码 `1`）。
@@ -437,7 +441,7 @@ $ cargo run --quiet -- test
 
 ## Step 12 — 完整程序：成绩分析器
 
-把前 11 步的知识合起来，写一个真正能用的小程序：读一批学生成绩，打印名单、按分数排名、算平均分、找最高分。
+把前面学到的知识合起来，写一个真正能用的小程序：读一批学生成绩，打印名单、按分数排名、算平均分、找最高分。
 
 **代码**（文件 `grades.lfz`）：
 
@@ -465,8 +469,6 @@ let roster = [
     Student { name: "Dan", score: 100 },
 ]
 
-;;
-
 print("名单：")
 for s in roster { print("  " + s.line()) }
 
@@ -488,10 +490,7 @@ print("最高分 = ${top.name}（${top.score}）")
 **运行**：
 
 ```console
-$ cargo run --quiet -- run grades.lfz
-Student ： <struct Student>
-average ： <fn average>
-roster ： [{name: "Alice", score: 93}, {name: "Bob", score: 67}, {name: "Cara", score: 88}, {name: "Dan", score: 100}]
+$ lfz run grades.lfz
 名单：
   Alice(93): A
   Bob(67): C
@@ -508,7 +507,7 @@ roster ： [{name: "Alice", score: 93}, {name: "Bob", score: 67}, {name: "Cara",
 最高分 = Dan（100）
 ```
 
-**这段程序用到了**：`struct` + 方法 + `self`（Step 6）、`if` 表达式（Step 3）、函数与 `assert`（Step 4/10）、`array` 与 `for`（Step 3）、管道 `|> sortBy` / `|> maxBy`（Step 7）、lambda `(s) => -s.score`（Step 7）、富字符串插值与 `:.2f`（Step 8）、`;;`（Step 9）、`total / len(sts)`（`/` 返回 `float`，Step 2）。
+**这段程序用到了**：`struct` + 方法 + `self`（Step 6）、`if` 表达式（Step 3）、函数与 `assert`（Step 4/10）、`array` 与 `for`（Step 3）、管道 `|> sortBy` / `|> maxBy`（Step 7）、lambda `(s) => -s.score`（Step 7）、富字符串插值与 `:.2f`（Step 8）、`total / len(sts)`（`/` 返回 `float`，Step 2）。调试范围 `; … ;` 的用法见 Step 9。
 
 ---
 
@@ -633,6 +632,92 @@ print(jsonStringify(saved()))
 将字符串常量换成 `readFile(argv()[0]) |> jsonParse()` 即可从路径读取；相对路径基于当前工作目录。完整的三路径配置应用见 [app/jsonflow.lfz](../../app/jsonflow.lfz) 与 [应用说明](../../app/README.md)。先验证输入，再编码并写文件；普通 `writeFile` 不是原子替换。
 
 构建集合用 `map`/`filter`，或预分配后下标写入；反复 `push` 返回新数组并复制前缀，字符串循环拼接也会累计复制。struct 字段内部索引改善平均查找成本，JSON 对象还需要检查重复键和排序；这些规则不等于对所有脚本的性能保证。
+
+---
+
+## Step 15 — `enum` 与 `switch`：把字符串状态写清楚
+
+**概念**：`enum` 把一组字符串常量收进命名空间；`switch` 是**表达式**，按一个标量值首匹配执行，**无贯穿**（`docs/spec/syntax.md` §32、`docs/spec/semantics.md` §32）。
+
+**代码**（文件 `s15.lfz`）：
+
+```lfz
+#42
+enum Status {
+    Paid = "paid",
+    Void = "void",
+}
+fn label(s) {
+    switch s {
+        case Status.Paid { "已付款" }
+        case Status.Void { "已作废" }
+        default { "未知(" + s + ")" }
+    }
+}
+print(label("paid"))
+print(label("refunded"))
+print(Status.Paid == "paid")
+print(len(Status))
+```
+
+**运行**：
+
+```console
+$ lfz run s15.lfz
+已付款
+未知(refunded)
+true
+2
+```
+
+**关键点**：
+
+- `enum` 只能直接位于文件顶层（不能放进块或调试范围）；成员值是非插值字符串，省略 `= "..."` 时值就是成员名。
+- `Status.Paid` 和 `Status["Paid"]` 都返回成员字符串；成员缺失 → `FieldError: 枚举 'Status' 没有成员 '...'`。
+- `type(Status) == "enum"`；`len(E)` 是成员数；`has("Paid", E)` 查成员名。
+- 枚举不可重赋值、成员不可修改；不能 `for x in E`，也不能把 `E` 整个 `jsonStringify`（成员字符串可以）。
+- `switch` 的分支体各自新作用域；无匹配且无 `default` → `ValueError`；`case` 值重复 → `ValueError`。
+- **不要写 `break`**：`switch` 不会贯穿，分支里的 `break` 会报 `SyntaxError: switch 不会贯穿，不需要 break`。
+
+---
+
+## Step 16 — 命名实参：调用时写出参数名
+
+**概念**：用 `名字: 值` 指定形参，顺序无关；位置实参必须全部在前（`docs/spec/syntax.md` §33、`docs/spec/semantics.md` §33）。**只有用户函数 / lambda / 方法支持**，内置函数暂不支持。
+
+**代码**（文件 `s16.lfz`）：
+
+```lfz
+#42
+fn area(width, height) => width * height
+print(area(height: 3, width: 4))
+
+fn clamp(lo, hi, x) => if x < lo { lo } else if x > hi { hi } else { x }
+print(clamp(x: 42, hi: 10, lo: 0))
+
+print(5 |> clamp(0, 10))
+```
+
+**运行**：
+
+```console
+$ lfz run s16.lfz
+12
+10
+5
+```
+
+**常见错误**：
+
+| 写法 | 报错 |
+|---|---|
+| `f(b: 1, 2)` | `SyntaxError: 命名实参必须写在位置实参之后` |
+| `len(x: [1, 2])` | `TypeError: 内置函数 len 不支持命名参数` |
+| `f(x: 1)`（`f` 没有形参 `x`） | `TypeError: 函数 f 没有名为 'x' 的参数` |
+| `5 \|> clamp(0, x: 20)` | `TypeError: 管道注入的参数 'x' 已被显式指定` |
+| 缺参 | `TypeError: 函数 f 期待 N 个参数，得到 M；缺少：...` |
+
+> 管道默认把左值注入**最后一个形参**；想指定位置用 `_`，例如 `8 |> div(_, 2)`。`_` 只能作位置实参，不能作命名实参的值。
 
 ---
 

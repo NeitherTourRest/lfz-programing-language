@@ -98,3 +98,14 @@ reader只持当前有界行和固定8KiB输入缓冲，空间 O(当前最长行+
 EOF、早停、回调错误、非bool、资源终止及读取/解码失败均统一释放 reader/File，RAII也覆盖提前退出，外层 attempt 返回时已释放。但标准库 Drop 不回传 OS close 错误，不能声称报告了关闭异常；没有新增 diagnostic sidecar。没有可逃逸的文件 handle。
 
 本轮只收口 T19，不自动进入 T20 或恢复自动化。最终命令与原始输出将记于 [指南证据](../reports/T19-guide-evidence.md)。
+
+## V2 提示：回调与调试范围
+
+V2 的 `; … ;` 可用在脚本顶层，也可用在 `forEachLine` 的回调体里，但它**不是**语句分隔符：开、闭 `;` 各自独占一行。
+
+- 回调（函数 / lambda / 方法）是**追踪屏障**：回调外层的调试范围**不会**记录回调内部对变量的写入；回调自己开的 `; … ;` 仍会正常打印。
+- 回调里不要写 `line = ... ; return true` 这种同一行分号；用换行。
+- 旧 `;;` 已废弃，会报 `SyntaxError`；它原本打印的是当前可见变量快照，不能机械替换成 `;`。
+- 调试日志只影响 stdout，不改变 `forEachLine` 的 `lines`/`stopped` 语义或错误边界。
+
+权威规则见 [V2 契约](../spec/V2-contract.md) 与 `semantics.md` §31。

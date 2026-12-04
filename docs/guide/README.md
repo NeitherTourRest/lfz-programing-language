@@ -4,7 +4,7 @@
 > 权威语法/语义以 `docs/spec/` 为准；本手册只做讲解与示例，不定义新语法。
 > 配套：教程 [`tutorial.md`](tutorial.md) ｜ 参考 [`reference.md`](reference.md) ｜ 错误模型 [`errors.md`](errors.md) ｜ 测试 [`testing.md`](testing.md)
 > 用 `lfz fmt` 整理文件空白与安全保存：[格式化指南](formatting.md)
-> 最后更新: 2026-12-03（T30：记录解构与 CSV；1.4.0候选） by docs-writer
+> 最后更新: 2026-12-04（V2：调试范围 / enum / switch / 命名实参；候选 02） by docs-writer
 
 ---
 
@@ -20,7 +20,7 @@ LFZ（读作 "elf-zee"）是一门**动态类型、表达式导向**的通用脚
 - **无魔法**：条件必须是 `bool`；除了 `int → float` 加宽外无隐式转换；越界 / 缺字段 / 溢出 / 类型不符一律结构化报错。
 - **仪式感**：每个 `.lfz` 文件以第一行 `#42` 起手——"宇宙的答案"，缺失即报错。
 
-当前已实现 **79 个内置**（T30 记录解构与 CSV 候选；T29 时为 77），包括双参 range、字符串查找/补齐/子串、ord/chr、sin/cos/log/exp、contains、UTF-8 文件 IO，以及 `argv`、`jsonParse`、`jsonStringify`、`findIndex`。T27 新增 `findIndex(callback, xs)` 返回首个匹配的零基下标，未命中返回 `nil`（不是 `-1`）；T28 让独占数组的循环追加复用底层缓冲；T29 复用高阶函数回调的参数帧，减少每次调用的分配；T30 新增 `csvRead` / `csvGroupSum` 与 `let {字段: 类型} = struct` 记录解构。签名和边界见参考 §5；相对文件路径基于进程当前工作目录。
+当前已实现 **79 个内置**（T30 记录解构与 CSV 候选；T29 时为 77），包括双参 range、字符串查找/补齐/子串、ord/chr、sin/cos/log/exp、contains、UTF-8 文件 IO，以及 `argv`、`jsonParse`、`jsonStringify`、`findIndex`。T27 新增 `findIndex(callback, xs)` 返回首个匹配的零基下标，未命中返回 `nil`（不是 `-1`）；T28 让独占数组的循环追加复用底层缓冲；T29 复用高阶函数回调的参数帧，减少每次调用的分配；T30 新增 `csvRead` / `csvGroupSum` 与 `let {字段: 类型} = struct` 记录解构。**V2 新增调试范围 `; … ;`、`enum`、`switch` 表达式与命名实参**（不新增内置，总数仍为 79）。签名和边界见参考 §5；相对文件路径基于进程当前工作目录。
 
 完整形式定义见 [`docs/spec/syntax.md`](../spec/syntax.md)；语义见 [`docs/spec/semantics.md`](../spec/semantics.md)。
 
@@ -30,7 +30,7 @@ LFZ（读作 "elf-zee"）是一门**动态类型、表达式导向**的通用脚
 
 ## 2. 准备环境（约 2 分钟）
 
-当前版本为 1.4.0 候选；项目级 R304 效率门槛已由 T29 于 2026-11-21 通过（19/19 绝对门槛），但仍属候选交付、未打正式发布标签。平台支持（2026-12-01 实测）：**Windows 完整支持并已验收**（726 项 Rust 测试、182 项黑盒）；**Linux（WSL2 Ubuntu 24.04）已实测核心语言与黑盒**（构建成功、693 项 Rust 测试、182/182 黑盒），`exec` / `httpRequest` 在 Linux 返回 Unsupported 诊断。仓库内已有 `dist/lfz.exe` 时，可直接使用它，不必先构建；不要误用尚未更新的全局安装。自行构建时，LFZ 解释器用 **Rust** 实现，**无第三方依赖**，需要 Rust 工具链。
+当前人类向指南对应 **V2 最终候选 02**（`Temp/V2/candidate-02/lfz.exe`，1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`；非正式发布）；仓库内 `dist/lfz.exe` 仍是 T30 候选 02，不能据此判断 V2 语法。候选 02 的 `lfz test` 为 248/248，官方回归 Rust 825/825（见 [候选 02 报告](../reports/V2-candidate-02.md)）。项目级 R304 效率门槛已由 T29 于 2026-11-21 通过（19/19 绝对门槛），但 V2 尚未重跑性能窗口。平台支持（2026-12-01 实测，T30 候选）：**Windows 完整支持并已验收**；**Linux（WSL2 Ubuntu 24.04）已实测核心语言与黑盒**（构建成功、693 项 Rust 测试、182/182 黑盒），`exec` / `httpRequest` 在 Linux 返回 Unsupported 诊断。仓库内已有 `dist/lfz.exe` 时，可直接使用它，不必先构建；不要误用尚未更新的全局安装。自行构建时，LFZ 解释器用 **Rust** 实现，**无第三方依赖**，需要 Rust 工具链。
 
 - 安装 Rust：见 <https://www.rust-lang.org/tools/install>（安装后重启终端，确保 `cargo` 在 PATH）。
 - 验证：`cargo --version` 能输出版本号即可。
@@ -124,7 +124,9 @@ $ cargo run --quiet -- run greeting.lfz
 | 现象 | 你会看到 | 正确写法 |
 |---|---|---|
 | 文件忘了 `#42` | `CosmosAnswerError: 你忘记了宇宙的答案` | 第 1 行写 `#42` |
-| 写了单个 `;` | `SyntaxError: 单独的 ';' 非法；打印变量请用 ';;'` | 用换行分隔语句；打印变量用 `;;` |
+| 写了单个 `;` 但与别的代码同行 | `SyntaxError: 调试分号 ';' 必须独占一行` | `;` 必须单独一行；不想调试就删掉 |
+| 还在用旧 `;;` | `SyntaxError: ';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合` | 改用独占行的 `;` 开、闭；或直接删除 |
+| 开了 `;` 没闭合 | `SyntaxError: 调试范围未闭合：缺少配对的 ';'` | 在同一语句序列补上独占行的 `;` |
 | 一行写两条语句 | `SyntaxError: 语句之间必须有换行` | 每条语句独占一行 |
 | 条件不是 `bool` | `TypeError: 条件必须是 bool，得到 int` | 比较后得到 `bool`，如 `if n > 0 { ... }` |
 | `let` 变量被重新赋值 | `TypeError: 不能重新赋值 let 变量 'x'；let 只锁重绑定，不锁内容` | 该变量声明处改用 `var` |
@@ -150,6 +152,7 @@ $ cargo run --quiet -- run greeting.lfz
 | 想做的事 | 读 |
 |---|---|
 | 跟着例子从零写一个完整小程序 | [`tutorial.md`](tutorial.md) |
+| 调试范围 `; … ;`、`enum`/`switch`、命名实参 | 本页 V2 小节；[`reference.md` §3.7–§3.9](reference.md) |
 | 查语法、运算符优先级、79 个内置函数 | [`reference.md`](reference.md) |
 | 记录解构、读 CSV、按条件分组求和 | [`records-csv.md`](records-csv.md) |
 | 搞懂 12 类错误、`Traceback`、退出码、`--json` | [`errors.md`](errors.md) |
@@ -233,6 +236,89 @@ T19提供有界forEachLine(callback,maxLineBytes,path)，支持data-last管道�
 ## T20 持久 REPL
 
 `lfz repl` 的多行、错误恢复、真实 cell 来源、共享 stdin、命令/限额与容量边界见 [REPL 教程](repl.md)。T20 当时暂缓实现 formatter。T21 的空白格式化见 [格式化指南](formatting.md)。T20 最终候选验证见 [T20 人类指南证据](../reports/T20-guide-evidence.md)。
+
+## V2 语言身份：`; … ;`、`enum`/`switch`、命名实参
+
+V2 是人类向指南当前对应的语言版本。四件事先记住：
+
+1. **`;` 只用于调试范围**，开、闭都独占一行；它不是语句分隔符。
+2. 旧 `;;`（全量变量快照）已删除，只剩迁移报错。
+3. `enum` 的成员值是 `string`；`switch` 是表达式，首匹配、无贯穿。
+4. 命名实参只支持用户函数 / lambda / 方法，内置函数暂不支持。
+
+### 调试范围 `; … ;`
+
+```lfz
+#42
+var total = 0
+;
+total = 10
+;
+print(total)
+```
+
+保存为 `v2_guide.lfz` 后运行，stdout：
+
+```console
+v2_guide.lfz.(top).total: 10
+10
+```
+
+- 第一行是**写入日志**：`<文件名>.(<作用域>).<变量名>: <值>`，ASCII 冒号加一个空格。
+- 第二行才是 `print(total)`。
+- 范围**不创建作用域**；`total` 在闭合后仍然可用。加/删 `;` 除日志外不改变程序结果。
+- 只记录数据变量；函数名、结构体名、枚举名、`import` 别名、形参、`for` 变量、`self` 不记录。
+- `return` / `break` / `continue` 或运行时错误从范围内直接穿出时，**不打印日志**。
+- 空日志输出零行；同一变量多次写只一行，值取最后一次。
+
+### `enum`
+
+```lfz
+#42
+enum Status {
+    Paid = "paid",
+    Void = "void",
+}
+print(Status.Paid)
+print(type(Status))
+print(len(Status))
+print(has("Void", Status))
+```
+
+stdout：`paid`、`enum`、`2`、`true`。成员值就是普通字符串：`Status.Paid == "paid"`。枚举不可重赋值，成员不可修改；`for x in E`、`keys/values/entries`、`del` 与 `jsonStringify(E)` 都不支持（成员本身可以序列化）。
+
+### `switch`
+
+```lfz
+#42
+enum Status {
+    Paid = "paid",
+    Void = "void",
+}
+fn label(s) {
+    switch s {
+        case Status.Paid { "已付款" }
+        case Status.Void { "已作废" }
+        default { "未知" }
+    }
+}
+print(label("paid"))
+print(label("other"))
+```
+
+stdout：`已付款`、`未知`。`switch` 是表达式，可作为 `let` 右值或函数尾表达式；首匹配后**不贯穿**，所以分支里**不要写 `break`**。无匹配且无 `default` → `ValueError`；`default` 必须最后且至多一个。
+
+### 命名实参
+
+```lfz
+#42
+fn area(width, height) => width * height
+print(area(height: 3, width: 4))
+```
+
+stdout：`12`。位置实参必须全部写在命名实参之前；未知名字、重复指定、缺参都是 `TypeError`。内置函数暂不支持命名实参（`len(x: xs)` → `TypeError: 内置函数 len 不支持命名参数`）。
+
+> 以上示例已在 V2 最终候选 `Temp/V2/candidate-02/lfz.exe`（SHA-256 `7088DB02…FBD39`）上实跑，完整命令与输出见 [V2 人类向指南证据](../reports/V2-human-guide-evidence.md)。权威规则见 [V2 契约](../spec/V2-contract.md)、`syntax.md` §31–§33、`semantics.md` §31–§33。
 
 ## T30 记录解构与 CSV
 

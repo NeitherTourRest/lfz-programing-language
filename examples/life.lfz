@@ -11,7 +11,7 @@
 //   * 内置 data-last 家族：push / range / sum / join / len
 //   * 富字符串插值  "${expr}"（含多段拼接）
 //   * assert 自校验（滑翔机 4 代平移 (1,1)）
-//   * ;; 打印当前可见变量（最后一行，演示该特色）
+//   * ; … ; 调试范围（记录范围内写入的数据变量）
 // ============================================================
 
 let W = 16
@@ -130,8 +130,10 @@ while k < 4 {
     b = step(b)
     k += 1
 }
-assert(b[2][3] == 1 && b[3][4] == 1 && b[4][2] == 1 && b[4][3] == 1 && b[4][4] == 1, "glider_shift_1_1_after_4_gens")
+;
+let expected = 5
+let actual = population(b)
+;
+assert(actual == expected && b[2][3] == 1 && b[3][4] == 1 && b[4][2] == 1 && b[4][3] == 1 && b[4][4] == 1, "glider_shift_1_1_after_4_gens")
 print("")
 print("[OK] 自校验通过：滑翔机 4 代后平移 (1, 1)")
-
-;;
