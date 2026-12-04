@@ -1,13 +1,14 @@
 # LFZ v1 接口契约（interface-contract.md）
 
 > 本文件是 LFZ v1 的唯一事实源（冻结于 2026-09-23）。变更须先 ADR，后改文档。
+> **v2.0.0（2026-12-04）**：§10.4 新增内部变体、§10.5 改写为作用域标签+写入日志、§10.6/§10.7 同步；新增 §31–§33；实施细节见 [V2-contract.md](./V2-contract.md)。
 > 作者: language-architect ｜ 状态: **spec v1 = FROZEN** ｜ 冻结 ADR: `.opencode/team/DECISIONS.md` D-016「spec v1 冻结」
 > 冻结基线: `.opencode/team/DRAFT-LFZ-v0.5.md`（含 3 处冻结前补钉）
 > 同族文件: [syntax.md](./syntax.md) ｜ [semantics.md](./semantics.md)
 
-本文件是 **core-dev / runtime-dev 必须按此实现** 的接口契约：错误类清单（§8.1）、Rust 实现契约（§10：loader 双入口 / `ext(path)` / 唯一 `Span` / `VmFrame` / `TraceFrame` / `LfzError` 变体 / per-scope `ScopeDebug` / §10.7 内置函数表 data-last）、下游角色硬性要求（§11）、旧错误码映射（§13）。**形式**见 [syntax.md](./syntax.md)；**意义**见 [semantics.md](./semantics.md)。
+本文件是 **core-dev / runtime-dev 必须按此实现** 的接口契约：错误类清单（§8.1）、Rust 实现契约（§10：loader 双入口 / `ext(path)` / 唯一 `Span` / `VmFrame` / `TraceFrame` / `LfzError` 变体 / 作用域标签与调试日志 / §10.7 内置函数表 data-last）、下游角色硬性要求（§11）、旧错误码映射（§13）。**形式**见 [syntax.md](./syntax.md)；**意义**见 [semantics.md](./semantics.md)；**v2.0.0 实施细节**见 [V2-contract.md](./V2-contract.md)。
 
-**本文件内容映射**：§8.1（错误类清单）、§10（§10.1–§10.9）、§11（§11.1–§11.5）、§13（附录）。
+**本文件内容映射**：§8.1（错误类清单）、§10（§10.1–§10.9）、§11（§11.1–§11.5）、§13（附录）；**v2.0.0 新增 §31–§33**。
 **不在本文件**：§2–§7 / §9 / §12 / §14 / §15（→ syntax.md）；§3.6 / §3.7 / §4.2 / §4.5（→ semantics.md）；§8.2 / §8.3（→ semantics.md §8，用户可见输出契约）。
 
 ---
@@ -24,17 +25,18 @@
 | `NameError` | `LfzError::Name { name, span }` | 运行 | `未定义的名字 '{name}'` |
 | `TypeError` | `LfzError::Type { msg: TypeMsg, span }` | 运行 | 见 [semantics.md](./semantics.md) §8.1 细分表 |
 | `IndexError` | `LfzError::Index { idx, len, span }` | 运行 | `下标 {i} 越界（长度 {n}）` |
-| `FieldError` | `LfzError::Field { name, span }` | 运行 | `结构体没有字段 '{name}'` |
+| `FieldError` | `LfzError::Field { name, span }` / `LfzError::FieldEnum { enum_name, name, span }`（v2.0.0） | 运行 | `结构体没有字段 '{name}'` / **`枚举 '{enum}' 没有成员 '{name}'`** |
 | `ZeroDivisionError` | `LfzError::DivZero { modulo, span }` | 运行 | `除以零` / `对零取模` |
 | `OverflowError` | `LfzError::Overflow { span, msg: OverflowMsg }` | 运行 | `整数溢出：结果超出 i64 范围` / `容量溢出：所需容量超出可分配上限`（容器/字符串构造，v1.1 补钉） |
 | `ValueError` | `LfzError::Value { msg: ValueMsg, span }` | 运行 | `无法把 {src} 转换为 {dst}（'{text}'）` / `格式说明符非法：'{spec}'` / **`空数组没有极值（{func}）`** / **`区间非法：{lo} >= {hi}`** / **`ord 的参数必须是单个字符（Unicode 标量数 {n}）`** / **`chr 的参数不是合法的 Unicode 码点：{n}`** / **`填充串不能为空`**（后三条 v1.1 补钉） |
 | `IOError` | `LfzError::Io { msg: String, span: Option<Span> }` | 运行 | `输入结束（EOF）` / `无法读取：{path}` / **`无法读取：{path}（不是合法的 UTF-8 编码）`** / **`无法写入：{path}`** / **`无法追加：{path}`**（后三条 v1.1 补钉，见 §10.7「文件 IO」） |
 | `AssertionError` | `LfzError::Assert { msg: String, span }` | 运行 | `断言失败：{msg}` / `{msg}` |
 | `RecursionError` | `LfzError::Recursion { depth, limit, span }` | 运行 | `递归深度超限（超过 10000 层）` |
+| `ExecutionLimitError` | `LfzError::ExecutionLimit { reason: ExecutionLimitReason, span }`（T17） | 运行 | `执行步数预算已耗尽` / `执行已取消` / `执行时间上限已到`（REPL 容量：`REPL 会话容量已耗尽`） |
 
-- **共 12 个具体错误类 + 1 基类 `LfzError`**；基类**不直接抛出**。
-- **`--json` 的 `error` 取值集合（12 个）**：`CosmosAnswerError` / `SyntaxError` / `NameError` / `TypeError` / `IndexError` / `FieldError` / `ZeroDivisionError` / `OverflowError` / `ValueError` / `IOError` / `AssertionError` / **`RecursionError`**。
-- **运行期错误 = 10 类**（除 `CosmosAnswerError`、`SyntaxError` 两个加载/解析期类之外的其余 10 类），在输出中**带 `Traceback` 头**（**零帧情形除外**：帧栈为空时不带，如文件不存在的 `IOError`，见 [semantics.md](./semantics.md) §8.2「零帧情形」，v1.1 补钉）；加载/解析期两类**不带**。见 [semantics.md](./semantics.md) §8.2。
+- **共 13 个具体错误类 + 1 基类 `LfzError`**；基类**不直接抛出**。
+- **`--json` 的 `error` 取值集合（13 个）**：`CosmosAnswerError` / `SyntaxError` / `NameError` / `TypeError` / `IndexError` / `FieldError` / `ZeroDivisionError` / `OverflowError` / `ValueError` / `IOError` / `AssertionError` / **`RecursionError`** / **`ExecutionLimitError`**。
+- **运行期错误 = 11 类**（除 `CosmosAnswerError`、`SyntaxError` 两个加载/解析期类之外的其余 11 类），在输出中**带 `Traceback` 头**（**零帧情形除外**：帧栈为空时不带，如文件不存在的 `IOError`，见 [semantics.md](./semantics.md) §8.2「零帧情形」，v1.1 补钉）；加载/解析期两类**不带**。见 [semantics.md](./semantics.md) §8.2。
 - **`check` 失败不产生任何 `LfzError`**（非致命；stderr 警告 + 返回 `false`），**不**进入 `error` 集合，**不**改变退出码（A4）。
 - **退出码**（D-008）：`0` 成功；`1` 测试失败；所有错误类（含 `RecursionError`）→ `2`；`--json` 错误仍 `2`。
 - **冻结前补钉口径**：`int(NaN)` → `ValueError`；`int(±Inf)` / 有限浮点截断后超 i64 → `OverflowError`（详见 §10.7 `int` 行与 [semantics.md](./semantics.md) §4.5.7）。
@@ -105,36 +107,55 @@ enum LfzError {
 - **显示层**（CLI）据 `class_name()` 是否为 `"CosmosAnswerError"`/`"SyntaxError"`（加载/解析期）决定是否打印 `Traceback` 头（[semantics.md](./semantics.md) §8.2）。
 - **变体 ↔ 类名映射**见 §8.1 表。
 
-### 10.5 DebugSym → per-scope `ScopeDebug`（v0.5 升级，B8）
+**v2.0.0 新增内部变体（不新增错误类，class_name 不变）**：
 
-- **旧 `DebugSym { slots: Vec<String> }` 不足**以支持**块作用域 / 遮蔽 / 闭包捕获**下的 `;;` 可见链。v0.5 升级为**逐作用域**结构：
-  ```rust
-  struct ScopeDebug {
-      first_slot: u32,          // 本作用域首个局部槽位的绝对下标
-      names: Vec<FuncNameId>,   // slot → 名字（按声明序；名字 interned，仅在 `;;`/报错时解析）
-      parent: Option<ScopeId>,  // 词法可见链的上一层（最外层为 None / 指向模块 scope）
-  }
-  ```
-- **`Dump` 节点携带"最内层活动 scope"的 id**（编译期决议）：`Dump { scope: ScopeId }`。运行时执行 `;;` 时从该 scope 沿 `parent` 链**内→外**遍历，各作用域内按 `first_slot` + 声明序（slot 升序）输出，**遮蔽去重**（同名只取最内层）。语义与 [semantics.md](./semantics.md) §3.6 完全一致。
-- **闭包可见链**：每个函数 / 闭包携带其**词法定义处**的 `ScopeDebug` 链（`Rc` 共享），使 `;;` 能看到闭包捕获到的外层名字（[semantics.md](./semantics.md) §3.6 第 2 条）。
-- **零热路径开销**：`ScopeDebug` 链**仅在执行 `;;`（DUMP）时被读取**；正常求值路径不访问它（名字解析期构造一次，之后只读）。
-- **与 traceback 的区别**：`ScopeDebug` 供**局部变量名**（`;;`）；`TraceFrame.func_id` 供**函数名**（traceback）。两者互补，均**必须**按本文件实现。
+| 承载 | 变体 | 用户消息 |
+|---|---|---|
+| `SyntaxMsg` | `DebugSemiNotAlone` / `LegacyDoubleSemi` / `UnclosedDebugScope` | 见 [semantics.md](./semantics.md) §8.1 |
+| `SyntaxMsg` | `EnumTopLevelOnly` / `EnumDuplicateName { name }` / `EnumDuplicateValue { value }` / `EnumValueNotString` | 同上 |
+| `SyntaxMsg` | `SwitchDefaultNotLast` / `SwitchBreakInArm` / `CaseValueNotConst` | 同上 |
+| `SyntaxMsg` | `NamedAfterPositional` / `DuplicateNamedArg { name }` / `DuplicateParamName { name }` / `SelfNamedArg` | 同上 |
+| `TypeMsg` | `SwitchScrutineeNotScalar { t }` / `CaseBaseNotEnum { name }` | 同上 |
+| `TypeMsg` | `EnumMemberImmutable { enum_name, member }` / `EnumRebind { name }` / `ImportRebind { name }` | 同上 |
+| `TypeMsg` | `BuiltinNoNamedArgs { name }` / `UnknownNamedArg { func, name }` / `DuplicateParam { name }` / `PipeArgConflict { name }` | 同上 |
+| `TypeMsg` | `NamedArgArity { name, n, m, missing: Vec<String> }` | `函数 {name} 期待 {n} 个参数，得到 {m}；缺少：{names}`（`{names}` 用 `、`，按声明序） |
+| `ValueMsg` | `SwitchNoMatch { value: String }` / `DuplicateCaseValue { value: String }` | 见 [semantics.md](./semantics.md) §8.1 |
+| `LfzError` | `FieldEnum { enum_name: String, name: String, span: Span }` | `枚举 '{enum}' 没有成员 '{name}'`（class 仍 `FieldError`） |
+
+> `FieldEnum` 是**新增的 `LfzError` 变体**（不是新错误类）：`class_name()` 返回 `"FieldError"`，`--json` 的 `error` 集合与类计数不变。
+> **`ValueMsg` 只存 `String`（v2.0.1）**：`Value` 未实现 `Eq`；`SwitchNoMatch`/`DuplicateCaseValue` 在构造错误时用 §3.7 渲染，消息模板不变。
+> **`NamedArgArity.m`** = 位置实参 + 管道注入 + 命名实参；`missing` 按形参声明序。
+
+### 10.5 调试范围：作用域标签与写入日志（v2.0.0 重写）
+
+> 本节**取代** v0.5 的 per-scope `ScopeDebug`；完整实施契约见 [V2-contract.md](./V2-contract.md) §3–§4。
+
+- **作用域标签**：每个运行时作用域携带只读 `label: Arc<str>`，取值 `top` / `fn <名>` / `fn <anonymous>` / `block L:C`（`L:C` = 该 `{` 的 1-based 行:列，Unicode 标量）。**标签由 parser/Closure 预计算为 `Arc<str>`**（`Block.label` / `Closure.label` / `top` 静态常量），作用域创建时只 `Arc::clone`，运行期不 `format!`；`Arc` 的 clone 是原子计数，`Block`/`Program` 保持 `Sync`、`top` 可为 `static`，不改变任何语义。**调试范围不创建作用域**，故没有 `debug` 标签。闭包捕获项必须携带其 **home 作用域标签**，供写入捕获变量时打印（不得用闭包自身标签冒充）。
+- **BindingKind（v2.0.1）**：`Env` 的每个名字槽携带 `BindingKind`（`Let/Var/Param/For/Fn/Struct/Enum/Import/Self`）；`mutable` 由 kind 派生（Let/Enum/Import 不可变，其余可变）；`local_binding` 返回 kind。`CapturedVar` 携带 `kind` 与 `home_label: Arc<str>`。写日志只记 Let/Var/Param/For 的显式写入；`Enum` 重绑定 → `EnumRebind`，`Import` → `ImportRebind`，`Let` → 旧 let 消息；`self` 永久排除。**`BindingKind::Self` 不占 Env 槽**（`self` 是方法帧的隐式绑定，不进名字表）。
+- **AST**：删除 `StmtKind::Dump { scope: ScopeId }`；新增 `StmtKind::DebugScope { body: Vec<Stmt>, close_span: Span }`，`Stmt.span` 指向**开启** `;`，`close_span` 指向闭合 `;`（用于打印失败/错误位置）。
+- **日志与归属**：求值器维护“可追踪范围”栈；进入范围压入日志、闭合弹出并打印；进入任意 `fn`/lambda/方法体压入**屏障**，返回弹出。写入只记到最近屏障之上的最内层范围（静态范围；见 [semantics.md](./semantics.md) §31.2–§31.3）。
+- **日志项**：`(file: Rc<str>, label: Arc<str>, name: Rc<str>, value: Value)`；键 = 前三元组，按首次写入序保存，同键原位更新。
+- **渲染**：纯函数 `pub fn render_debug(entries: &[(Rc<str>, Arc<str>, Rc<str>, Value)]) -> String`，行格式见 [syntax.md](./syntax.md) §31.5；空表 → 空串。**通道**复用与 `print` 相同的写入路径（`--json` 下 stderr）。
+- **零热路径开销**：无活动范围时，写入路径只做一次“栈空/屏障”判定，不分配；`ScopeDebugTable` / `NameInterner` 若仅服务旧 `;;` 则整体退役；若仍服务错误消息，只保留所需部分。
+- **旧接口**：`DebugSym` / `ScopeChain` / `visible_slots` 不再服务调试输出；不得作为打印来源。
 
 ### 10.6 其它
 
 - lexer：模式栈 `CODE/STR/INTERP`（[syntax.md](./syntax.md) §2.8）；最大匹配表（§2.3）；CODE 模式下 `#` → `SyntaxError`。**未闭合块注释 `/*` 至 EOF → `SyntaxError`**（`SyntaxMsg::UnterminatedBlockComment`，消息 `块注释在此处未闭合（缺少 '*/'）`，`span` 指向 `/*` 中的 `/`）；**不得**静默消费至空白（[syntax.md](./syntax.md) §2.4、[semantics.md](./semantics.md) §8.1）。
-- parser：换行模式栈 `SIG/IGN`（§3.2）+ NO_BRACE_LITERAL 限制位（§3.4）；`;;` 生成 `Dump` 节点；管道脱糖为 `Call`；每节点填 `Span`。字段名须为 `IDENT`：**保留关键字不可作 `.字段` / `member` / `field_init` 的裸字段名**（如 `r.self` → `SyntaxError`；需要该键用 `r["self"]`，[syntax.md](./syntax.md) §2.6 / §9.4）——**此为正确行为，勿改 parser**。**语句首 `{` 不得按裸块处理**（v1 补钉，bug-20260924-07）：LFZ **无 `block_stmt`**（AST `StmtKind` **无 `Block` 变体**），`parse_stmt_seq` 遇语句首 `{` 须落表达式路径 → `struct_lit`（匿名；[syntax.md](./syntax.md) §3.3 规则 2 / §5-A9）；`{ let x = 1 }` / `{ ;; }` → `SyntaxError`；`{ "k": 1 }` / `{ }` → 合法匿名 struct 字面量表达式语句。
+- parser：换行模式栈 `SIG/IGN`（§3.2）+ NO_BRACE_LITERAL 限制位（§3.4）；**lexer** 提供 `Token.semi_alone`，parser 只做 `;` 配对/未闭合（同层闭合；终结检查特判 `Semi`）；`enum` / `switch` / 命名实参按 [syntax.md](./syntax.md) §31–§33 解析（`case`/`default` 上下文关键字、位置实参在前、`break` 跨 switch 报错、函数体是 break 屏障）；管道脱糖为 `Call`/`CallNamed`（`replace_placeholder` 覆盖 `CallNamed`）；每节点填 `Span`。字段名须为 `IDENT`：**保留关键字不可作 `.字段` / `member` / `field_init` 的裸字段名**（如 `r.self` → `SyntaxError`；需要该键用 `r["self"]`，[syntax.md](./syntax.md) §2.6 / §9.4）——**此为正确行为，勿改 parser**。**语句首 `{` 不得按裸块处理**（v1 补钉，bug-20260924-07）：LFZ **无 `block_stmt`**（AST `StmtKind` **无 `Block` 变体**），`parse_stmt_seq` 遇语句首 `{` 须落表达式路径 → `struct_lit`（匿名；[syntax.md](./syntax.md) §3.3 规则 2 / §5-A9）；`{ let x = 1 }` / `{ ; }` → `SyntaxError`；`{ "k": 1 }` / `{ }` → 合法匿名 struct 字面量表达式语句。
 - CLI：仅做**错误格式化**与**退出码映射**（0/1/2）；`--json` 输出 [semantics.md](./semantics.md) §8.3 示例 4 的字段。
 
 ### 10.7 内置函数表（v0.5 冻结，B9）
 
-> **约定**：`data-last` —— 被操作的数据（`array` / `struct` / `string`）**恒为最后一个参数**；`xs |> f(...)` 把 `xs` 注入末参（[syntax.md](./syntax.md) §4.3）。**凡涉及容器更新的内置一律"返回新值、不改原容器"（A1）**。参数类型不符或数量不符 → `TypeError`。返回类型如下。
+> **约定**：`data-last` —— 被操作的数据（`array` / `struct` / `string`）**恒为最后一个参数**；`xs |> f(...)` 把 `xs` 注入末参（[syntax.md](./syntax.md) §4.3）。**凡涉及容器更新的内置一律"返回新值、不改原容器"（A1）**。参数类型不符或数量不符 → `TypeError`。
+>
+> **命名实参（v2.0.0）**：**内置函数一律不支持**。调用点出现 `name: value` 且被调者解析为内置 → `TypeError: 内置函数 {name} 不支持命名参数`；该检查在**实参求值之后、内置 arity/类型检查之前**。用户绑定遮蔽同名内置时按用户函数规则处理。返回类型如下。
 
 **核心 / 数组**
 
 | 内置 | 签名 | 返回 | 说明 |
 |---|---|---|---|
-| `len` | `len(x) -> int` | `int` | array 元素数；struct **数据字段**数（不含方法，A5）；string 的 Unicode 标量数 |
+| `len` | `len(x) -> int` | `int` | array 元素数；struct **数据字段**数（不含方法，A5）；string 的 Unicode 标量数；**enum 成员数**（v2.0.0） |
 | `range` | `range(n) -> array` | `array[int]` | `[0, 1, …, n-1]`；`n < 0` → 空数组 |
 | `range` | `range(lo, hi) -> array` | `array[int]` | `[lo, lo+1, …, hi-1]`（**半开区间** `[lo, hi)`）；`hi <= lo` → 空数组（v1.1 补钉；**3 参 `range(lo,hi,step)` = OUT**） |
 | `push` | `push(v, xs) -> array` | `array` | 追加 `v` 的**新**数组（不改 `xs`） |
@@ -165,7 +186,7 @@ enum LfzError {
 | `keys` | `keys(s) -> array` | `array[string]` | **数据字段**键，**字节序升序**（A5/B3） |
 | `values` | `values(s) -> array` | `array` | 与 `keys` 同序（A5） |
 | `entries` | `entries(s) -> array` | `array[[k,v]]` | 元素为 `[key, value]` 二元数组，按 `keys` 序 |
-| `has` | `has(k, s) -> bool` | `bool` | 仅**数据字段**；方法 → `false`（A5） |
+| `has` | `has(k, s) -> bool` | `bool` | 仅**数据字段**；方法 → `false`（A5）；**enum：该成员名是否存在**（v2.0.0） |
 | `del` | `del(k, s) -> struct` | `struct` | 去掉 `k` 的**新** struct；缺失 → `FieldError` |
 
 **字符串**
@@ -208,7 +229,7 @@ enum LfzError {
 | `float` | `float(x) -> float` | `float` | `int`/`string`/`bool` → `float`；非法串 → `ValueError`；支持 `"inf"`/`"-inf"`/`"nan"` |
 | `ord` | `ord(c) -> int` | `int` | `c` 须为**恰好 1 个 Unicode 标量**的 `string` → 其码点（`0..=0x10FFFF`）；非 `string` → `TypeError`；标量数 ≠ 1 → `ValueError`（消息 `ord 的参数必须是单个字符（Unicode 标量数 {n}）`）。**成功 O(1)；非法字符串为完整报告标量数 n，错误路径 O(n)**（非 string 的 TypeError 为 O(1)；v1.1 补钉） |
 | `chr` | `chr(n) -> string` | `string` | `n` 须 `int` 且为**合法 Unicode 码点**（`0 <= n <= 0x10FFFF` 且非代理区 `0xD800..=0xDFFF`）→ 该字符；非 `int` → `TypeError`；非法码点 → `ValueError`（消息 `chr 的参数不是合法的 Unicode 码点：{n}`）。**O(1)**（v1.1 补钉） |
-| `type` | `type(x) -> string` | `string` | `"int"`/`"float"`/`"string"`/`"bool"`/`"nil"`/`"array"`/`"struct"`/`"function"` |
+| `type` | `type(x) -> string` | `string` | `"int"`/`"float"`/`"string"`/`"bool"`/`"nil"`/`"array"`/`"struct"`/`"function"`/**`"enum"`（v2.0.0）** |
 | `print` | `print(...) -> nil` | `nil` | 各参数按显示形式拼接、**空格连接** + 末尾 `\n`（stdout） |
 | `eprint` | `eprint(...) -> nil` | `nil` | 同 `print`，但写 **stderr** |
 | `input` | `input(prompt?) -> string` | `string` | 先打印 `prompt`（无换行）并 flush；**EOF → `IOError`**；去掉行尾 `\n`/`\r\n` |
@@ -334,7 +355,7 @@ AI 指南与 `lfz-programming` skill（计划路径 `.opencode/skills/lfz-progra
 - 本草案已按此拆分冻结入 `docs/spec/`（**当前实现**）：
   - [syntax.md](./syntax.md)：§2–§7 + §9 + §12 + §14 + §15 + §0/§1。
   - [semantics.md](./semantics.md)：§3.6–§3.7、§4.2、**§4.5 求值语义规范**（A1/A2/A4/A5/A6 + B1–B7/B13）、§8。
-  - interface-contract.md（本文件）：§8.1 错误类 + §10 的 `Span`（统一 `line/col`）/ `VmFrame`/`TraceFrame` / `LfzError`（含 `RecursionError`）/ **per-scope `ScopeDebug`** / loader 双入口 + **`ext(path)` 扩展名判定** + **`Loaded{text,line_base}` / `line_base` 行号语义** + **§10.7 内置函数表（data-last）** + §11 下游要求 + §13 旧码映射。
+  - interface-contract.md（本文件）：§8.1 错误类 + §10 的 `Span`（统一 `line/col`）/ `VmFrame`/`TraceFrame` / `LfzError`（含 `RecursionError`）/ **作用域标签与调试日志（§10.5、§31）** / loader 双入口 + **`ext(path)` 扩展名判定** + **`Loaded{text,line_base}` / `line_base` 行号语义** + **§10.7 内置函数表（data-last）** + §11 下游要求 + §13 旧码映射；v2.0.0 增量见 §31–§33 与 [V2-contract.md](./V2-contract.md)。
 
 ---
 
@@ -430,7 +451,7 @@ AI 指南与 `lfz-programming` skill（计划路径 `.opencode/skills/lfz-progra
 
 只对 `exec_while`：循环开始前一次扫描body的**直接语句**，若无 `StmtKind::Decl` / `FnDecl` / `StructDecl`，可每轮 `exec_stmts(&body.stmts, scope)`，省略原本不含绑定的物理child Env；有任意直接声明（即使不可达）仍用原每轮新child。扫描不求值、不改变条件求值次数；不得在每轮重复O(m)扫描。其它exec_block和for迭代环境、函数调用帧一律保持现状。
 
-这不是语言作用域合并：逻辑块仍存在，只是不物化零槽位/零绑定的Env。当前未知名赋值报NameError、不创建新绑定；表达式/调用不会在调用者当前env定义名。嵌套if/for/while及函数自身按原规则建环境，所有现有绑定cell、捕获、自身self、let可变性、dump内→外声明序/遮蔽去重及first_slot编号均须不变。不得修改AST Dump.scope或丢失ScopeDebug逻辑链；未来新增绑定语句/表达式、动态eval或作用域身份反射时，必须重新审核判定器。
+这不是语言作用域合并：逻辑块仍存在，只是不物化零槽位/零绑定的Env。当前未知名赋值报NameError、不创建新绑定；表达式/调用不会在调用者当前env定义名。嵌套if/for/while及函数自身按原规则建环境，所有现有绑定cell、捕获、自身self、let可变性及first_slot编号均须不变。**v2.0.0 说明**：旧 `dump` 的“内→外声明序/遮蔽去重”语义已废止，调试输出按 [syntax.md](./syntax.md) §31 / [V2-contract.md](./V2-contract.md) §4；`Dump`/`ScopeDebug` 由作用域标签 + 写入日志取代。本节只保留原意：优化不得改变作用域身份、绑定可见性或调试可见性；未来新增绑定语句/表达式、动态eval或作用域身份反射时，必须重新审核判定器。
 
 优化不得改变Flow传播（continue/break/return）、错误/traceback、程序输出或LFZ可达递归限制；成功判据为等价性回归与独立验证，再加既定同输入性能门禁。没有观测到加速也不应改语言语义或降低性能验收。
 ## 17. T14 前端检查CLI契约（2026-10-27 冻结）
@@ -1118,3 +1139,157 @@ join 在同步校验和拼接期间可直接持数组不可变借用，由该借
 无上下文 `builtins::call/call_with` 遇两个 CSV 名称 → TypeError::BadOperands(op=名称,lt="function",rt="evaluator context")，在 arity 检查前拒绝，不执行 IO。正常求值中用户绑定（局部/捕获/当前模块全局）优先；未绑定直接调用才回落 CSV 内置。无新 CLI flag、外部能力、第三方依赖或一等内置载荷。旧公开函数签名保持，所有验收清单见 T30-contract §8；必须保留旧测试与 R304 原门槛。
 
 G02捕获边界：Env批发布不更新旧槽，但只有实际局部/继承捕获闭包保旧cell；globals（含入口/模块/REPL根）仍由原lookup/home动态查最新同名槽。T30-contract §2的全局2/局部1是强制判据，不新增全局快照。G01/G02本次修订须独立复审通过后才可放行实现。
+
+---
+
+## 31. 调试范围实现契约（v2.0.0 冻结）
+
+> 语义见 [semantics.md](./semantics.md) §3.6/§31；完整实施细节见 [V2-contract.md](./V2-contract.md) §3–§4。本节固定 core/runtime 的交接面。
+
+### 31.1 AST（core）
+
+```rust
+// 删除 StmtKind::Dump { scope: ScopeId }
+StmtKind::DebugScope { body: Vec<Stmt>, close_span: Span }
+```
+
+- `Stmt.span` = 开启 `;` 的位置；`close_span` = 闭合 `;`。
+- `body` 为语句序列；**不**引入作用域节点。`DebugScope` 的值 = `body` 的块值。
+- 解析期规则：同层第一个 `;` 闭合；`}`/EOF 先到 → `UnclosedDebugScope`（span=开启 `;`）；同行 `;` → `DebugSemiNotAlone`；相邻 `;;` → `LegacyDoubleSemi`。
+
+### 31.2 作用域标签（runtime）
+
+```rust
+// AST（core）：Block 增只读字段
+label: Arc<str>           // "block L:C"；parser 预计算，Program 保持 Sync
+// Env 新增只读字段
+label: Arc<str>           // "top" | "fn <名>" | "fn <anonymous>" | "block L:C"；预计算
+fn child_labeled(&self, label: Arc<str>) -> Rc<RefCell<Env>>
+```
+
+- 顶层/REPL/`-e`/stdin 根：`"top"`（静态常量）。
+- 函数体 / lambda 体：`"fn <名>"` / `"fn <anonymous>"`（方法用方法名；Closure/UserFn 预计算）。
+- `if`/`else`/`while`/`for` 体块与 `switch` 分支体块：`"block L:C"`，`L:C` 为该 `{` 的 1-based 行:列（Unicode 标量）。**`for` 每轮迭代的 Env 必须 `child_labeled(body_block.label)`**，不得省成 `top` 或复用上一轮标签。
+- `struct` 默认值求值的临时 scope 取**所在 env 的标签**（globals → `top`）；默认值求值另压 Barrier（§31.3）。
+- 标签只用于打印，不参与名字解析；`Arc` 仅用于标签（`Env` 本身仍含 `Rc<RefCell<_>>`，不要求 `Sync`）。
+
+### 31.3 日志与追踪（runtime）
+
+```rust
+enum DebugEntry { Region(Rc<RefCell<Journal>>), Barrier }
+type DebugKey = (Rc<str>, Arc<str>, Rc<str>);   // file, label, name
+struct Journal { order: Vec<DebugKey>, map: HashMap<DebugKey, Value> }
+
+fn debug_write(&mut self, name: &Rc<str>, value: &Value, label: &Arc<str>, file: &Rc<str>);
+```
+
+- `Interp` 持有 `debug: Vec<DebugEntry>`。进入 `DebugScope` 压 `Region`；闭合弹出并（仅在正常 `Flow::Value` 时）打印；`Return`/`Break`/`Continue`/`Err` 弹出且**不打印**。
+- 进入任意 `fn`/lambda/方法体：**仅当 `debug` 栈非空时**压 `Barrier`，退出（含错误/早退）弹出；**屏障之上**才可记账。空栈跳过等价（没有 Region 需要保护），保热路径。
+- **struct 模板默认值求值**：压 `Barrier`（默认值词法上在声明处，不属于实例化点的范围）；默认值内自开的 `Region` 照常记账。
+- 写入点：`let`/`var`/记录解构、裸名赋值、复合赋值、容器元素/字段写入（记根名）。**不**在 `fn`/`struct`/`enum` 声明、`import`、形参/`for` 变量的**绑定事件**、`self` 处记账；形参/`for` 变量被**显式赋值**时按普通数据写入记账。写入按 `BindingKind` 过滤（Let/Var/Param/For 记；Fn/Struct/Enum/Import/Self 不记；`import` 为根的容器写入也不记）。
+- 同一键原位更新（位置取首次）；不同键按首次写入序。
+- 无活动 `Region` 时：一次 `Vec` 末项/屏障判断，**零分配**。
+
+### 31.4 渲染与通道
+
+```rust
+pub fn render_debug(entries: &[(Rc<str>, Arc<str>, Rc<str>, Value)]) -> String;
+```
+
+- 每项一行：`file + "." + "(" + label + ")" + "." + name + ": " + value + "\n"`；值用 `Value::to_string()`（§3.7）。
+- 空表 → `""`（零行）。
+- 通道与 `print` 相同（复用 `builtins::write_debug`）；写失败 → `LfzError::Io`，span = `close_span`。
+
+### 31.5 消费者
+
+- `parser` 负责 `;` 配对/未闭合（独占行由 lexer 的 `semi_alone` 提供）；`modules.local` 与 runtime `validate_execution_graph` 必须**成对递归** `DebugScope.body` 并收集 `EnumDecl`；顶层范围内的声明对 `export`/import 冲突透明（A1），但 `enum`/`import`/`export` 本身不能出现在范围内；顶层 `DebugScope` 是普通语句（位于 import 前会使后续 import 报 `ImportOrder`）。不得因新节点误用“无声明”优化。
+- `fmt` 只按原 lexer 布局处理；`;` 行是 CODE 行。
+- 旧 `ScopeDebugTable`/`NameInterner`/`visible_slots`：若仅服务旧 `;;` 则删除；删除时同步 `env.rs` 单测与 `ast`/`parser`/`evaluator` 的 `Dump` 用例。
+
+---
+
+## 32. `enum` 与 `switch` 实现契约（v2.0.0 冻结）
+
+> 语法见 [syntax.md](./syntax.md) §32；语义见 [semantics.md](./semantics.md) §32；细节见 [V2-contract.md](./V2-contract.md) §5–§6。
+
+### 32.1 AST（core）
+
+```rust
+StmtKind::EnumDecl(EnumDecl)
+struct EnumDecl { name: String, name_span: Span, members: Vec<EnumMember>, span: Span }
+struct EnumMember { name: String, name_span: Span, value: String, value_span: Span }
+
+ExprKind::Switch { scrutinee: Box<Expr>, arms: Vec<SwitchArm>, default: Option<Block> }
+struct SwitchArm { value: CaseValue, body: Block, span: Span }
+struct CaseValue { kind: CaseValueKind, span: Span }
+enum CaseValueKind { Int(i64), Str(String), Bool(bool), Nil, EnumMember { enum_name: String, member: String } }
+```
+
+- `EnumDecl` 只允许 Program 顶层；成员值已在解析期定为 `String`。
+- `Switch` 位于 `unary` 层；`default` 已保证最后/至多一个；`case` 常量按 §32.4 文法。
+- `CaseValue.span` = 整个标签首字符（供 `CaseBaseNotEnum`/`FieldEnum`/`DuplicateCaseValue` 定位；**重复 case 用后出现者的 span**）；`SwitchArm.span` = `case` 关键字。
+- `EnumMember` 在**运行期**解析（支持导入/REPL/遮蔽）；基名未定义 → `NameError`，非 enum → `CaseBaseNotEnum`，成员缺失 → `FieldEnum`。
+
+### 32.2 值（runtime）
+
+```rust
+Value::EnumNs(Rc<EnumDef>)
+struct EnumDef { name: Rc<str>, members: Vec<(Rc<str>, Rc<str>)> }  // 声明序
+```
+
+- `type()` → `"enum"`；显示 `<enum 名>`；`==` 同一性；不可变（对 `E`/`E.M` 赋值 → 对应 `TypeError`）。
+- `E.M` / `E["M"]` 返回成员字符串；缺失 → `LfzError::FieldEnum`（class `FieldError`）。
+- `len`/`has` 识别 enum；`keys`/`values`/`entries`/`del`/迭代/JSON 命名空间**不支持**（按既有类型错误）。
+- 成员值仍是普通 `string`：可比较、拼接、`jsonStringify`。
+
+### 32.3 求值（runtime）
+
+- 被匹配值求值一次；类型检查（int/string/bool/nil）。
+- 全部 `case` 值按源码序求值（无用户代码）；重复 → `DuplicateCaseValue`；非枚举基名 → `CaseBaseNotEnum`；任一失败不执行分支。
+- 首匹配、无贯穿；分支体新作用域；值 = 块值；无匹配且无 `default` → `SwitchNoMatch`。
+- `break` 跨 switch → 解析期 `SwitchBreakInArm`；`continue`/`return` 正常。
+
+### 32.4 消费者
+
+- `parser` 的 break/continue 目标栈需区分 loop 与 switch；`modules`/`graph`/`check` 必须遍历 `Switch` 的分支块与 `case` 常量（不执行）。
+- `fmt` 不改写分支布局（仅原 lexer 规则）。
+- 不得复用 `match`/`case` 的旧保留字（`case`/`default` 是上下文关键字）。
+
+---
+
+## 33. 命名实参实现契约（v2.0.0 冻结）
+
+> 语法见 [syntax.md](./syntax.md) §33；语义见 [semantics.md](./semantics.md) §33；细节见 [V2-contract.md](./V2-contract.md) §7。
+
+### 33.1 AST（core）
+
+```rust
+ExprKind::Call { callee: Box<Expr>, args: Vec<Expr> }                    // 无命名实参时保持原样
+ExprKind::CallNamed { callee: Box<Expr>, args: Vec<Expr>, named: Vec<NamedArg>, pipe: Option<PipeInjection> }
+struct NamedArg { name: String, name_span: Span, value: Expr }
+enum PipeInjection { LastParam(Box<Expr>) }                              // v2.0.1
+```
+
+- 解析器只在出现 `name: value` 时产 `CallNamed`，避免改动既有 `Call` 构造点。
+- 位置实参必须全部在 `named` 之前；同一调用 `named` 名唯一（解析期）。
+- **管道脱糖（v2.0.1）**：有 `_` 时 parser 把左值替换到占位位置（`pipe = None`，随后按普通位置实参）；无 `_` 时 `pipe = Some(LastParam(x))`，运行期绑定**最后形参**。`replace_placeholder` 必须递归 `CallNamed.named[].value` 与 `args`（但 `_` 在 named 值中已由 parser 拒绝）。
+- `x |> f()`（无命名实参）仍走 `Call`：v1 追加为最后位置实参，语义等价。
+
+### 33.2 绑定（runtime）
+
+1. 先求被调者 → 显式位置实参（`args`）→ **管道表达式** → 命名实参（`named`）；再做绑定（绑定序：位置 → 命名 → `pipe`，故命名占用末参是 `PipeArgConflict`、`_` 撞命名是 `DuplicateParam`）。`Call` 的纯位置追加在 `args` 末尾求值。
+2. 被调者为用户函数/lambda/方法：位置绑定 `0..k`；命名按精确名绑定；`self` 隐式；`CallNamed.pipe` 的 `LastParam` 注入**最后形参**；`self:` 是 SyntaxError。
+3. 未知/重复/缺参/内置/管道冲突 → 见 [semantics.md](./semantics.md) §33 第 3/4 条。
+4. 内置：`BuiltinNoNamedArgs`（内置名）；用户绑定遮蔽内置时按用户函数。
+5. `piped` 判定：`CallNamed.pipe.is_some() || 旧 span 启发式`（区分 `PipeRhsNotFunction`/`NotCallable`）。
+6. 不求值两次、不重排副作用；绑定失败在调用点报错。
+
+### 33.3 词法交接
+
+- `lexer` 在 `INTERP` 内维护 `(`/`[` 深度；只有**花括号 depth == 1 且括号/方括号深度 0** 的 `:` 触发 `FORMAT_SPEC`（[syntax.md](./syntax.md) §2.8 补钉；保留 `"${{x: 1}}"`）。
+- 该改动对既有 `${x:>5}` 零影响；`${f(a: 1)}` 解析为命名实参。
+
+### 33.4 消费者
+
+- `check` 只解析、不求值、不校验 arity；`fmt` 不重排实参。
+- 错误变体见 §10.4；无新错误类。

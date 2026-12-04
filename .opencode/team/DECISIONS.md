@@ -1400,3 +1400,43 @@ findIndex 加入现有高阶内置表，延续局部、捕获、全局绑定优�
 - 入库范围：提交 T30 源码/spec、测试与夹具、指南与 skill、订单应用、benchmark harness 与窗口证据、Agent 对照材料与审计、PPT、团队记录。`Temp/`、`dist/`、`__pycache__/` 与 `benchmarks/t30/results/inputs/`（3 个 CSV，21,818,050 B）不入库；输入可由 `benchmarks/t30/generate.py`（seed 20261203）确定性重建，字节数/SHA-256 见 performance 报告与各窗口 manifest。
 - 字节保真：对 T30 夹具、评估材料、benchmark 结果与发布日志设 `-text`，避免 autocrlf 改写 BOM/非法 UTF-8/引号内 LF/裸 CR；对 `src/**`、`Cargo.toml`、`Cargo.lock` 设 `-text`，使候选 02 的 28 文件清单在 Windows 检出后仍按 LF 字节复算。仓库索引字节不变。
 - 发布物：`dist/lfz.exe` 为候选 02 同字节副本（SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`）；`dist lfz test --json` 229/229、订单应用 15/15，日志在 `docs/reports/T30-release-evidence/`。不记 Agent 收益、Linux 候选 02 等价、PPT 目检或 PDF 导出。
+
+### [2026-12-04 11:25] [language-architect] LFZ v2 语言身份五项拍板与 v2.0.0 规范冻结
+
+- 来源：用户对 `V2-DESIGN-PROPOSAL.md` 的拍板（A1 非作用域、早退不打印、switch 无匹配 `ValueError`、第一波三项全做、只打印数据变量）；按“先 ADR 后改 spec”冻结三份权威 spec 并新增 `docs/spec/V2-contract.md`。
+- 决定 1（调试范围）：`;` 独占逻辑行、成对开关；**不创建作用域**（A1），加/删 `;` 不改变名字解析、绑定生命周期、闭包捕获或程序结果（唯一差异是日志；例外：enum/import 的位置规则，见 §31.2/§32.2）；`;;` 不兼容；`for(;;)` 因文法无 `;` 而不可写出。
+- 决定 2（记账与打印）：只记录**数据变量**写入（`let`/`var`/记录解构、裸名重绑定、复合赋值、容器元素写记根名），排除 `fn`/`struct`/`enum` 名、`import` 别名、`self`；形参/`for` 变量**只绑定不打印**、范围内显式改写按数据写入打印；只追踪**词法位于范围内、且不在函数/闭包体**的写入（跨函数/闭包修改不追踪）；身份 = `(文件, 作用域标签, 名字)`，首次写入序、值取最后一次；闭合 `;` 执行时按 `<file>.(<scope>).<name>: <value>` 输出（ASCII 冒号+空格；basename；`top`/`fn 名`/`fn <anonymous>`/`block L:C`；REPL/stdin/-e 伪名；空日志零行；`--json` 与 `print` 同走 stderr）；早退/错误不打印；`;` 体值 = 块值。
+- 决定 3（enum/switch）：`enum` string-backed、成员值唯一、不可变、`type()=="enum"`、`E.M`/`E["M"]`、不支持迭代/`keys`/`values`/JSON 命名空间；`switch` 为表达式、`case` 取常量或枚举成员、首匹配、无贯穿、`break` 指向 switch 外循环报错、`continue` 合法、`default` 可选且最后、无匹配且无 default → `ValueError`；`case`/`default` 为上下文关键字（`r.default` 仍合法）。
+- 决定 4（命名实参）：仅用户函数/lambda/方法；位置在前、命名在后；重复名/未知名/重复形参/缺参/管道冲突分别报错；内置明确 `TypeError: 内置函数 {name} 不支持命名参数`；插值 `${}` 内 `:` 仅在花括号 depth==1 且括号/方括号深度 0 时才是格式分隔符（修词法冲突）。
+- 破坏性变更：删 `;;`/`Dump` 记号与 AST；`;` 语义重定义；`switch`/`enum` 转保留字（`r.switch`/`r.enum` 需字符串键）；`ScopeDebug` 可见链退役，改为作用域标签 + 写入日志。版本 **v2.0.0**，不做兼容开关。
+- 冻结范围：syntax §2.3/§2.6/§2.8/§3.3/§4.4/§5（A10–A13、A28–A33）/§7/§9/§14/§15 与新增 §31–§33；semantics §3.6/§3.7/§4.2/§4.5.0/§4.5.1/§8.1 与新增 §31–§33；interface §10.4–§10.7 与新增 §31–§33；新增 `docs/spec/V2-contract.md`。
+- 未变：**不新增错误类**（现为 13 个具体类，含 `ExecutionLimitError`）；`attempt` 白名单/资源错误不变；旧测试与 R304 门槛不得削弱。
+- 证据边界：本轮只改文档；未改 `src/`/`tests/`/需求/看板，未 commit/委派；实现、性能与 Agent 收益未验证，不得据本 ADR 宣称通过。
+
+### [2026-12-04 11:48] [language-architect] V2 双评审闭合：管道注入、BindingKind、标签/屏障、默认值与模块递归
+
+- 来源：core-dev `V2-SPEC-REVIEW.md`（B1 P0，B2–B5 P1）与 runtime-dev `V2-SPEC-REVIEW.md`（P0-1、P1-1–P1-8、P2-1–P2-18）；逐项关闭或写明有理由不做，未改 `src/`/`tests/`/需求/看板。
+- P0-1 管道：`CallNamed` 增 `pipe: Option<PipeInjection>`，`PipeInjection::LastParam(Box<Expr>)`；无 `_` 注入**最后形参**、有 `_` 由 parser 在占位位置替换（`pipe=None`）；`x |> f(a: 1)` 注入末参；`x |> f(1)` 保持 v1 追加（位置绑定）；末参已被位置/命名占用 → `PipeArgConflict`；占位与命名撞位 → `DuplicateParam`；零参/缺参 → `ArgCount`；内置 = 追加；求值序 callee → 显式位置 → pipe → 命名。
+- P1-1 BindingKind：`Let/Var/Param/For/Fn/Struct/Enum/Import/Self`；`mutable` 由 kind 派生（Let/Enum/Import 不可变，其余可变）；写日志只记 Let/Var/Param/For 的显式写入，排除 Fn/Struct/Enum/Import/Self；`Enum` 重绑定 → `EnumRebind`，`Import` → `ImportRebind`，`Let` → 旧 let 消息；kind 进入 `CapturedVar` 与模块/REPL globals。
+- P1-2 标签/屏障：label 在 parser/Closure 预计算为 `Arc<str>`（`block L:C`/`fn 名`/`fn <anonymous>`/`top`），运行期只 clone，热路径不 `format!`；`debug` 栈空时**不压** Barrier，仅非空时压/弹；`DebugScope` 自身不 `poll`、打印不扣步；T25 覆盖空/有范围热循环、递归、`for`/`while`、`map` 回调。
+- P1-3 struct 默认值：默认值求值 = **追踪屏障**；默认值内写入不进外层范围；默认值内自开范围照常记账；补测试。
+- P1-4 模块递归：`modules.local`/graph/check 递归 `DebugScope.body` 并收 `EnumDecl`；`export` 可见顶层范围声明、import 冲突同样递归；顶层范围是普通语句（位于 import **之前**即 `ImportOrder`）。
+- P1-5/P1-6：`DebugScope` 不额外扣步；REPL `file` 统一 `<repl>`（内部 `<repl:N>` 归一）。
+- P1-7 导入枚举：**不能** `case m.E.Member`；需 `let E = m.E` 后 `case E.Member`（文法不扩三级别名）。
+- P1-8 `self:`：**SyntaxError**（`'self' 不能作为命名实参名`），不落 TypeError。
+- 其余：`;` 独占行由 **lexer** 判定（闭合块注释按空白；同行错误优先于非语句位；语句终结检查特判 `Semi`）；AST 深度/遍历纳入 `DebugScope.body`、`Switch` 各臂与 default（10000/10001 测试）；`ValueMsg` 存渲染后的 `String`；switch 重复检查用 HashSet 平均 O(k)；`switch x {}` 无匹配 → `ValueError`；`case E.M` 未定义基名 → `NameError`、非枚举 → `CaseBaseNotEnum`；`E[非 string]` → `TypeError`（沿用 `[]` 文案）；enum 可被 `let` 遮蔽；重复形参名 → `SyntaxError`；`{names}` 用 `、`；匿名函数名 `<fn>`；`NamedArgArity.m = 位置 + pipe + named`。
+- 迁移：`;;` 负例只允许出现在 `tests/**` 与 `#[cfg(test)]`；非测试源/指南/应用 `;;` 为 0（`docs/reports/**` 历史除外）；`life.lfz`/`sortviz.lfz`/`02_basics.lfz` **重写**而非机械替换，sortviz 重跑自检并刷新基线；补 `formatter.rs`、`tests/cli.rs`、`tests/cli_t14.rs`、`t14/t16b/t21_*.py`、`error.rs::LoneSemicolon` 清单。
+- 有理由不做（记录）：`case m.E.M` 三级别名文法扩展；`jsonStringify(E)` 专用消息（沿用既有“不可序列化”文案）；`E[非 string]` 专用文案（沿用既有 `[]` 文案）。`case E.M` 的精确 span 用 `CaseValue.span`（整标签）而非基名/成员两段。
+- 证据边界：只改文档；未 cargo/未运行/未 commit；双评审需定向确认后实现。
+
+### [2026-12-04 12:00] [language-architect] V2 最终规范补钉：Arc 标签、AST 深度与 P3 钉死
+
+- 来源：core/runtime 定向确认（均 GO 条件式）；用户/team-lead 定 7 项。只改文档，未改 `src/`/`tests/`/需求/看板。
+- 标签载体统一 **`Arc<str>`**：`Block.label` / `Env.label` / `CapturedVar.home_label` / `top` 均 `Arc<str>`；Arc clone 原子、`Block`/`Program` 保持 `Sync`、`top` 可为 static；语义不变，热路径不 `format!`。调试日志键 `(file: Rc<str>, label: Arc<str>, name: Rc<str>)`。
+- AST 深度：`check_ast_depth`/`DepthNode` 除 `DebugScope.body`、`Switch` 臂/default 外，补 **`CallNamed.args` / `named[].value` / `pipe`**（防绕过 10000）。
+- 消费者：**runtime `validate_execution_graph` 递归 `DebugScope.body` 并收 `EnumDecl`**（R7），与 `modules.local` 成对；否则导出元数据无效。
+- 作用域：`for` 每轮 `child_labeled(body_block.label)`；struct 默认值临时 scope 取所在 env 标签（globals→`top`），并压 Barrier。
+- `Block.label: Arc<str>` 进 AST/V2 §9/interface §31.2。
+- 迁移 grep：`docs/spec` 与 `docs/guide/errors.md` **不列入零命中**（迁移消息/错误目录本身含 `;;`）；非测试源码/应用/示例/指南其余为 0；源码文档注释旧 `;;` 同步清理（不改行为）；补 `formatter.rs`、`tests/cli.rs`、`cli_t14.rs`、`t14/t16b/t21_*.py`、`life/sortviz/02_basics/test_dump`；sortviz 重跑自检。
+- P3 钉死：`case m.E.M` 三段 → 解析期 `CaseValueNotConst`；`case m.E` 两段 → 运行期 `CaseBaseNotEnum`（正确写法 `let E=m.E` 后 `case E.M`）；重复 case 报**后出现者** span；空 switch 合法且必 `ValueError`；HashSet 键带 int/bool/nil/string 类型 tag；`self:` 专用 SyntaxError；named value 内 `_` → `SyntaxError: 占位符 '_' 不能作为命名实参的值`；`ArgCount.m` 只数位置实参；`BindingKind::Self` 不占 Env 槽；`CallNamed.piped = pipe.is_some() || 旧 span 启发式`。
+- 证据边界：只改文档；未 cargo/未运行/未 commit；实现与性能/Agent 证据仍未产生。
