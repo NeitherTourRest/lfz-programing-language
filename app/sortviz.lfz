@@ -2,7 +2,7 @@
 // ============================================================
 // sortviz.lfz — LFZ 排序算法可视化（终端字符画应用）
 // 作者：app-dev ｜ 依据 .opencode/skills/lfz-programming/SKILL.md 开发
-// 语言特性：管道 |>、结构体、富插值、check/assert、;; 变量 dump
+// 语言特性：管道 |>、结构体、富插值、check/assert、显式配置快照（v2：;; 已废止）
 // 运行：cargo run --quiet -- run app/sortviz.lfz
 // 说明：可传 --small N --big N --seed N --no-frames；无参保留默认配置。
 // ============================================================
@@ -15,7 +15,7 @@ var SEED = 42          // 随机种子（seed(n) 保证可复现）
 let CELLW = 6          // 每个条形单元的字符宽度
 var SHOW_FRAMES = true // 是否输出逐帧条形图
 
-// 参数解析只使用块局部名，保持默认 ;; 可见变量与旧版一致。
+// 参数解析只使用块局部名，配置快照只打印上方 6 个配置项（v2 显式 print）。
 if len(argv()) > 0 {
     let options = argv()
     let used = {}
@@ -44,7 +44,15 @@ if len(argv()) > 0 {
         }
     }
 }
-;;                     // ← 变量 dump：此刻全局仅上方 6 个配置项
+// v2 迁移：v1 的 `;;`（全量变量快照）已废止；`;` 现在只记录“范围内的数据写入”，
+// 对“打印此刻已有的配置”并不等价（机械替换会静默零输出）。这里用显式 print
+// 保持旧版“每个配置项一行”的输出结构，格式按 v2 的 ASCII 冒号 + 一个空格。
+print("APP_NAME: ${APP_NAME}")
+print("N_SMALL: ${N_SMALL}")
+print("N_BIG: ${N_BIG}")
+print("SEED: ${SEED}")
+print("CELLW: ${CELLW}")
+print("SHOW_FRAMES: ${SHOW_FRAMES}")
 
 // ---------------- §1 统计结构体（结构体 + 方法，self 原地累加） ----------------
 struct Stats {

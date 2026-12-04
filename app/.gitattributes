@@ -17,3 +17,6 @@ T19-JSONLSTREAM.md -text
 
 verify_repl_jsondesk.py -text
 T20-REPL-JSONDESK.md -text
+
+# v2 迁移：固定 golden 的 stdout 是逐字节比对基准（LF、UTF-8），禁止 autocrlf 改写。
+golden/** -text

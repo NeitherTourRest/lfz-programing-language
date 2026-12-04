@@ -1,0 +1,19 @@
+{
+  "schema": "LFZ-v1-sortviz-golden-v1",
+  "provenance": {
+    "app_source": "git show v1.3.0:app/sortviz.lfz (LF bytes)",
+    "app_source_sha256": "ec9dd0c0660ddf56eaf88d7e672cf44547ddaba70916569326b48de2eec65165",
+    "interpreter": "dist/lfz.exe (LFZ v1.4.0, v1 ;; semantics)",
+    "interpreter_sha256": "e7c2cd40cfb721113cc5e33d4956ef2c46e31beab70fbcc2b3c3d2264cea8194",
+    "captured": "2026-12-04 by app-dev during V2 migration",
+    "not_the_original_v1.0.1_check": "Original 11-item self-check required 1.0.1 exe (149b184e...), not available locally; this file is a fresh capture of the v1 ;; output for historical comparison only."
+  },
+  "command": [
+    "dist/lfz.exe",
+    "run",
+    "<v1.3.0 sortviz>"
+  ],
+  "stdout_sha256": "12e40cbd5d6f46f2cc70d729beaa6e55d5e1a41d614b9e98b5fe961aaef31358",
+  "stdout_bytes": 4170,
+  "path": "default.stdout"
+}

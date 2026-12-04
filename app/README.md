@@ -1,6 +1,6 @@
 # LFZ 实用应用
 
-当前应用使用 LFZ 1.4.0。请从仓库根目录使用本项目 `dist/lfz.exe`，避免误用尚未更新的全局安装。开发记录见 `app/DEV_RECORD.md`，本轮实跑报告见 `docs/reports/T12-app.md`。
+当前应用使用 LFZ **v2.0.0**（V2 语言身份，**最终候选** `Temp/V2/candidate-02/lfz.exe`，1,488,384 B，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`；`--version` = `lfz 2.0.0`）。`sortviz` 已完成 `;;` → v2 的迁移：v1 输出留档在 `app/golden/v1/`，v2 固定期望输出在 `app/golden/v2/`（golden 字节在候选01/02 上一致）。请从仓库根目录使用候选二进制；发布后 `dist/lfz.exe` 会是候选02，v1.4.0 旧 dist 将归档为 `Temp/V2/archive/lfz-v1.4.0.exe`。开发记录见 `app/DEV_RECORD.md`（v2 迁移见 §9），本轮实跑报告见 `docs/reports/V2-app.md`。
 
 ## jsonflow：配置驱动的 JSON 数据处理
 
@@ -41,12 +41,12 @@ D:/app/ANACONDA/python.exe -B app/verify_jsonflow.py --lfz dist/lfz.exe --output
 
 ## sortviz：排序算法可视化
 
-`app/sortviz.lfz` 保留课程≥200有效行的完整应用：冒泡、选择、插入、归并、快速排序；逐帧字符条形图、结构体计数器、确定性随机数、正确性断言与150次属性自测。默认配置为小规模8、大规模600、种子42、帧宽6、显示逐帧；无参数的stdout与v1.3.0旧应用在旧解释器中的输出逐字节相同。
+`app/sortviz.lfz` 保留课程≥200有效行的完整应用：冒泡、选择、插入、归并、快速排序；逐帧字符条形图、结构体计数器、确定性随机数、正确性断言与150次属性自测。默认配置为小规模8、大规模600、种子42、帧宽6、显示逐帧。默认 stdout 的前 6 行是配置快照（v2 起用显式 `print`，格式 `NAME: 值`）；**第 7 行起与 v1.3.0 旧应用逐字节相同**。固定期望输出见 `app/golden/v2/`。
 
 ```powershell
-./dist/lfz.exe run app/sortviz.lfz
-./dist/lfz.exe run app/sortviz.lfz -- --small 4 --big 30 --seed 7 --no-frames
-./dist/lfz.exe --json run app/sortviz.lfz -- --small 4 --big 30 --seed 7 --no-frames
+./Temp/V2/candidate-02/lfz.exe run app/sortviz.lfz
+./Temp/V2/candidate-02/lfz.exe run app/sortviz.lfz -- --small 4 --big 30 --seed 7 --no-frames
+./Temp/V2/candidate-02/lfz.exe --json run app/sortviz.lfz -- --small 4 --big 30 --seed 7 --no-frames
 ```
 
 - `--small N`：1至100；`--big N`：1至2000；`--seed N`：i64整数。缺值、未知选项、重复选项和越界值拒绝，退出2。
@@ -54,12 +54,17 @@ D:/app/ANACONDA/python.exe -B app/verify_jsonflow.py --lfz dist/lfz.exe --output
 - `genData`用 `range |> map` 一次构建数组，保持seed与随机调用顺序，避免循环push复制。手写归并仍保留教学实现的返回新数组push，不能将它宣称为运行时最优归并；大规模更适合内置sort。
 - 机器模式stdout仅状态JSON，应用显示全部进入stderr。
 
-结构：配置/参数解析 → Stats计数结构体 → 数据生成 → 字符画函数 → 5个算法 → 校验/selfTest → 3阶段驱动。5项语言特色分别体现在管道数据处理、struct方法计数、富插值、assert/check与 `;;` 可见变量输出。LFZ尚无模块导入，两个应用均为清晰分节的单文件脚本。
+结构：配置/参数解析 → Stats计数结构体 → 数据生成 → 字符画函数 → 5个算法 → 校验/selfTest → 3阶段驱动。5项语言特色分别体现在管道数据处理、struct方法计数、富插值、assert/check与配置快照输出（v1 的 `;;` 在 v2 已废止，改为显式 `print`；v2 的 `;` 是写入日志，不是全量快照，见 `app/DEV_RECORD.md` §9）。LFZ尚无模块导入，两个应用均为清晰分节的单文件脚本。
 
-默认兼容与参数自检：
+固定 golden 自检（16项，含默认/自定义 golden 字节比对、150次自测、机器通道、8项坏参数、候选 SHA 前后一致；V1 历史复跑在归档存在时自动包含）：
 
 ```powershell
-D:/app/ANACONDA/python.exe -B app/verify_sortviz.py --lfz dist/lfz.exe --before-exe Temp/t12-perf/lfz-before.exe --output Temp/sortviz-check.json
+# 默认候选 = 最终候选02；自动检测 Temp/V2/archive/lfz-v1.4.0.exe → 16/16
+python -B app/verify_sortviz.py --output Temp/V2/app-verify/sortviz-check-v2-new.json
+# 跳过 V1 历史复跑 → 15 项
+python -B app/verify_sortviz.py --no-legacy-v1 --output Temp/V2/app-verify/sortviz-check-v2-new2.json
+# 显式指定 v1.4.0 归档（同样 16/16）
+python -B app/verify_sortviz.py --legacy-v1-exe Temp/V2/archive/lfz-v1.4.0.exe --output Temp/V2/app-verify/sortviz-check-v2-new3.json
 ```
 
-旧exe必须为v1.3.0时的1.0.1解释器（SHA `149b184e442ffbf250590431fa0aeffab401eac526faf60b4b435f620725d5ab`），可以从旧首轮原始输入归档恢复；脚本使用只读 `git show v1.3.0:app/sortviz.lfz` 恢复旧应用到项目Temp。自检11项，覆盖默认字节一致、固定参数可复现、150次排序自测、机器通道和8项坏参数。
+默认读 `app/golden/v2/`（候选 SHA 绑定 `7088db02…fbd39`；golden 字节与候选01 `fa351b1d…` 一致）；换候选时用 `--lfz` + `--expected-sha`。报告默认写入 `Temp/V2/app-verify/sortviz-check-v2.json`，目标必须尚不存在；golden 只允许经评审后用 `--record-golden` 重建。`--legacy-v1-exe` **没有隐式 dist 回退**：默认只在 v1.4.0 归档存在时自动用它，且脚本校验其 SHA 必须是 `e7c2cd40…8194`——发布后 `dist/lfz.exe` 已是 V2，**不能**再拿来复跑 V1。V1 历史输出在 `app/golden/v1/`（1.0.1 旧解释器本机无副本，故该文件是 v1.4.0 上的新采集，不冒充旧 11 项报告）。

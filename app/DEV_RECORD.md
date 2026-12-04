@@ -3,6 +3,10 @@
 > 交付物 6（评分项 5，30 分）｜ 应用：`app/sortviz.lfz` ｜ 作者：app-dev
 > 开发依据：`.opencode/skills/lfz-programming/SKILL.md`（下称 SKILL）+ `docs/spec/`（唯一事实源）
 > 本记录真实、可复现；所有命令与输出均来自本次开发会话的实测转录。
+>
+> **说明（2026-12-04 V2 迁移）**：§1–§8 是 P8 交付时的原始记录，口径为 LFZ v1.3/v1.4——
+> 其中的 `;;`（全量变量快照）在 v2.0.0 已废止。历史段保持原样并就地标注；
+> 当前 v2 状态、golden 重建与自检证据见 **§9**。
 
 ---
 
@@ -52,14 +56,14 @@
 | R4 | 默认参数在无 stdin 下可直接跑通 | 默认路径**不调用 `input()`**，实测退出码 0 |
 | R5 | 统计比较/交换/步数 | `Stats` 结构体，输出三列计数 |
 | R6 | 收尾正确性校验（`assert` 或自校验） | `assert(isSorted && == sort())`；另 150 次属性自测 |
-| R7 | 用上 5 特色中 ≥3 个 | 全用：管道/结构体/富插值/check+assert/`;;` |
+| R7 | 用上 5 特色中 ≥3 个 | 全用：管道/结构体/富插值/check+assert/`;;`（v1 口径；v2 改为显式配置快照，见 §9） |
 | R8 | ≥200 行真实 LFZ；每文件首行 `#42` | 341 行（有效 290）；首行字节 `23 34 32 0A` |
 | R9 | 不改解释器/规范/测试；无第三方依赖；不 commit | 仅新增 `app/`；见 §6 回归 |
 
 ### 2.2 输入 / 输出
 
 - **输入**：源码顶部 CONFIG 常量（因 CLI 无参数，见 §5-P1）。默认 `N_SMALL=8, N_BIG=600, SEED=42, CELLW=6, SHOW_FRAMES=true`。
-- **输出**（stdout）：`;;` 变量 dump → 阶段 1 小 N 逐帧条形图 → 阶段 2 大 N 统计表 → 阶段 3 自测汇总 → 完成行。
+- **输出**（stdout）：`;;` 变量 dump（v1 口径；v2 为 6 行显式配置快照，见 §9）→ 阶段 1 小 N 逐帧条形图 → 阶段 2 大 N 统计表 → 阶段 3 自测汇总 → 完成行。
 - **退出码**：`0` 成功；`2` 任一 `assert` 失败或语法/运行时错误。
 
 ---
@@ -279,7 +283,7 @@ cargo run --quiet -- run app/sortviz.lfz
 **现场 3 分钟演示路径**：
 
 1. `cargo build`（可跳过，已构建）。
-2. `cargo run --quiet -- run app/sortviz.lfz` —— 展示：`;;` dump → 阶段 1「冒泡逐趟条形图」（**算法长什么样**）→ 阶段 2「5 算法统计表」（**算法有多快**：merge/quick 千级 vs bubble 17 万级）→ 阶段 3「150 次属性自测 0 失败」（**正确性**）→ 退出码 0。
+2. `cargo run --quiet -- run app/sortviz.lfz` —— 展示：`;;` dump（v1 口径）→ 阶段 1「冒泡逐趟条形图」（**算法长什么样**）→ 阶段 2「5 算法统计表」（**算法有多快**：merge/quick 千级 vs bubble 17 万级）→ 阶段 3「150 次属性自测 0 失败」（**正确性**）→ 退出码 0。**v2 演示改用** `./Temp/V2/candidate-02/lfz.exe run app/sortviz.lfz`（最终候选，`lfz 2.0.0`；配置快照为 6 行显式 print，其余输出不变；见 §9）。
 3. （可选）把 `SHOW_FRAMES` 改 `false` 再跑一次 —— 展示「大规模仅统计」模式。
 4. （可选）`git log --oneline` / 打开 `app/DEV_RECORD.md` —— 展示「Agent 依据 SKILL.md 开发」的过程证据。
 
@@ -310,7 +314,7 @@ team-lead下发“参数/JSON/文件工作流实用示例”任务，我先读�
 
 1. **任务转为契约与首版**：明确配置 `{where:{field,equals},select:[...]}`，where=null表示全选；实现argv路径、配置/记录验证与filter/map投影。首版在target/debug上直接跑夹具成功，3条→2条，中文/emoji/大整数精确保留；证据初始输出在项目Temp，正式证据用release重新运行归档。
 2. **独立oracle与坏数据检查**：编写Python标准库自检，独立实现LFZ bool/数值相等边界及字段投影，覆盖空集、无匹配、Unicode键、嵌套投影、未知/缺失/重复配置、坏记录、坏JSON、参数/路径错误、输出保留和机器通道。首次37项全部通过，没有为失败改产品逻辑。
-3. **旧应用参数化与兼容**：把sortviz配置数值改为可更新绑定，参数解析置于块局部，避免 `;;` 看到新增全局名字；genData改range/map保持随机调用顺序。添加11项自检，用v1.3.0旧源码+旧exe对比新源码+release，默认stdout逐字节一致；自定义参数连续两次输出相同，150次排序自测0失败，机器通道与坏参数均通过。
+3. **旧应用参数化与兼容**：把sortviz配置数值改为可更新绑定，参数解析置于块局部，避免 `;;` 看到新增全局名字（v1 口径；v2 中 `;` 只记录范围内写入，见 §9）；genData改range/map保持随机调用顺序。添加11项自检，用v1.3.0旧源码+旧exe对比新源码+release，默认stdout逐字节一致；自定义参数连续两次输出相同，150次排序自测0失败，机器通道与坏参数均通过。
 
 ### 边界与取舍
 
@@ -319,3 +323,209 @@ team-lead下发“参数/JSON/文件工作流实用示例”任务，我先读�
 ### 验证与演示
 
 release应用验证、完整原始stdout/错误转录、源码与解释器hash见 `docs/reports/T12-app.md` 与 `docs/reports/T12-app-evidence/`。演示优先运行README夹具jsonflow，再跑小规模sortviz参数示例，无需修改源码。应用自检报告不是verifier独立验收结论。
+
+---
+
+## 9. V2 迁移（2026-12-04）：`;;` → 显式配置快照 + 固定 golden
+
+> **时点说明**：§9.1–§9.8 记录迁移过程，迁移与 16 项自检当时在**候选01**
+> （`fa351b1d…`，未打版本前的固定字节）上完成，属历史记录；**最终候选02**
+> （`7088db02…`，`lfz 2.0.0`）的复核见 **§9.9**。
+
+### 9.1 触发与判定
+
+V2 语言身份（`src` 分支 `v2-language-identity`，冻结候选 `Temp/V2/candidate-01/lfz.exe`，
+SHA-256 `fa351b1d3f0543d5cf478e2aad087b4070722ac9403a2e2106d55aa1619a1552`）**删除了 `;;`**：
+
+- 旧 `;;`：语句位一行，打印**此刻全部变量快照**（v1 输出形如 `N_SMALL ： 8`）。
+- 新 `;`：**独占一行、成对**的调试范围；闭合时按**首次写入顺序**打印
+  `<文件名>.(<作用域>).<变量名>: <值>`，**只记录范围内的数据写入**（`docs/spec/syntax.md` §31、
+  `docs/spec/semantics.md` §3.6）。
+
+因此 `;;` **不能机械替换**：`sortviz` 的 `;;` 位于参数解析之后、要打印 6 个**早已声明**的
+配置变量；换成一对空 `;` 会**静默输出零行**（丢快照），换成一个 `;` 则直接未闭合报错。
+
+**判定**：配置快照改为 6 行显式 `print`（保持“每项一行”的旧输出结构），前 6 行字节
+**有意变化**；其余输出与算法行为不变。V1 输出留档、V2 固定 golden 新增，旧证据不覆盖。
+
+### 9.2 RED 证据与语义探针（真实运行）
+
+迁移前用候选01 直接跑未改动的 `app/sortviz.lfz`（对应 git HEAD 版本）：
+
+```text
+Temp/V2/candidate-01/lfz.exe run app/sortviz.lfz
+exit=2  stdout=0 字节
+  File "app/sortviz.lfz", line 47
+    ;;                     // ← 变量 dump：此刻全局仅上方 6 个配置项
+    ^
+SyntaxError: ';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合
+```
+
+语义探针（`Temp/V2/app-migration/probe/`，用于确认“写入日志 ≠ 快照”）：
+
+| 探针 | 内容要点 | 候选01 实际 stdout |
+|---|---|---|
+| `p1.lfz` | `;` 包住 `let A/var n/var arr` 三个声明后闭合 | `p1.lfz.(top).A: hello` / `p1.lfz.(top).n: 8` / `p1.lfz.(top).arr: [1, 2]` |
+| `p2.lfz`（`-- 4`） | 顶层 `;` 包住 `if`，块内 `let v` + `N = v` | `p2.lfz.(block 5:20).v: 4` / `p2.lfz.(top).N: 4` |
+
+结论：① `;` 只打印**范围内发生的写入**，不会打印范围外已存在的变量；② 范围内嵌套块里的
+`let` 也会记账（标签是 `block L:C`）。若把参数解析整段包进 `;`，会混入 `block L:C.value`、
+`block L:C.used` 等噪声行，反而破坏既有输出结构——所以选择显式 `print`，不在默认路径保留 `;`。
+
+### 9.3 代码修改（`app/sortviz.lfz`）
+
+| 位置 | 修改 |
+|---|---|
+| L5 注释 | `;; 变量 dump` → `显式配置快照（v2：;; 已废止）` |
+| L18 注释 | 说明参数解析只用块局部名、快照只打印 6 个配置项 |
+| L47 原 `;;` | 替换为 3 行注释 + 6 行 `print("NAME: ${NAME}")` |
+
+规模（实测，排除空行/纯注释行/`#42`）：
+
+```powershell
+(Get-Content app\sortviz.lfz | Where-Object { $_.Trim() -ne '' -and -not $_.Trim().StartsWith('//') -and -not $_.Trim().StartsWith('#42') }).Count
+# 316
+```
+
+总行 **370**（迁移前 362），有效行 **316**（§0 记录的 290 是 341 行时点口径）→ 仍远超 200 行硬指标。文件 11,764 字节
+（工作树 CRLF）；CRLF→LF 归一后源码 SHA-256 为
+`235cd338361ef3bd12a9cb55a43e3b4f67406bc021a38480c3febb85f7031f1a`（与仓库 blob 口径一致）。
+
+语句位旧 `;;` 已清零（注释里保留 2 处迁移说明，不是可执行语法）：
+
+```powershell
+(Select-String -Path app\*.lfz,app\t30_orders\*.lfz -Pattern '^\s*;;' | Measure-Object).Count
+# 0
+```
+
+### 9.4 输出差异（有意变化只有 6 行）
+
+| 项 | V1（v1.3.0 源码 + `dist/lfz.exe` v1.4.0） | V2（候选01 + 迁移后源码） |
+|---|---|---|
+| 默认 stdout | 4,170 B / 80 行，SHA `12e40cbd5d6f46f2cc70d729beaa6e55d5e1a41d614b9e98b5fe961aaef31358` | 4,152 B / 80 行，SHA `098c6f8904a8c33318a653aa17766d2dfbe98c6dd96fdf2dc359bfa6d4681a79` |
+| 前 6 行 | `APP_NAME ： LFZ 排序算法可视化` …（全角冒号） | `APP_NAME: LFZ 排序算法可视化` …（ASCII 冒号+空格） |
+| 第 7–80 行 | — | **与 V1 逐字节相同** |
+| 自定义参数 stdout | — | 1,654 B，SHA `88b11430b17b3e2fd214589dfcdb7c0bed201774dd26f70ef27568f168f65531` |
+| 150 次自测 | 失败 0 | 失败 0（默认与自定义两次运行均含 `自测 150 次排序，失败 0 次`） |
+
+逐段比对（项目内一次性脚本，非交付脚本）：
+
+```python
+old = <v1 默认 stdout>; new = <v2 默认 stdout>
+old.split(b'\n')[6:] == new.split(b'\n')[6:]   # True
+```
+
+### 9.5 固定 golden 与自检（16 项，0 失败）
+
+新增/更新的交付文件：
+
+| 文件 | 作用 |
+|---|---|
+| `app/golden/v2/default.stdout` | 默认运行固定期望（4,152 B，`098c6f89…`） |
+| `app/golden/v2/custom.stdout` | `--small 4 --big 30 --seed 7 --no-frames` 固定期望（1,654 B，`88b11430…`） |
+| `app/golden/v2/manifest.json` | 绑定候选 SHA、源码 SHA（CRLF→LF）、argv、每项 SHA/字节数 |
+| `app/golden/v1/default.stdout` + `manifest.json` | V1 `;;` 输出**历史留档**（4,170 B，`12e40cbd…`），V2 不要求相等 |
+| `app/golden/README.md` | 采集方式、更新规则、边界（1.0.1 旧解释器本机无副本） |
+| `app/.gitattributes` | `golden/** -text`，防止 autocrlf 改写逐字节基准 |
+| `app/verify_sortviz.py` | 改为“固定 golden 比对”模型；`--record-golden` 仅用于经评审的有意变更 |
+
+自检命令与真实结果：
+
+```powershell
+# 迁移时点 dist/lfz.exe 仍是 v1.4.0；发布后旧 dist 归档为 Temp/V2/archive/lfz-v1.4.0.exe
+python -B app/verify_sortviz.py --legacy-v1-exe Temp/V2/archive/lfz-v1.4.0.exe `
+  --output Temp/V2/app-verify/sortviz-check-v2-final.json
+# {"passed": 16, "report": "...sortviz-check-v2-final.json"}   exit=0
+```
+
+16 项 = ①默认 golden 字节比对 ②默认 150 次自测 0 失败 ③三阶段/5 算法结构（`[校验通过]` ×10）
+④自定义 golden + 两次运行可复现 ⑤参数生效（无逐帧、150 次自测）⑥机器通道（stdout 恰
+`{"ok":true}\n`，stderr = 自定义 stdout）⑦–⑭ 8 个坏参数 exit 2 且 stdout 空 ⑮V1 历史 golden
+可复现（`--legacy-v1-exe`）⑯候选 SHA 前后一致。
+
+报告 `Temp/V2/app-verify/sortviz-check-v2-final.json` 记录：候选 SHA 前后均为
+`fa351b1d…9a1552`；源码 SHA `235cd338…f1a`；golden manifest SHA
+`b210ed568c0b84f0532a33e51711b5d497ee4bc6a461462f7506f17ebf85b1d0`。
+在此之前的三份报告（`sortviz-check-v2.json`、`-record.json`、`-record-2.json`）**未被覆盖**，
+保留为迁移过程证据。
+
+### 9.6 `app/t30_orders` 检查（不改业务 oracle）
+
+- `grep -r ";;" app/t30_orders` → **0 命中**，无需修改。
+- 附加冒烟（不改 `main.lfz`/oracle）：用候选01 显式传 SHA 跑既有自检（**迁移时点，历史**），
+  `python -B app/t30_orders/verify.py --binary Temp/V2/candidate-01/lfz.exe --expected-sha fa351b1d…1552 --work Temp/V2/app-verify/t30-orders-smoke`
+  → **15/15 PASS，exit 0**（证据 `Temp/V2/app-verify/t30-orders-smoke/results.json`）。
+  该结果仅说明订单应用在 V2 候选01 上仍通过其**原**期待，不替代 T30 的候选02 认证。
+  最终候选02 的复跑见 §9.9。
+
+### 9.7 给 ai-dx-engineer 的指南反馈（评分项 4 实测闭环）
+
+> **状态更新（2026-12-04，候选02 刷新时复核）**：本节最初记录的残留已在 SKILL.md 后续修订中
+> **关闭**——§6.10.2 现在明确写“`;` 不是 `;;` 的替代品、机械替换会 exit 0 但静默丢输出”，
+> 并**引用了本应用的实测证据** `Temp/V2/app-verify/skill-l2-repro.txt`；§A 反例与 §8 自检清单
+> 也已同步（不再教读者用 `;;` 打印变量）。以下保留为**历史记录**（当时真实发现），不删除。
+
+本次迁移时点（2026-12-04）SKILL.md 已更新到 V2（§3 调试范围、§6.10、错误表均正确说明
+“写入日志”）。但作为“实测用户”仍发现**残留 v1 示例**，其输出无法在候选01 上成立：
+
+| 位置 | 问题 | 实测 |
+|---|---|---|
+| `SKILL.md` §L2（`### L2 — … ;;`，第 676 行） | 标题与示例仍用旧 `;;`（第 694 行），期望输出第 706–708 行仍是 v1 全角冒号快照 | 照抄运行：`SyntaxError: ';;' 已废弃…`，exit 2（`Temp/V2/app-migration/probe/skill-l2-as-written.lfz`） |
+| 同上（机械替换演示） | 若按“`;;` → 两行 `;`”改，程序 exit 0 但**快照 3 行全部消失**（静默丢输出） | `skill-l2-mechanical.lfz`：stdout 只有 7 行 print，无 `name/count/grade` 日志 |
+| `SKILL.md` §8 自检清单（第 875 行） | 仍写“打印变量用 `;;`，独立一行” | 与 §3/§6.10 自相矛盾 |
+
+建议：§L2 改为显式 `print` 快照（或换成一段“范围内写入”的正例）；§8 清单同步为
+“需要看写入时用独占成对的 `;`；打印已有变量用 `print`”。这正是 V2 迁移最容易踩的坑——
+**“`;` 不是 `;;` 的替代品”**。
+
+### 9.8 范围声明与限制
+
+- 未改 `src/`、`tests/`、`docs/spec/`、需求矩阵与看板；未提交、未推送、未委派。
+- 未测性能；V2 候选01 的运行时/性能结论不属本应用迁移范围。
+- V1 golden 用 `dist/lfz.exe`（v1.4.0）采集，**不是**旧 11 项自检（要求 1.0.1 解释器）
+  的复现；已在 `app/golden/README.md` 显式标注，不冒充历史报告。
+- 应用仍为单文件、无模块依赖；未新增 enum/switch/命名实参用法（超出本次迁移范围，
+  如需演示 V2 新语法应另立任务并重录 golden）。
+
+### 9.9 最终候选02 复核（2026-12-04，当前有效）
+
+**候选**：`Temp/V2/candidate-02/lfz.exe`，1,488,384 B，SHA-256
+`7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`，
+`--version` = `lfz 2.0.0`。官方计数（`docs/reports/V2-candidate-02.md`）：Rust **825/825**
+（串行/默认并行）、黑盒 **248/248**、旧 229 唯一变化 `test_dump` ERROR→PASS；候选01 的
+历史报告与 824 计数保留不篡改。
+
+**绑定改动**（只改应用侧，不重录 golden）：
+
+| 文件 | 改动 |
+|---|---|
+| `app/verify_sortviz.py` | 默认 `--lfz` → `Temp/V2/candidate-02/lfz.exe`；`FROZEN_CANDIDATE_SHA` → `7088db02…fbd39`；`--legacy-v1-exe` 增加 SHA 守卫（只接受 v1.4.0 `e7c2cd40…8194`） |
+| `app/golden/v2/manifest.json` | `candidate_sha256` → `7088db02…fbd39`；新增 `candidate_sha256_previous`（候选01）与说明 |
+| `app/README.md` / 本记录 / `docs/reports/V2-app.md` | 当前候选路径/SHA/版本同步；历史段标注保留 |
+
+**实跑（候选02，16/16）**：
+
+```powershell
+# v1.4.0 已归档到 Temp/V2/archive/lfz-v1.4.0.exe → 自动包含 V1 复跑
+python -B app/verify_sortviz.py --output Temp/V2/app-verify/candidate-02-default-16.json
+# {"passed": 16, "report": "...candidate-02-default-16.json"}   exit=0
+# 迁移时点的等价显式写法（当时 dist 仍是 v1.4.0）：
+python -B app/verify_sortviz.py --legacy-v1-exe dist/lfz.exe --output Temp/V2/app-verify/candidate-02-final.json
+```
+
+- 报告记录：`lfz_path = Temp/V2/candidate-02/lfz.exe`；`lfz_sha256_before == after ==
+  7088db02…fbd39`；golden manifest SHA `d2a2c80d…c95935`；V1 遗留 exe SHA
+  `e7c2cd40…8194`（归档，或迁移时点的旧 dist）。
+- **golden 字节未变**：默认 4,152 B `098c6f89…1a79`、自定义 1,654 B `88b11430…65531`
+  （报告内 golden 与实际 stdout SHA 逐项相等）→ 未使用 `--record-golden`。
+- **150 次自测**：默认与自定义两次运行均为 `自测 150 次排序，失败 0 次`；
+  `[校验通过]` ×10；8 类坏参数仍 exit 2 且 stdout 空。
+- **legacy 守卫实测**：`--legacy-v1-exe Temp/V2/candidate-02/lfz.exe` → **exit 2**，
+  明确拒绝（消息要求 v1.4.0 或归档路径），不会把 V2 当 V1 复跑；`--no-legacy-v1`
+  可显式跳过（15 项）。
+- **`app/t30_orders`（候选02）**：
+  `python -B app/t30_orders/verify.py --binary Temp/V2/candidate-02/lfz.exe --expected-sha 7088db02…fbd39 --work Temp/V2/app-verify/t30-orders-candidate-02`
+  → **15/15 PASS，exit 0**；`main.lfz`/oracle/断言未改。
+
+证据索引：`Temp/V2/app-verify/README.md`（候02 段）。发布后 `dist/lfz.exe` 换成候选02，
+V1 复跑必须显式指向 `Temp/V2/archive/lfz-v1.4.0.exe`。
