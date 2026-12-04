@@ -36,7 +36,7 @@
 | V2-32 | perf-engineer | 已完成 | 18/18单元stdout一致；启动11.615 vs 52.798ms（4.54×）；总耗时14/18 LFZ快；4个重计算慢；报告V2-python-comparison.md，历史raw未改 |
 | V2-33 | verifier | 已完成（功能GO/R304 OPEN） | 248×2、825重跑、T30 CSV56、app16+150、t30orders15、docs/skill/PPT、性能raw全核；两处低危文档已修 |
 | V2-34 | release-manager | 已完成（V2.0.0） | 12提交 `75faa0d..e9b4519`；annotated tag 2a74af32…（peel e9b4519）；dist=候选02 7088db02…；248/248、16/16、15/15 |
-| V2-35 | release-manager | 进行中（post-tag） | 唯一回执提交：清单补记 tag对象/dist SHA/回执 + 双方 STATUS/JOURNAL + 团队最终记录；tag不动 |
+| V2-35 | release-manager | 已完成（post-tag） | receipt `0beb5ca`：清单补记 tag对象/dist SHA/回执 + 双方 STATUS/JOURNAL + 团队记录；tag未动；工作树干净 |
 | V2-04 | team-lead | 进行中 | 记录边界裁决（绑定不记账、显式赋值记账、self排除），协调评审后进入实现 |
 
 用户已定：`;` 开关、格式 `文件名.(作用域).变量名: 值`、分号只用于此功能、不兼容旧 `;;`、测试重写；缝合围绕 Agent coding 与场景特化，优先 C/C++/Python/Java。
