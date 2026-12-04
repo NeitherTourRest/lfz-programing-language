@@ -37,24 +37,40 @@ fn admit(raw:usize,total:usize,span:Span)->Result<usize,Box<LzError>> {
     if raw>MAX_SOURCE_BYTES {return Err(limit("单文件字节",MAX_SOURCE_BYTES,span));}
     total.checked_add(raw).filter(|n|*n<=MAX_GRAPH_BYTES).ok_or_else(||limit("源码总字节",MAX_GRAPH_BYTES,span))
 }
+// 顶层声明序列（v2.0.0）：Program 直接语句 + **顶层调试范围体**透明展开
+// （A1：范围不建作用域，体内声明就是模块级声明）；普通块不展开。
+fn top_level_decls(stmts:&[crate::ast::Stmt])->Vec<&crate::ast::Stmt>{
+    fn walk<'a>(stmts:&'a [crate::ast::Stmt],out:&mut Vec<&'a crate::ast::Stmt>){
+        for s in stmts {
+            match &s.node {
+                StmtKind::DebugScope{body,..}=>walk(body,out),
+                _=>out.push(s),
+            }
+        }
+    }
+    let mut out=Vec::new();walk(stmts,&mut out);out
+}
 // 先收集全部顶层声明，使 export 可以引用后文声明，再按源码顺序检查冲突。
 fn local(program:&Program)->Result<Vec<ExportBinding>,Box<LzError>> {
+    let decls=top_level_decls(&program.stmts);
     let mut all=HashSet::new(); let mut imported=HashSet::new();
-    for s in &program.stmts { match &s.node {
+    for s in &decls { match &s.node {
         StmtKind::Decl{name,..}=>{all.insert(name.clone());},
         StmtKind::RecordDecl{bindings,..}=>{for b in bindings {all.insert(b.name.clone());}},
         StmtKind::FnDecl(f)=>{all.insert(f.name.clone());},
         StmtKind::StructDecl(f)=>{all.insert(f.name.clone());},
+        StmtKind::EnumDecl(e)=>{all.insert(e.name.clone());},
         StmtKind::ImportDecl(i)=>{all.insert(i.alias.clone());imported.insert(i.alias.clone());},_=>{}
     }}
     let mut seen=HashSet::new();let mut exports=HashSet::new();let mut out=vec![];
-    for s in &program.stmts {
+    for s in decls {
         let bindings: Vec<(&String, Span)> = match &s.node {
             StmtKind::ImportDecl(i)=>vec![(&i.alias,i.alias_span)],
             StmtKind::Decl{name,..}=>vec![(name,s.span)],
             StmtKind::RecordDecl{bindings,..}=>bindings.iter().map(|b|(&b.name,b.name_span)).collect(),
             StmtKind::FnDecl(f)=>vec![(&f.name,s.span)],
-            StmtKind::StructDecl(f)=>vec![(&f.name,s.span)],_=>vec![]
+            StmtKind::StructDecl(f)=>vec![(&f.name,s.span)],
+            StmtKind::EnumDecl(e)=>vec![(&e.name,e.name_span)],_=>vec![]
         };
         for (name,span) in bindings {if imported.contains(name)&&!seen.insert(name.clone()){return Err(error::syntax(SyntaxMsg::ImportConflict{name:name.clone()},span));}}
         if let StmtKind::ExportDecl(e)=&s.node {for n in &e.names {

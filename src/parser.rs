@@ -20,7 +20,6 @@
 //! 完整语法见 docs/spec/syntax.md，模块声明与 REPL 契约见 interface-contract.md §20 / §26。
 
 use crate::ast::*;
-use crate::env::ScopeId;
 use crate::error::{syntax, LzError, R, SyntaxMsg};
 use crate::lexer::{Token, TokenKind};
 use crate::span::Span;
@@ -53,6 +52,17 @@ enum NlMode {
     Sig,
     /// `NEWLINE` 忽略：当空白跳过（`( … )` / `[ … ]` 内）。
     Ign,
+}
+
+/// `break` / `continue` 目标帧（v2.0.0）。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum BreakTarget {
+    /// `while` / `for` 体。
+    Loop,
+    /// `switch` 分支体：`break` 不可指向它（`SwitchBreakInArm`）。
+    Switch,
+    /// 函数 / lambda / 方法体：`break` / `continue` 不能穿过。
+    Barrier,
 }
 
 /// 管道上下文（§4.3）：决定 `_` 占位符的合法性。
@@ -95,12 +105,14 @@ pub struct Parser<'a> {
     pos: usize,
     /// 换行模式栈（§3.2），栈顶 = 当前模式；初始 `[Sig]`。
     nl_stack: Vec<NlMode>,
-    /// 循环嵌套深度（`while` / `for` 体 +1）：`break` / `continue` 合法性判定。
-    loop_depth: u32,
+    /// `break` / `continue` 目标栈（v2.0.0）：`Loop` / `Switch` / `Barrier`（函数体）。
+    break_stack: Vec<BreakTarget>,
     /// 函数嵌套深度（`fn` 声明体 / lambda 体 +1，构造属下一批）：`return` 合法性判定。
     fn_depth: u32,
     /// 正在解析控制流头（if / while 条件、for 可迭代位）的表达式（§3.4）。
     cond_restrict: bool,
+    /// 命名实参值内禁止 `_`（v2.0.0；`占位符 '_' 不能作为命名实参的值`）。
+    deny_placeholder: bool,
     /// 控制流头表达式中 `(` / `[` 嵌套深度：`>0` 时 NO_BRACE_LITERAL 临时解除（§3.4）。
     group_depth: u32,
     /// 管道上下文栈（§4.3）：`|>` RHS 压 `Rhs`，函数体压 `Barrier`；`_` 合法性据此判定。
@@ -218,6 +230,8 @@ enum DepthNode<'a> {
     Field(&'a FieldInit),
     Lvalue(&'a Lvalue),
     Body(&'a Body),
+    /// `switch` 的一个 `case` 分支（v2.0.0）。
+    Arm(&'a SwitchArm),
 }
 
 /// 第 `i` 个直接语法子节点；`i` 越界 → `None`。`nth1` = 恰 1 个、`nth2` = 恰 2 个。
@@ -257,6 +271,7 @@ impl<'a> DepthNode<'a> {
                 Body::Block(bl) => bl.span,
                 Body::Expr(e) => e.span,
             },
+            DepthNode::Arm(a) => a.span,
         }
     }
 
@@ -279,10 +294,12 @@ impl<'a> DepthNode<'a> {
                     nth2(i, DepthNode::Expr(iter), DepthNode::Block(body))
                 }
                 StmtKind::Return(Some(e)) => nth1(i, DepthNode::Expr(e)),
+                // v2：范围体不建作用域，但 body 内语句仍计入 AST 深度。
+                StmtKind::DebugScope { body, .. } => body.get(i).map(DepthNode::Stmt),
                 StmtKind::ImportDecl(_) | StmtKind::ExportDecl(_) | StmtKind::Return(None)
                 | StmtKind::Break
                 | StmtKind::Continue
-                | StmtKind::Dump { .. } => None,
+                | StmtKind::EnumDecl(_) => None,
                 StmtKind::Expr(e) => nth1(i, DepthNode::Expr(e)),
             },
             DepthNode::Expr(e) => match &e.node {
@@ -304,6 +321,39 @@ impl<'a> DepthNode<'a> {
                         Some(DepthNode::Expr(callee))
                     } else {
                         args.get(i - 1).map(DepthNode::Expr)
+                    }
+                }
+                // v2：命名实参 + 管道注入都必须计入 AST 深度。
+                ExprKind::CallNamed { callee, args, named, pipe } => {
+                    if i == 0 {
+                        return Some(DepthNode::Expr(callee));
+                    }
+                    let args_len = args.len();
+                    if i <= args_len {
+                        return args.get(i - 1).map(DepthNode::Expr);
+                    }
+                    let named_value_index = i - 1 - args_len;
+                    if named_value_index < named.len() {
+                        return Some(DepthNode::Expr(&named[named_value_index].value));
+                    }
+                    match pipe {
+                        Some(PipeInjection::LastParam(inner)) if named_value_index == named.len() => {
+                            Some(DepthNode::Expr(inner))
+                        }
+                        _ => None,
+                    }
+                }
+                // v2：switch 被匹配值 + 各分支体块 + default 体块。
+                ExprKind::Switch { scrutinee, arms, default } => {
+                    if i == 0 {
+                        return Some(DepthNode::Expr(scrutinee));
+                    }
+                    if i <= arms.len() {
+                        return arms.get(i - 1).map(DepthNode::Arm);
+                    }
+                    match default {
+                        Some(block) if i == arms.len() + 1 => Some(DepthNode::Block(block)),
+                        _ => None,
                     }
                 }
                 ExprKind::Unary { operand, .. } => nth1(i, DepthNode::Expr(operand)),
@@ -353,6 +403,7 @@ impl<'a> DepthNode<'a> {
                 Body::Block(bl) => nth1(i, DepthNode::Block(bl)),
                 Body::Expr(e) => nth1(i, DepthNode::Expr(e)),
             },
+            DepthNode::Arm(a) => nth1(i, DepthNode::Block(&a.body)),
         }
     }
 }
@@ -367,9 +418,10 @@ impl<'a> Parser<'a> {
             tokens,
             pos: 0,
             nl_stack: vec![NlMode::Sig],
-            loop_depth: 0,
+            break_stack: Vec::new(),
             fn_depth: 0,
             cond_restrict: false,
+            deny_placeholder: false,
             group_depth: 0,
             pipe_stack: Vec::new(),
             depth: 0,
@@ -451,6 +503,10 @@ impl<'a> Parser<'a> {
             self.bump();
             Ok(span)
         } else {
+            // v2.0.0：同一逻辑行的 `;` 优先报独占行/迁移错误（§3.2）。
+            if *self.peek() == TokenKind::Semi && !self.semi_alone() {
+                return Err(self.semicolon_error());
+            }
             self.expected_eof.set(matches!(self.peek(), TokenKind::Eof));
             Err(syntax(
                 SyntaxMsg::UnexpectedToken {
@@ -464,6 +520,10 @@ impl<'a> Parser<'a> {
 
     /// 在当前 token 处报 `UnexpectedToken`（期待 `expected`）。
     fn unexpected(&self, expected: &str) -> Box<LzError> {
+        // v2.0.0：同一逻辑行的 `;` 优先报独占行/迁移错误（§3.2）。
+        if *self.peek() == TokenKind::Semi && !self.semi_alone() {
+            return self.semicolon_error();
+        }
         self.expected_eof.set(matches!(self.peek(), TokenKind::Eof));
         syntax(
             SyntaxMsg::UnexpectedToken {
@@ -506,12 +566,18 @@ impl<'a> Parser<'a> {
             self.skip_newlines();
             match self.peek().clone() {
                 TokenKind::Eof | TokenKind::RBrace => break,
+                // v2.0.0：语句位 `;` 开启调试范围；未独占行 → 同行/迁移错误优先。
+                TokenKind::Semi => {
+                    if !self.semi_alone() {
+                        return Err(self.semicolon_error());
+                    }
+                    stmts.push(self.parse_debug_scope()?);
+                }
                 // 语句首 `{` 无裸块特例（A9 / §3.3）：落入正常语句路径，经表达式
                 // 路径的 `parse_struct_lit(None, …)` 解析为匿名 struct 字面量。
                 _ => {
                     let import = matches!(self.peek(), TokenKind::Reserved("import"));
-                    let export = matches!(self.peek(), TokenKind::Ident(n) if n == "export")
-                        && matches!(self.tokens.get(self.pos + 1).map(|t| &t.kind), Some(TokenKind::Ident(_)));
+                    let export = self.is_export_head();
                     if import || export {
                         let span = self.peek_span();
                         if !top_level { return Err(syntax(SyntaxMsg::ModuleDeclTopLevel, span)); }
@@ -519,17 +585,106 @@ impl<'a> Parser<'a> {
                             return Err(syntax(SyntaxMsg::ImportOrder, span));
                         }
                         stmts.push(if import { self.parse_import(span)? } else { self.parse_export(span)? });
-                    } else { stmts.push(self.parse_stmt()?); }
+                    } else { stmts.push(self.parse_stmt(top_level)?); }
                 },
             }
-            // 语句终结检查（§3.2）：下个有效记号必须是 NEWLINE / `}` / EOF。
-            if *self.peek() == TokenKind::Newline {
-                self.skip_newlines();
-            } else if !matches!(self.peek(), TokenKind::Eof | TokenKind::RBrace) {
-                return Err(syntax(SyntaxMsg::TwoStatements, self.peek_span()));
-            }
+            self.expect_stmt_terminator()?;
         }
         Ok(stmts)
+    }
+
+    /// `export` 头部（`export` 是普通 `IDENT`，后随至少一个 `IDENT`）。
+    fn is_export_head(&self) -> bool {
+        matches!(self.peek(), TokenKind::Ident(n) if n == "export")
+            && matches!(
+                self.tokens.get(self.pos + 1).map(|t| &t.kind),
+                Some(TokenKind::Ident(_))
+            )
+    }
+
+    /// 当前 token 是否独占其物理行（仅 `Semi` 有意义；v2.0.0，lexer 计算）。
+    fn semi_alone(&self) -> bool {
+        self.tokens[self.pos].semi_alone
+    }
+
+    /// 语句位 `;` 未通过独占行检查时的诊断（v2.0.0）。
+    ///
+    /// §3.2：同一行紧跟（列 +1）的第二个 `;` → `LegacyDoubleSemi`；
+    /// 其它同行情形 → `DebugSemiNotAlone`。二者**优先于一切位置错误**。
+    fn semicolon_error(&self) -> Box<LzError> {
+        let span = self.peek_span();
+        let legacy = matches!(
+            self.tokens.get(self.pos + 1),
+            Some(next) if next.kind == TokenKind::Semi
+                && next.span.line == span.line
+                && next.span.col == span.col + 1
+        );
+        if legacy {
+            syntax(SyntaxMsg::LegacyDoubleSemi, span)
+        } else {
+            syntax(SyntaxMsg::DebugSemiNotAlone, span)
+        }
+    }
+
+    /// 语句终结检查（§3.2）：下个有效记号必须是 NEWLINE / `}` / EOF。
+    ///
+    /// v2.0.0：若遇 `Semi`（同一逻辑行），必须先走独占行诊断，
+    /// **不得**报通用的 `语句之间必须有换行`（`let x = 1 ;` / `x = 1` 后紧邻分号）。
+    fn expect_stmt_terminator(&mut self) -> R<()> {
+        if *self.peek() == TokenKind::Newline {
+            self.skip_newlines();
+            return Ok(());
+        }
+        if *self.peek() == TokenKind::Semi {
+            debug_assert!(!self.semi_alone(), "独占行 ; 不应出现在语句终结位");
+            return Err(self.semicolon_error());
+        }
+        if matches!(self.peek(), TokenKind::Eof | TokenKind::RBrace) {
+            return Ok(());
+        }
+        Err(syntax(SyntaxMsg::TwoStatements, self.peek_span()))
+    }
+
+    /// 调试范围 `; { NEWLINE | statement } ;`（v2.0.0）。
+    ///
+    /// 同层第一个 `;` 关闭；`}`/EOF 先到 → `UnclosedDebugScope`（span = 开启 `;`）。
+    fn parse_debug_scope(&mut self) -> R<Stmt> {
+        let open_span = self.peek_span();
+        debug_assert!(self.semi_alone());
+        self.bump(); // opening ;
+        let mut body = Vec::new();
+        loop {
+            self.skip_newlines();
+            match self.peek().clone() {
+                TokenKind::Eof => {
+                    // REPL：未闭合范围并入 `Incomplete`（不是硬错误）。
+                    self.expected_eof.set(true);
+                    return Err(syntax(SyntaxMsg::UnclosedDebugScope, open_span));
+                }
+                TokenKind::RBrace => {
+                    return Err(syntax(SyntaxMsg::UnclosedDebugScope, open_span));
+                }
+                TokenKind::Semi => {
+                    if !self.semi_alone() {
+                        return Err(self.semicolon_error());
+                    }
+                    let close_span = self.peek_span();
+                    self.bump();
+                    return Ok(Spanned::new(
+                        StmtKind::DebugScope { body, close_span },
+                        open_span,
+                    ));
+                }
+                _ => {
+                    // `import` / `export` 不允许出现在范围内（模块声明只能直接顶层）。
+                    if matches!(self.peek(), TokenKind::Reserved("import")) || self.is_export_head() {
+                        return Err(syntax(SyntaxMsg::ModuleDeclTopLevel, self.peek_span()));
+                    }
+                    body.push(self.parse_stmt(false)?);
+                    self.expect_stmt_terminator()?;
+                }
+            }
+        }
     }
 
     fn module_ident(&mut self) -> R<(String, Span)> {
@@ -560,8 +715,10 @@ impl<'a> Parser<'a> {
         Ok(Spanned::new(StmtKind::ExportDecl(ExportDecl { names }), span))
     }
 
-    /// 解析一条语句（`let` / `var` 声明、控制流、赋值、表达式语句；`;` → `LoneSemicolon`）。
-    fn parse_stmt(&mut self) -> R<Stmt> {
+    /// 解析一条语句（`let` / `var` 声明、控制流、赋值、表达式语句；`;` 由语句序列层配对）。
+    ///
+    /// `top_level` = 直接位于 Program 语句序列（`enum` 的唯一合法位置；REPL cell 顶层同）。
+    fn parse_stmt(&mut self, top_level: bool) -> R<Stmt> {
         let span = self.peek_span();
         match self.peek().clone() {
             TokenKind::KwLet | TokenKind::KwVar => self.parse_decl(span),
@@ -575,13 +732,16 @@ impl<'a> Parser<'a> {
                 self.parse_fn_decl(span)
             }
             TokenKind::KwStruct => self.parse_struct_decl(span),
-            // `;;` → `Dump` 节点（§10.5 / §10.6）：scope 填哨兵 `ScopeId(0)`，
-            // evaluator 执行时忽略该字段、以运行时当前作用域为准。
-            TokenKind::Dump => {
-                self.bump();
-                Ok(Spanned::new(StmtKind::Dump { scope: ScopeId(0) }, span))
+            // v2.0.0：`enum` 只能直接位于 Program（含 REPL cell 顶层）。
+            TokenKind::Reserved("enum") => {
+                if !top_level {
+                    return Err(syntax(SyntaxMsg::EnumTopLevelOnly, span));
+                }
+                self.parse_enum_decl(span)
             }
-            TokenKind::Semi => Err(syntax(SyntaxMsg::LoneSemicolon, span)),
+            // `;` 由 `parse_stmt_seq` / `parse_debug_scope` 配对消费；可达此处说明
+            // 语句序列层未处理（防御，保持既有诊断）。
+            TokenKind::Semi => Err(syntax(SyntaxMsg::DebugSemiNotAlone, span)),
             _ => {
                 // `assign_stmt = lvalue , assign_op , expression`（§7；A21 先试 lvalue 头部）。
                 if let Some((target, op)) = self.try_parse_assign_head() {
@@ -813,6 +973,11 @@ impl<'a> Parser<'a> {
             self.skip_ign_newlines();
             match self.peek().clone() {
                 TokenKind::Ident(name) => {
+                    let name_span = self.peek_span();
+                    // §33.1（v2.0.0）：形参重名 → SyntaxError（解析期）。
+                    if params.iter().any(|p| p == &name) {
+                        return Err(syntax(SyntaxMsg::DuplicateParamName { name }, name_span));
+                    }
                     self.bump();
                     params.push(name);
                 }
@@ -839,7 +1004,10 @@ impl<'a> Parser<'a> {
     fn parse_fn_body(&mut self) -> R<Body> {
         self.fn_depth += 1;
         self.pipe_stack.push(PipeCtx::Barrier);
+        // v2.0.0：函数体是 `break` / `continue` 目标屏障。
+        self.break_stack.push(BreakTarget::Barrier);
         let result = self.parse_body_forms();
+        self.break_stack.pop();
         self.pipe_stack.pop();
         self.fn_depth -= 1;
         result
@@ -873,7 +1041,9 @@ impl<'a> Parser<'a> {
     fn parse_arrow_fn_body(&mut self) -> R<Body> {
         self.fn_depth += 1;
         self.pipe_stack.push(PipeCtx::Barrier);
+        self.break_stack.push(BreakTarget::Barrier);
         let result = self.parse_arrow_body();
+        self.break_stack.pop();
         self.pipe_stack.pop();
         self.fn_depth -= 1;
         result
@@ -948,6 +1118,95 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// `enum Name { A = "a", … }`（v2.0.0；只允许 Program 顶层）。
+    ///
+    /// 成员值必须是**非插值**字符串；省略 = 成员名原文。成员名/值唯一（解析期，比较原始字符串）。
+    fn parse_enum_decl(&mut self, span: Span) -> R<Stmt> {
+        self.bump(); // enum
+        let (name, name_span) = match self.peek().clone() {
+            TokenKind::Ident(name) => {
+                let s = self.peek_span();
+                self.bump();
+                (name, s)
+            }
+            _ => return Err(self.unexpected("枚举名")),
+        };
+        self.skip_newlines(); // §3.5：块前允许换行
+        let brace = self.peek_span();
+        self.expect(&TokenKind::LBrace)?;
+        self.nl_stack.push(NlMode::Ign);
+        self.enter_nesting(brace)?;
+        let mut members: Vec<EnumMember> = Vec::new();
+        let mut seen_names = std::collections::HashSet::new();
+        let mut seen_values = std::collections::HashSet::new();
+        loop {
+            self.skip_ign_newlines();
+            if *self.peek() == TokenKind::RBrace {
+                break;
+            }
+            let member_span = self.peek_span();
+            let member_name = match self.peek().clone() {
+                TokenKind::Ident(n) => {
+                    self.bump();
+                    n
+                }
+                _ => return Err(self.unexpected("枚举成员名")),
+            };
+            if !seen_names.insert(member_name.clone()) {
+                return Err(syntax(
+                    SyntaxMsg::EnumDuplicateName { name: member_name },
+                    member_span,
+                ));
+            }
+            self.skip_ign_newlines();
+            let (value, value_span) = if *self.peek() == TokenKind::Assign {
+                self.bump(); // =
+                let value_span = self.peek_span();
+                if *self.peek() != TokenKind::StrBegin {
+                    return Err(syntax(SyntaxMsg::EnumValueNotString, value_span));
+                }
+                let parsed = self.parse_string(value_span)?;
+                match parsed.node {
+                    ExprKind::Str(s) => (s, value_span),
+                    // 含插值（`${…}`）→ 不是“非插值字符串字面量”。
+                    _ => return Err(syntax(SyntaxMsg::EnumValueNotString, value_span)),
+                }
+            } else {
+                (member_name.clone(), member_span)
+            };
+            if !seen_values.insert(value.clone()) {
+                return Err(syntax(
+                    SyntaxMsg::EnumDuplicateValue { value },
+                    value_span,
+                ));
+            }
+            members.push(EnumMember {
+                name: member_name,
+                name_span: member_span,
+                value,
+                value_span,
+            });
+            self.skip_ign_newlines();
+            if *self.peek() == TokenKind::Comma {
+                self.bump();
+                self.skip_ign_newlines();
+                if *self.peek() == TokenKind::RBrace {
+                    break; // 尾逗号
+                }
+                continue;
+            }
+            break;
+        }
+        self.leave_nesting();
+        self.skip_ign_newlines();
+        self.expect(&TokenKind::RBrace)?;
+        self.nl_stack.pop();
+        Ok(Spanned::new(
+            StmtKind::EnumDecl(EnumDecl { span, name, name_span, members }),
+            span,
+        ))
+    }
+
     /// 块 `{ ... }`：压入 `SIG` 模式，解析到匹配的 `}`。
     fn parse_block(&mut self) -> R<Block> {
         let span = self.peek_span(); // `{`
@@ -960,7 +1219,7 @@ impl<'a> Parser<'a> {
         let stmts = stmts?;
         self.expect(&TokenKind::RBrace)?;
         self.nl_stack.pop();
-        Ok(Block { span, stmts })
+        Ok(Block::new(span, stmts))
     }
 
     // ------------------------------------------------------------------
@@ -993,6 +1252,159 @@ impl<'a> Parser<'a> {
         ))
     }
 
+    /// `switch <expr> { case <const> <block> … [default <block>] }`（v2.0.0）。
+    ///
+    /// - 被匹配位走 NO_BRACE_LITERAL（与 `if` 条件相同）；`{` 前允许换行（§3.5）。
+    /// - 分支体是块；`default` 至多一个且必须最后；分支之间 ≥1 NEWLINE。
+    /// - 重复/非标量/枚举解析等运行期检查留给 evaluator。
+    fn parse_switch_expr(&mut self, span: Span) -> R<Expr> {
+        self.bump(); // switch
+        let scrutinee = self.parse_cond(span)?;
+        self.skip_newlines(); // §3.5：块前允许换行
+        let open = self.peek_span();
+        self.expect(&TokenKind::LBrace)?;
+        self.nl_stack.push(NlMode::Sig);
+        self.enter_nesting(open)?;
+        // `switch` 不充当 break 目标（`break` 穿过它 → SwitchBreakInArm）。
+        self.break_stack.push(BreakTarget::Switch);
+        let arms = self.parse_switch_arms();
+        self.break_stack.pop();
+        self.leave_nesting();
+        let (arms, default) = arms?;
+        self.skip_newlines();
+        self.expect(&TokenKind::RBrace)?;
+        self.nl_stack.pop();
+        Ok(Spanned::new(
+            ExprKind::Switch { scrutinee: Box::new(scrutinee), arms, default },
+            span,
+        ))
+    }
+
+    /// `switch` 分支表（`{` 之后，`}` 不消费）。返回 `(arms, default)`。
+    fn parse_switch_arms(&mut self) -> R<(Vec<SwitchArm>, Option<Block>)> {
+        let mut arms = Vec::new();
+        let mut default: Option<Block> = None;
+        loop {
+            self.skip_newlines();
+            match self.peek().clone() {
+                TokenKind::RBrace => break,
+                TokenKind::Ident(name) if name == "default" => {
+                    let kw_span = self.peek_span();
+                    if default.is_some() {
+                        return Err(syntax(SyntaxMsg::SwitchDefaultNotLast, kw_span));
+                    }
+                    self.bump(); // default
+                    self.skip_newlines(); // §32.4：`default` 与体块之间允许换行
+                    default = Some(self.parse_block()?);
+                    // `default` 必须最后：其后只允许 NEWLINE 与 `}`。
+                    self.skip_newlines();
+                    if *self.peek() != TokenKind::RBrace {
+                        return Err(syntax(SyntaxMsg::SwitchDefaultNotLast, self.peek_span()));
+                    }
+                }
+                TokenKind::Ident(name) if name == "case" => {
+                    if default.is_some() {
+                        return Err(syntax(SyntaxMsg::SwitchDefaultNotLast, self.peek_span()));
+                    }
+                    arms.push(self.parse_case_arm()?);
+                    // 分支之间 ≥1 NEWLINE（与语句一致）。
+                    if *self.peek() == TokenKind::Newline {
+                        self.skip_newlines();
+                    } else if *self.peek() != TokenKind::RBrace {
+                        return Err(syntax(SyntaxMsg::TwoStatements, self.peek_span()));
+                    }
+                }
+                _ => return Err(self.unexpected("case、default 或 '}'")),
+            }
+        }
+        Ok((arms, default))
+    }
+
+    /// 一个 `case <const> <block>` 分支。
+    fn parse_case_arm(&mut self) -> R<SwitchArm> {
+        let case_span = self.peek_span();
+        self.bump(); // case
+        let value = self.parse_case_const()?;
+        self.skip_newlines(); // §32.4：`case`/`default` 与体块之间允许换行
+        if *self.peek() != TokenKind::LBrace {
+            // `case 1 + 1` / 缺体块：标签不是常量。
+            return Err(syntax(SyntaxMsg::CaseValueNotConst, value.span));
+        }
+        let body = self.parse_block()?;
+        Ok(SwitchArm { value, body, span: case_span })
+    }
+
+    /// `case_const = ([ "-" ] INT) | STRING | true | false | nil | IDENT "." IDENT`。
+    fn parse_case_const(&mut self) -> R<CaseValue> {
+        let span = self.peek_span();
+        let kind = match self.peek().clone() {
+            TokenKind::Minus => {
+                self.bump();
+                match self.peek().clone() {
+                    TokenKind::Int(text) => {
+                        self.bump();
+                        // §32.4：`-9223372036854775808` 复用 i64::MIN 特判。
+                        if int_magnitude(&text) == Some(1u128 << 63) {
+                            CaseValueKind::Int(i64::MIN)
+                        } else {
+                            let n = parse_int(&text)
+                                .ok_or_else(|| syntax(SyntaxMsg::IntegerOutOfRange, span))?;
+                            CaseValueKind::Int(-n)
+                        }
+                    }
+                    _ => return Err(syntax(SyntaxMsg::CaseValueNotConst, span)),
+                }
+            }
+            TokenKind::Int(text) => {
+                self.bump();
+                let n = parse_int(&text)
+                    .ok_or_else(|| syntax(SyntaxMsg::IntegerOutOfRange, span))?;
+                CaseValueKind::Int(n)
+            }
+            TokenKind::StrBegin => {
+                let parsed = self.parse_string(span)?;
+                match parsed.node {
+                    ExprKind::Str(s) => CaseValueKind::Str(s),
+                    // 插值字符串 / 表达式 → 不是常量。
+                    _ => return Err(syntax(SyntaxMsg::CaseValueNotConst, span)),
+                }
+            }
+            TokenKind::KwTrue => {
+                self.bump();
+                CaseValueKind::Bool(true)
+            }
+            TokenKind::KwFalse => {
+                self.bump();
+                CaseValueKind::Bool(false)
+            }
+            TokenKind::KwNil => {
+                self.bump();
+                CaseValueKind::Nil
+            }
+            TokenKind::Ident(enum_name) => {
+                self.bump();
+                if *self.peek() != TokenKind::Dot {
+                    return Err(syntax(SyntaxMsg::CaseValueNotConst, span));
+                }
+                self.bump(); // .
+                let member = match self.peek().clone() {
+                    TokenKind::Ident(m) => {
+                        self.bump();
+                        m
+                    }
+                    _ => return Err(syntax(SyntaxMsg::CaseValueNotConst, span)),
+                };
+                // 三段（`m.E.M`）或其它表达式 → 解析期不是常量。
+                if *self.peek() == TokenKind::Dot {
+                    return Err(syntax(SyntaxMsg::CaseValueNotConst, span));
+                }
+                CaseValueKind::EnumMember { enum_name, member }
+            }
+            _ => return Err(syntax(SyntaxMsg::CaseValueNotConst, span)),
+        };
+        Ok(CaseValue { kind, span })
+    }
+
     /// `else` 分支（§3.5）：跳过换行看 `else`；命中则消费并解析
     /// `else if`（递归）或 `else { ... }`；未命中回退游标与模式栈。
     fn try_parse_else(&mut self) -> R<Option<ElseBranch>> {
@@ -1020,9 +1432,9 @@ impl<'a> Parser<'a> {
         self.bump(); // while
         let cond = self.parse_cond(span)?;
         self.skip_newlines();
-        self.loop_depth += 1;
+        self.break_stack.push(BreakTarget::Loop);
         let body = self.parse_block()?;
-        self.loop_depth -= 1;
+        self.break_stack.pop();
         Ok(Spanned::new(StmtKind::While { cond, body }, span))
     }
 
@@ -1039,9 +1451,9 @@ impl<'a> Parser<'a> {
         self.expect(&TokenKind::KwIn)?;
         let iter = self.parse_cond(span)?;
         self.skip_newlines();
-        self.loop_depth += 1;
+        self.break_stack.push(BreakTarget::Loop);
         let body = self.parse_block()?;
-        self.loop_depth -= 1;
+        self.break_stack.pop();
         Ok(Spanned::new(StmtKind::For { var, iter, body }, span))
     }
 
@@ -1058,14 +1470,39 @@ impl<'a> Parser<'a> {
         Ok(Spanned::new(StmtKind::Return(value), span))
     }
 
-    /// `break` / `continue`（§7；循环外 → `BreakContinueOutsideLoop`）。
+    /// `break` / `continue`（v2.0.0）：目标栈区分 `Loop` / `Switch` / `Barrier`。
+    ///
+    /// - `break`：最近目标为 `Loop` → 合法；先遇 `Switch` → `SwitchBreakInArm`；
+    ///   先遇函数体 `Barrier` 或栈空 → 既有“只能出现在循环体内”。
+    /// - `continue`：越过 `Switch` 找最近 `Loop`；遇 `Barrier` / 栈空 → 同上错误。
     fn parse_break_continue(&mut self, span: Span) -> R<Stmt> {
         let kw = match self.peek() {
             TokenKind::KwBreak => "break",
             TokenKind::KwContinue => "continue",
             _ => unreachable!("调用方保证当前是 break/continue"),
         };
-        if self.loop_depth == 0 {
+        let mut allowed = false;
+        let mut break_in_arm = false;
+        for target in self.break_stack.iter().rev() {
+            match target {
+                BreakTarget::Loop => {
+                    allowed = true;
+                    break;
+                }
+                BreakTarget::Switch => {
+                    if kw == "break" {
+                        break_in_arm = true;
+                        break;
+                    }
+                    // `continue` 仍指向最近循环：越过 switch 帧。
+                }
+                BreakTarget::Barrier => break,
+            }
+        }
+        if break_in_arm {
+            return Err(syntax(SyntaxMsg::SwitchBreakInArm, span));
+        }
+        if !allowed {
             return Err(syntax(
                 SyntaxMsg::BreakContinueOutsideLoop { kw: kw.to_string() },
                 span,
@@ -1083,7 +1520,11 @@ impl<'a> Parser<'a> {
     /// （`if` / `while` / `for`）的起始 `Span`（第 1001 层即在此报错）。
     fn parse_cond(&mut self, opener: Span) -> R<Expr> {
         let saved = self.cond_restrict;
+        let saved_group = self.group_depth;
         self.cond_restrict = true;
+        // NO_BRACE_LITERAL 的“最外层”是**相对条件表达式自身**：即使整个 if/switch
+        // 位于外层 `(` / `[` 内（如 `f(if c { … } else { … })`），其条件位同样生效。
+        self.group_depth = 0;
         let result = match self.enter_nesting(opener) {
             Ok(()) => {
                 let e = self.parse_expr();
@@ -1092,6 +1533,7 @@ impl<'a> Parser<'a> {
             }
             Err(e) => Err(e),
         };
+        self.group_depth = saved_group;
         self.cond_restrict = saved;
         result
     }
@@ -1303,8 +1745,9 @@ impl<'a> Parser<'a> {
                     span,
                 ))
             }
-            // §7 `unary = … | if_expr | lambda`：`if` 可作表达式（P3 验收 bug-03 修复）。
+            // §7 `unary = … | if_expr | switch_expr | lambda`：均为**表达式**。
             TokenKind::KwIf => self.parse_if_expr(span),
+            TokenKind::Reserved("switch") => self.parse_switch_expr(span),
             TokenKind::KwFn => self.parse_fn_lambda(span),
             TokenKind::LParen => match self.try_parse_arrow_lambda(span)? {
                 Some(lambda) => Ok(lambda),
@@ -1377,14 +1820,27 @@ impl<'a> Parser<'a> {
                     self.pipe_call_args_enter(); // §4.3：`_` 在调用实参位才合法
                     // §3.8：进入调用实参表子结构 +1。
                     self.enter_nesting(open_span)?;
-                    let args = self.parse_args(TokenKind::RParen);
+                    // v2.0.0：调用实参表支持命名实参（数组仍用 `parse_args`）。
+                    let parsed = self.parse_call_args();
                     self.leave_nesting();
-                    let args = args?;
+                    let (args, named) = parsed?;
                     self.pipe_call_args_leave();
                     self.expect(&TokenKind::RParen)?;
                     self.group_depth -= 1;
                     self.nl_stack.pop();
-                    expr = Spanned::new(ExprKind::Call { callee: Box::new(expr), args }, span);
+                    expr = if named.is_empty() {
+                        Spanned::new(ExprKind::Call { callee: Box::new(expr), args }, span)
+                    } else {
+                        Spanned::new(
+                            ExprKind::CallNamed {
+                                callee: Box::new(expr),
+                                args,
+                                named,
+                                pipe: None,
+                            },
+                            span,
+                        )
+                    };
                 }
                 // 索引 `object [ expr ]`。
                 TokenKind::LBracket => {
@@ -1480,7 +1936,12 @@ impl<'a> Parser<'a> {
             }
             TokenKind::LBracket => self.parse_array(span),
             // `_` 占位符（§4.3）：仅管道 RHS 调用实参位合法，见 `placeholder_state`。
-            TokenKind::Placeholder => match self.placeholder_state() {
+            TokenKind::Placeholder => {
+                // v2.0.0：命名实参的 value 内禁止 `_`（含其嵌套调用实参）。
+                if self.deny_placeholder {
+                    return Err(syntax(SyntaxMsg::NamedValuePlaceholder, span));
+                }
+                match self.placeholder_state() {
                 PlaceholderState::Legal => {
                     self.bump();
                     if let Some(PipeCtx::Rhs { placeholder, .. }) = self.pipe_stack.last_mut() {
@@ -1494,7 +1955,8 @@ impl<'a> Parser<'a> {
                     Err(syntax(SyntaxMsg::PipeMultiplePlaceholder, span))
                 }
                 PlaceholderState::Illegal => Err(syntax(SyntaxMsg::PlaceholderPosition, span)),
-            },
+                }
+            }
             TokenKind::LBrace => {
                 if self.no_brace_literal() {
                     // §3.4：条件 / 可迭代位最外层的裸 `{` 终止表达式；此处表达式
@@ -1587,6 +2049,66 @@ impl<'a> Parser<'a> {
         self.group_depth -= 1;
         self.nl_stack.pop();
         Ok(Spanned::new(inner.node, span))
+    }
+
+    /// 调用实参表（v2.0.0）：位置实参全部在前，命名实参在后；尾逗号可选。
+    ///
+    /// - 命名后出现位置实参 → `NamedAfterPositional`；
+    /// - 同调用命名重复 → `DuplicateNamedArg`；
+    /// - `self:` → `SelfNamedArg`（`self` 是关键字，不是 `IDENT`）；
+    /// - 命名值内禁止 `_` → `NamedValuePlaceholder`（嵌套调用实参同样禁止）。
+    fn parse_call_args(&mut self) -> R<(Vec<Expr>, Vec<NamedArg>)> {
+        let mut args: Vec<Expr> = Vec::new();
+        let mut named: Vec<NamedArg> = Vec::new();
+        let mut saw_named = false;
+        self.skip_ign_newlines();
+        if *self.peek() == TokenKind::RParen {
+            return Ok((args, named));
+        }
+        loop {
+            self.skip_ign_newlines();
+            // `self:` —— 关键字作命名实参名。
+            if *self.peek() == TokenKind::KwSelf
+                && matches!(self.peek_next(), Some(TokenKind::Colon))
+            {
+                return Err(syntax(SyntaxMsg::SelfNamedArg, self.peek_span()));
+            }
+            let named_head = match self.peek().clone() {
+                TokenKind::Ident(name) if matches!(self.peek_next(), Some(TokenKind::Colon)) => {
+                    Some((name, self.peek_span()))
+                }
+                _ => None,
+            };
+            if let Some((name, name_span)) = named_head {
+                if named.iter().any(|n| n.name == name) {
+                    return Err(syntax(SyntaxMsg::DuplicateNamedArg { name }, name_span));
+                }
+                self.bump(); // name
+                self.bump(); // :
+                let saved = self.deny_placeholder;
+                self.deny_placeholder = true;
+                let value = self.parse_expr();
+                self.deny_placeholder = saved;
+                named.push(NamedArg { name, name_span, value: value? });
+                saw_named = true;
+            } else {
+                if saw_named {
+                    return Err(syntax(SyntaxMsg::NamedAfterPositional, self.peek_span()));
+                }
+                args.push(self.parse_expr()?);
+            }
+            self.skip_ign_newlines();
+            if *self.peek() == TokenKind::Comma {
+                self.bump();
+                self.skip_ign_newlines();
+                if *self.peek() == TokenKind::RParen {
+                    break; // 尾逗号
+                }
+                continue;
+            }
+            break;
+        }
+        Ok((args, named))
     }
 
     /// `args = expression , { "," , expression } , [ "," ]`（§7；A8）。
@@ -1744,10 +2266,11 @@ fn int_magnitude(text: &str) -> Option<u128> {
     u128::from_str_radix(digits, radix).ok()
 }
 
-/// §4.3 管道脱糖：`L |> F(args)` 生成 `Call`。
+/// §4.3 管道脱糖：`L |> F(args)` 生成 `Call` / `CallNamed`（v2.0.0）。
 ///
-/// - 恰有一个 `_` → 原位替换为 `L`（`replace_placeholder`）；
-/// - 无 `_` 且右侧是调用 → `L` **追加为末参**（data-last）；
+/// - 恰有一个 `_` → 原位替换为 `L`（`replace_placeholder`；`pipe = None`）；
+/// - 无 `_` 且右侧是**带命名实参**的调用 → `CallNamed.pipe = Some(LastParam(L))`；
+/// - 无 `_` 且右侧是普通调用 → `L` **追加为末参**（v1 data-last）；
 /// - 无 `_` 且右侧非调用（函数名 / 方法 / lambda）→ `R(L)`。
 ///
 /// 生成节点的 `span` 取管道左侧起始位置（与二元层「最左操作数」同规）。
@@ -1761,6 +2284,12 @@ fn desugar_pipe(left: Expr, rhs: Expr, placeholder: Option<Span>, span: Span) ->
                 args.push(left);
                 ExprKind::Call { callee, args }
             }
+            ExprKind::CallNamed { callee, args, named, .. } => ExprKind::CallNamed {
+                callee,
+                args,
+                named,
+                pipe: Some(PipeInjection::LastParam(Box::new(left))),
+            },
             _ => ExprKind::Call {
                 callee: Box::new(rhs),
                 args: vec![left],
@@ -1772,9 +2301,9 @@ fn desugar_pipe(left: Expr, rhs: Expr, placeholder: Option<Span>, span: Span) ->
 
 /// 把管道 RHS 中的占位哨兵（`Ident("_")`，仅由管道实参位产生）替换为 `with`。
 ///
-/// `_` 只可能出现在调用实参位（解析期保证），故沿实参可嵌套的节点（`Call` /
-/// 数组 / struct 字面量 / 插值字符串 / 后缀 / 一元 / 二元 / 逻辑）深入即可；
-/// lambda 体内的 `_` 解析期即被 `Barrier` 拒绝（§4.3 规则 6），故不进入 `Lambda`。
+/// `_` 只可能出现在调用实参位（解析期保证），但该实参位可嵌套在任意表达式中
+/// （含 `if`/`switch` 的分支块、数组 / struct 字面量 / 插值字符串），故必须递归；
+/// lambda 体内的 `_` 解析期即被 `Barrier` 拒绝（§4.3 规则 6），不进入 `Lambda`。
 fn replace_placeholder(expr: Expr, with: &Expr) -> Expr {
     let span = expr.span;
     let node = match expr.node {
@@ -1822,6 +2351,27 @@ fn replace_placeholder(expr: Expr, with: &Expr) -> Expr {
                 .map(|a| replace_placeholder(a, with))
                 .collect(),
         },
+        // v2.0.0：命名实参调用（含管道注入位）同样要替换。
+        ExprKind::CallNamed { callee, args, named, pipe } => ExprKind::CallNamed {
+            callee: Box::new(replace_placeholder(*callee, with)),
+            args: args
+                .into_iter()
+                .map(|a| replace_placeholder(a, with))
+                .collect(),
+            named: named
+                .into_iter()
+                .map(|n| NamedArg {
+                    name: n.name,
+                    name_span: n.name_span,
+                    value: replace_placeholder(n.value, with),
+                })
+                .collect(),
+            pipe: pipe.map(|p| match p {
+                PipeInjection::LastParam(inner) => {
+                    PipeInjection::LastParam(Box::new(replace_placeholder(*inner, with)))
+                }
+            }),
+        },
         ExprKind::Unary { op, operand } => ExprKind::Unary {
             op,
             operand: Box::new(replace_placeholder(*operand, with)),
@@ -1836,10 +2386,139 @@ fn replace_placeholder(expr: Expr, with: &Expr) -> Expr {
             left: Box::new(replace_placeholder(*left, with)),
             right: Box::new(replace_placeholder(*right, with)),
         },
-        // 字面量 / SelfRef / If / Lambda：不可能含占位符。
+        // v2.0.0：`if` / `switch` 的条件与分支块内也可能有调用实参位。
+        ExprKind::If(IfExpr { cond, then_block, else_branch }) => ExprKind::If(IfExpr {
+            cond: Box::new(replace_placeholder(*cond, with)),
+            then_block: replace_in_block(then_block, with),
+            else_branch: else_branch.map(|b| match b {
+                ElseBranch::If(e) => {
+                    ElseBranch::If(Box::new(replace_placeholder(*e, with)))
+                }
+                ElseBranch::Block(bl) => ElseBranch::Block(replace_in_block(bl, with)),
+            }),
+        }),
+        ExprKind::Switch { scrutinee, arms, default } => ExprKind::Switch {
+            scrutinee: Box::new(replace_placeholder(*scrutinee, with)),
+            arms: arms
+                .into_iter()
+                .map(|a| SwitchArm {
+                    value: a.value,
+                    body: replace_in_block(a.body, with),
+                    span: a.span,
+                })
+                .collect(),
+            default: default.map(|b| replace_in_block(b, with)),
+        },
+        // 字面量 / SelfRef / Lambda：lambda 体是 `_` 屏障。
         other => other,
     };
     Spanned::new(node, span)
+}
+
+/// 在块内递归替换占位哨兵（`_` 可能位于块内嵌套调用实参位）。
+fn replace_in_block(block: Block, with: &Expr) -> Block {
+    let Block { span, stmts, label } = block;
+    Block {
+        span,
+        stmts: stmts.into_iter().map(|s| replace_in_stmt(s, with)).collect(),
+        label,
+    }
+}
+
+/// 在语句内递归替换占位哨兵。
+fn replace_in_stmt(stmt: Stmt, with: &Expr) -> Stmt {
+    let span = stmt.span;
+    let node = match stmt.node {
+        StmtKind::Decl { mutable, name, init } => StmtKind::Decl {
+            mutable,
+            name,
+            init: replace_placeholder(init, with),
+        },
+        StmtKind::RecordDecl { bindings, init } => StmtKind::RecordDecl {
+            bindings,
+            init: replace_placeholder(init, with),
+        },
+        StmtKind::Assign { target, op, value } => StmtKind::Assign {
+            target: replace_in_lvalue(target, with),
+            op,
+            value: replace_placeholder(value, with),
+        },
+        StmtKind::FnDecl(f) => StmtKind::FnDecl(FnDecl {
+            span: f.span,
+            name: f.name,
+            params: f.params,
+            body: replace_in_body(f.body, with),
+        }),
+        StmtKind::StructDecl(sd) => StmtKind::StructDecl(StructDecl {
+            span: sd.span,
+            name: sd.name,
+            members: sd
+                .members
+                .into_iter()
+                .map(|m| match m {
+                    StructMember::Method(f) => StructMember::Method(FnDecl {
+                        span: f.span,
+                        name: f.name,
+                        params: f.params,
+                        body: replace_in_body(f.body, with),
+                    }),
+                    StructMember::Field(fi) => StructMember::Field(FieldInit {
+                        span: fi.span,
+                        name: fi.name,
+                        value: replace_placeholder(fi.value, with),
+                    }),
+                })
+                .collect(),
+        }),
+        StmtKind::If(e) => StmtKind::If(replace_placeholder(e, with)),
+        StmtKind::While { cond, body } => StmtKind::While {
+            cond: replace_placeholder(cond, with),
+            body: replace_in_block(body, with),
+        },
+        StmtKind::For { var, iter, body } => StmtKind::For {
+            var,
+            iter: replace_placeholder(iter, with),
+            body: replace_in_block(body, with),
+        },
+        StmtKind::Return(Some(e)) => StmtKind::Return(Some(replace_placeholder(e, with))),
+        StmtKind::DebugScope { body, close_span } => StmtKind::DebugScope {
+            body: body.into_iter().map(|s| replace_in_stmt(s, with)).collect(),
+            close_span,
+        },
+        StmtKind::Expr(e) => StmtKind::Expr(replace_placeholder(e, with)),
+        // Import/Export/Enum/Break/Continue/Return(None)：不含实参位。
+        other => other,
+    };
+    Spanned::new(node, span)
+}
+
+/// 函数体（块 / 表达式）内替换占位哨兵（lambda 体不会被调用：见 `replace_placeholder`）。
+fn replace_in_body(body: Body, with: &Expr) -> Body {
+    match body {
+        Body::Block(b) => Body::Block(replace_in_block(b, with)),
+        Body::Expr(e) => Body::Expr(replace_placeholder(e, with)),
+    }
+}
+
+/// lvalue 的下标表达式内替换占位哨兵。
+fn replace_in_lvalue(lvalue: Lvalue, with: &Expr) -> Lvalue {
+    Lvalue {
+        span: lvalue.span,
+        base: lvalue.base,
+        path: lvalue
+            .path
+            .into_iter()
+            .map(|seg| LvalueSeg {
+                span: seg.span,
+                kind: match seg.kind {
+                    LvalueSegKind::Index(e) => {
+                        LvalueSegKind::Index(replace_placeholder(e, with))
+                    }
+                    LvalueSegKind::Field(name) => LvalueSegKind::Field(name),
+                },
+            })
+            .collect(),
+    }
 }
 
 /// 解析浮点字面量原文（允许 `_` 分隔，§2.7）。
@@ -1945,7 +2624,6 @@ fn token_desc(kind: &TokenKind) -> String {
         TokenKind::KwFalse => "false",
         TokenKind::KwNil => "nil",
         TokenKind::KwSelf => "self",
-        TokenKind::Dump => ";;",
         TokenKind::Semi => ";",
         TokenKind::Arrow => "=>",
         TokenKind::EqEq => "==",
@@ -1990,7 +2668,6 @@ fn token_desc(kind: &TokenKind) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::env::ScopeId;
     use crate::error::LzError;
 
     fn t30_parse(text: &str) -> R<Program> {
@@ -2075,6 +2752,16 @@ mod tests {
         Token {
             kind,
             span: Span::new(line, col),
+            semi_alone: true,
+        }
+    }
+
+    /// 显式指定 `semi_alone` 的 `Semi` 记号（v2.0.0 测试用）。
+    fn tok_semi(line: u32, col: u32, alone: bool) -> Token {
+        Token {
+            kind: TokenKind::Semi,
+            span: Span::new(line, col),
+            semi_alone: alone,
         }
     }
 
@@ -2288,13 +2975,14 @@ mod tests {
     }
 
     #[test]
-    fn lone_semicolon_is_error() {
+    fn lone_semicolon_opens_unclosed_debug_scope() {
+        // v2.0.0：单个 `;`（独占行）开启调试范围；EOF 前无配对 → 未闭合。
         let err = parse(&[
             tok(TokenKind::Semi, 1, 1),
             tok(TokenKind::Eof, 1, 2),
         ])
         .unwrap_err();
-        assert_syntax(&err, SyntaxMsg::LoneSemicolon, 1, 1);
+        assert_syntax(&err, SyntaxMsg::UnclosedDebugScope, 1, 1);
     }
 
     #[test]
@@ -4915,57 +5603,16 @@ mod tests {
         assert_syntax(&err, SyntaxMsg::TwoStatements, 1, 9);
     }
 
-    // ======================================================================
-    // 第六批：`;;` → Dump 节点
-    // ======================================================================
+    // `;;`（v1 Dump）测试已按 v2.0.0 重写至隔离 harness 的 `front_tests`
+    // （调试范围配对/未闭合/同行/迁移消息）。
 
     #[test]
-    fn dump_statement_builds_dump_node_with_sentinel_scope() {
-        let p = parse(&[
-            tok(TokenKind::Dump, 1, 1),
-            tok(TokenKind::Eof, 1, 3),
-        ])
-        .unwrap();
-        assert_eq!(p.stmts.len(), 1);
-        assert_eq!(p.stmts[0].span, Span::new(1, 1));
-        match &p.stmts[0].node {
-            StmtKind::Dump { scope } => assert_eq!(*scope, ScopeId(0)),
-            other => panic!("应为 Dump，得到 {other:?}"),
-        }
-    }
-
-    #[test]
-    fn dump_inside_block_is_legal() {
-        // bug-07 / A9：`;;` 在**真块体**（`fn` body）内仍合法（A10 不变）；
-        // 语句首 `{ ;; }` 现为 `SyntaxError`（`;;` 不能出现在 struct 字面量
-        // 成员表内）。见 DECISIONS.md「bug-20260924-07 裁定」。
-        let p = parse(&[
-            tok(TokenKind::KwFn, 1, 1),
-            tok(TokenKind::Ident("f".into()), 1, 4),
-            tok(TokenKind::LParen, 1, 5),
-            tok(TokenKind::RParen, 1, 6),
-            tok(TokenKind::LBrace, 1, 8),
-            tok(TokenKind::Dump, 1, 10),
-            tok(TokenKind::Newline, 1, 12),
-            tok(TokenKind::RBrace, 1, 13),
-            tok(TokenKind::Eof, 1, 14),
-        ])
-        .unwrap();
-        assert_eq!(p.stmts.len(), 1);
-        match &p.stmts[0].node {
-            StmtKind::FnDecl(FnDecl { body, .. }) => match body {
-                Body::Block(Block { stmts, .. }) => {
-                    assert_eq!(stmts.len(), 1);
-                    assert!(matches!(&stmts[0].node, StmtKind::Dump { .. }));
-                }
-                other => panic!("应为块体，得到 {other:?}"),
-            },
-            other => panic!("应为 FnDecl，得到 {other:?}"),
-        }
-
+    fn v2_debug_scope_tokens_are_not_parsed_as_v1_dump() {
+        // v1 `Dump` 记号在 v2 不再存在；`{ ; }` 是匿名 struct 字面量，
+        // 独占行的 `;` 在非语句位落为“意外记号”（§31.3 表）。
         let err = parse(&[
             tok(TokenKind::LBrace, 1, 1),
-            tok(TokenKind::Dump, 1, 3),
+            tok(TokenKind::Semi, 1, 3),
             tok(TokenKind::Newline, 1, 5),
             tok(TokenKind::RBrace, 1, 6),
             tok(TokenKind::Eof, 1, 7),
@@ -4975,25 +5622,11 @@ mod tests {
             &err,
             SyntaxMsg::UnexpectedToken {
                 expected: "字段名".to_string(),
-                got: "';;'".to_string(),
+                got: "';'".to_string(),
             },
             1,
             3,
         );
-    }
-
-    #[test]
-    fn dump_must_occupy_own_line() {
-        // `x = 1 ;;` —— A10 反例：`;;` 不独占逻辑行 → 同逻辑行两条语句。
-        let err = parse(&[
-            tok(TokenKind::Ident("x".into()), 1, 1),
-            tok(TokenKind::Assign, 1, 3),
-            tok(TokenKind::Int("1".into()), 1, 5),
-            tok(TokenKind::Dump, 1, 7),
-            tok(TokenKind::Eof, 1, 9),
-        ])
-        .unwrap_err();
-        assert_syntax(&err, SyntaxMsg::TwoStatements, 1, 7);
     }
 
     // ======================================================================
@@ -5734,8 +6367,8 @@ mod tests {
     }
 
     #[test]
-    fn int_pipe_and_dump_regression_with_existing_constructs() {
-        // 综合回归：管道脱糖 + 边界整数 + `;;` 共存。
+    fn int_pipe_and_debug_scope_regression_with_existing_constructs() {
+        // 综合回归：管道脱糖 + 边界整数 + 调试范围（v2.0.0 取代 `;;`）。
         let p = parse(&[
             tok(TokenKind::Ident("xs".into()), 1, 1),
             tok(TokenKind::Pipe, 1, 4),
@@ -5744,8 +6377,10 @@ mod tests {
             tok(TokenKind::Minus, 2, 1),
             tok(TokenKind::Int("9223372036854775808".into()), 2, 2),
             tok(TokenKind::Newline, 2, 22),
-            tok(TokenKind::Dump, 3, 1),
-            tok(TokenKind::Eof, 3, 3),
+            tok(TokenKind::Semi, 3, 1),
+            tok(TokenKind::Newline, 3, 2),
+            tok(TokenKind::Semi, 4, 1),
+            tok(TokenKind::Eof, 4, 2),
         ])
         .unwrap();
         assert_eq!(p.stmts.len(), 3);
@@ -5754,7 +6389,7 @@ mod tests {
             StmtKind::Expr(e) => assert_eq!(e.node, ExprKind::Int(i64::MIN)),
             other => panic!("应为 Int(i64::MIN) 表达式语句，得到 {other:?}"),
         }
-        assert!(matches!(p.stmts[2].node, StmtKind::Dump { .. }));
+        assert!(matches!(p.stmts[2].node, StmtKind::DebugScope { .. }));
     }
 
     // ------------------------------------------------------------------

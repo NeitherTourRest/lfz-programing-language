@@ -49,8 +49,37 @@ pub enum SyntaxMsg {
     UnexpectedToken { expected: String, got: String },
     /// `表达式未结束：行尾不能终止表达式；请用括号跨行`
     IncompleteExpr,
-    /// `单独的 ';' 非法；打印变量请用 ';;'`
-    LoneSemicolon,
+    /// `调试分号 ';' 必须独占一行`（v2.0.0）
+    DebugSemiNotAlone,
+    /// 迁移消息（v2.0.0）：旧的全量快照式双分号写法；消息字面量在 `message()` 中
+    /// **逐字保留**（负例证据；语义是改为 `; … ;` 配对调试范围）。
+    LegacyDoubleSemi,
+    /// `调试范围未闭合：缺少配对的 ';'`（v2.0.0）
+    UnclosedDebugScope,
+    /// `枚举声明只能出现在模块顶层`（v2.0.0）
+    EnumTopLevelOnly,
+    /// `枚举成员名重复：'{name}'`（v2.0.0）
+    EnumDuplicateName { name: String },
+    /// `枚举成员值重复：'{value}'`（v2.0.0）
+    EnumDuplicateValue { value: String },
+    /// `枚举成员值必须是字符串字面量`（v2.0.0）
+    EnumValueNotString,
+    /// `switch 的 default 必须位于最后且至多一个`（v2.0.0）
+    SwitchDefaultNotLast,
+    /// `switch 不会贯穿，不需要 break`（v2.0.0）
+    SwitchBreakInArm,
+    /// `case 值必须是常量`（v2.0.0）
+    CaseValueNotConst,
+    /// `命名实参必须写在位置实参之后`（v2.0.0）
+    NamedAfterPositional,
+    /// `命名实参名重复：'{name}'`（v2.0.0）
+    DuplicateNamedArg { name: String },
+    /// `参数名重复：'{name}'`（v2.0.0）
+    DuplicateParamName { name: String },
+    /// `'self' 不能作为命名实参名`（v2.0.0）
+    SelfNamedArg,
+    /// `占位符 '_' 不能作为命名实参的值`（v2.0.0）
+    NamedValuePlaceholder,
     /// `语句之间必须有换行`
     TwoStatements,
     /// `赋值左侧必须是变量、字段或下标`
@@ -115,7 +144,27 @@ impl SyntaxMsg {
             SyntaxMsg::IncompleteExpr => {
                 "表达式未结束：行尾不能终止表达式；请用括号跨行".to_string()
             }
-            SyntaxMsg::LoneSemicolon => "单独的 ';' 非法；打印变量请用 ';;'".to_string(),
+            SyntaxMsg::DebugSemiNotAlone => "调试分号 ';' 必须独占一行".to_string(),
+            SyntaxMsg::LegacyDoubleSemi => {
+                "';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合".to_string()
+            }
+            SyntaxMsg::UnclosedDebugScope => "调试范围未闭合：缺少配对的 ';'".to_string(),
+            SyntaxMsg::EnumTopLevelOnly => "枚举声明只能出现在模块顶层".to_string(),
+            SyntaxMsg::EnumDuplicateName { name } => format!("枚举成员名重复：'{name}'"),
+            SyntaxMsg::EnumDuplicateValue { value } => format!("枚举成员值重复：'{value}'"),
+            SyntaxMsg::EnumValueNotString => "枚举成员值必须是字符串字面量".to_string(),
+            SyntaxMsg::SwitchDefaultNotLast => {
+                "switch 的 default 必须位于最后且至多一个".to_string()
+            }
+            SyntaxMsg::SwitchBreakInArm => "switch 不会贯穿，不需要 break".to_string(),
+            SyntaxMsg::CaseValueNotConst => "case 值必须是常量".to_string(),
+            SyntaxMsg::NamedAfterPositional => "命名实参必须写在位置实参之后".to_string(),
+            SyntaxMsg::DuplicateNamedArg { name } => format!("命名实参名重复：'{name}'"),
+            SyntaxMsg::DuplicateParamName { name } => format!("参数名重复：'{name}'"),
+            SyntaxMsg::SelfNamedArg => "'self' 不能作为命名实参名".to_string(),
+            SyntaxMsg::NamedValuePlaceholder => {
+                "占位符 '_' 不能作为命名实参的值".to_string()
+            }
             SyntaxMsg::TwoStatements => "语句之间必须有换行".to_string(),
             SyntaxMsg::InvalidAssignTarget => "赋值左侧必须是变量、字段或下标".to_string(),
             SyntaxMsg::PlaceholderPosition => {
@@ -163,6 +212,31 @@ pub enum TypeMsg {
     /// 重绑定 `let` 变量（v1 补钉，`semantics.md` §4.5.2 / §8.1）：
     /// `不能重新赋值 let 变量 '{name}'；let 只锁重绑定，不锁内容`。
     ImmutableRebind { name: String },
+    /// `switch 的被匹配值必须是 int / string / bool / nil，得到 {t}`（v2.0.0）
+    SwitchScrutineeNotScalar { t: String },
+    /// `case 值必须是字面量或枚举成员（'{name}' 不是枚举）`（v2.0.0）
+    CaseBaseNotEnum { name: String },
+    /// `枚举 '{enum}' 的成员不可修改`（v2.0.0）
+    EnumMemberImmutable { enum_name: String, member: String },
+    /// `不能重新赋值枚举 '{name}'`（v2.0.0）
+    EnumRebind { name: String },
+    /// `不能重新赋值导入名 '{name}'`（v2.0.0）
+    ImportRebind { name: String },
+    /// `内置函数 {name} 不支持命名参数`（v2.0.0）
+    BuiltinNoNamedArgs { name: String },
+    /// `函数 {func} 没有名为 '{name}' 的参数`（v2.0.0）
+    UnknownNamedArg { func: String, name: String },
+    /// `参数 '{name}' 被重复指定`（v2.0.0）
+    DuplicateParam { name: String },
+    /// `管道注入的参数 '{name}' 已被显式指定`（v2.0.0）
+    PipeArgConflict { name: String },
+    /// `函数 {name} 期待 {n} 个参数，得到 {m}；缺少：{names}`（v2.0.0，`{names}` 以 `、` 分隔）
+    NamedArgArity {
+        name: String,
+        n: usize,
+        m: usize,
+        missing: Vec<String>,
+    },
 }
 
 impl TypeMsg {
@@ -189,6 +263,33 @@ impl TypeMsg {
             }
             TypeMsg::ImmutableRebind { name } => {
                 format!("不能重新赋值 let 变量 '{name}'；let 只锁重绑定，不锁内容")
+            }
+            TypeMsg::SwitchScrutineeNotScalar { t } => {
+                format!("switch 的被匹配值必须是 int / string / bool / nil，得到 {t}")
+            }
+            TypeMsg::CaseBaseNotEnum { name } => {
+                format!("case 值必须是字面量或枚举成员（'{name}' 不是枚举）")
+            }
+            TypeMsg::EnumMemberImmutable { enum_name, .. } => {
+                format!("枚举 '{enum_name}' 的成员不可修改")
+            }
+            TypeMsg::EnumRebind { name } => format!("不能重新赋值枚举 '{name}'"),
+            TypeMsg::ImportRebind { name } => format!("不能重新赋值导入名 '{name}'"),
+            TypeMsg::BuiltinNoNamedArgs { name } => {
+                format!("内置函数 {name} 不支持命名参数")
+            }
+            TypeMsg::UnknownNamedArg { func, name } => {
+                format!("函数 {func} 没有名为 '{name}' 的参数")
+            }
+            TypeMsg::DuplicateParam { name } => format!("参数 '{name}' 被重复指定"),
+            TypeMsg::PipeArgConflict { name } => {
+                format!("管道注入的参数 '{name}' 已被显式指定")
+            }
+            TypeMsg::NamedArgArity { name, n, m, missing } => {
+                format!(
+                    "函数 {name} 期待 {n} 个参数，得到 {m}；缺少：{}",
+                    missing.join("、")
+                )
             }
         }
     }
@@ -298,6 +399,10 @@ pub enum ValueMsg {
     LineUtf8 { line: i64 },
     /// `逐行读取行号超出 i64 范围`（§25.3）。
     LineNumberOverflow,
+    /// `switch 没有匹配的 case，且缺少 default（值：{v}）`（v2.0.0；`value` 已按 §3.7 渲染）
+    SwitchNoMatch { value: String },
+    /// `switch 的 case 值重复：{v}`（v2.0.0；`value` 已按 §3.7 渲染）
+    DuplicateCaseValue { value: String },
 }
 
 impl ValueMsg {
@@ -346,6 +451,12 @@ impl ValueMsg {
             ValueMsg::LineTooLong { line, limit } => format!("第 {line} 行超过逐行字节上限 {limit}"),
             ValueMsg::LineUtf8 { line } => format!("第 {line} 行不是合法 UTF-8"),
             ValueMsg::LineNumberOverflow => "逐行读取行号超出 i64 范围".to_string(),
+            ValueMsg::SwitchNoMatch { value } => {
+                format!("switch 没有匹配的 case，且缺少 default（值：{value}）")
+            }
+            ValueMsg::DuplicateCaseValue { value } => {
+                format!("switch 的 case 值重复：{value}")
+            }
         }
     }
 }
@@ -381,6 +492,8 @@ pub enum LzError {
     Index { idx: i64, len: usize, span: Span },
     /// 运行期：struct 不存在该字段。
     Field { name: String, span: Span },
+    /// 运行期：enum 不存在该成员（v2.0.0；class 仍 `FieldError`）。
+    FieldEnum { enum_name: String, name: String, span: Span },
     /// 运行期：除零 / 对零取模（`modulo == true` 表示 `%`）。
     DivZero { modulo: bool, span: Span },
     /// 运行期：整数溢出。
@@ -410,6 +523,7 @@ impl LzError {
             LzError::Type { .. } => "TypeError",
             LzError::Index { .. } => "IndexError",
             LzError::Field { .. } => "FieldError",
+            LzError::FieldEnum { .. } => "FieldError",
             LzError::DivZero { .. } => "ZeroDivisionError",
             LzError::Overflow { .. } => "OverflowError",
             LzError::Value { .. } => "ValueError",
@@ -433,6 +547,9 @@ impl LzError {
             LzError::Type { msg, .. } => msg.message(),
             LzError::Index { idx, len, .. } => format!("下标 {idx} 越界（长度 {len}）"),
             LzError::Field { name, .. } => format!("结构体没有字段 '{name}'"),
+            LzError::FieldEnum { enum_name, name, .. } => {
+                format!("枚举 '{enum_name}' 没有成员 '{name}'")
+            }
             LzError::DivZero { modulo, .. } => {
                 if *modulo {
                     "对零取模".to_string()
@@ -464,6 +581,7 @@ impl LzError {
             | LzError::Type { span, .. }
             | LzError::Index { span, .. }
             | LzError::Field { span, .. }
+            | LzError::FieldEnum { span, .. }
             | LzError::DivZero { span, .. }
             | LzError::Overflow { span, .. }
             | LzError::Value { span, .. }
@@ -552,6 +670,13 @@ pub fn index(idx: i64, len: usize, span: Span) -> Box<LzError> {
 #[inline(never)]
 pub fn field(name: String, span: Span) -> Box<LzError> {
     Box::new(LzError::Field { name, span })
+}
+
+/// `FieldError`（enum 成员缺失，v2.0.0；class 仍 `FieldError`）。
+#[cold]
+#[inline(never)]
+pub fn field_enum(enum_name: String, name: String, span: Span) -> Box<LzError> {
+    Box::new(LzError::FieldEnum { enum_name, name, span })
 }
 
 /// `ZeroDivisionError`（`modulo == true` 表示 `%`）。
@@ -899,8 +1024,8 @@ mod tests {
             "表达式未结束：行尾不能终止表达式；请用括号跨行"
         );
         assert_eq!(
-            SyntaxMsg::LoneSemicolon.message(),
-            "单独的 ';' 非法；打印变量请用 ';;'"
+            SyntaxMsg::DebugSemiNotAlone.message(),
+            "调试分号 ';' 必须独占一行"
         );
         assert_eq!(SyntaxMsg::TwoStatements.message(), "语句之间必须有换行");
         assert_eq!(
@@ -1449,7 +1574,7 @@ mod tests {
     #[test]
     fn cold_constructors_build_correct_class() {
         assert_eq!(cosmos_answer().class_name(), "CosmosAnswerError");
-        assert_eq!(syntax(SyntaxMsg::LoneSemicolon, Span::START).class_name(), "SyntaxError");
+        assert_eq!(syntax(SyntaxMsg::DebugSemiNotAlone, Span::START).class_name(), "SyntaxError");
         assert_eq!(name("x".to_string(), Span::START).class_name(), "NameError");
         assert_eq!(
             type_error(

@@ -6,4 +6,5 @@
 //! **黑盒**产物，归其所有，本目录不触碰。
 
 mod ast_depth;
+mod messages_v2;
 mod nesting_depth;

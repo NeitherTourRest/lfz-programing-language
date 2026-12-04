@@ -1,8 +1,8 @@
 //! AST 节点定义（每个可抛错节点至少携带起始 `Span`）。
 //!
 //! 契约依据：`docs/spec/interface-contract.md` §10.2（AST 必须携带源码位置）、
-//! §10.3（`TraceFrame { func_id, span }`）、§10.5 / §10.6（`;;` → `Dump` 节点、
-//! 管道脱糖为 `Call`）；语法依据：`docs/spec/syntax.md` §3–§7。
+//! §10.3（`TraceFrame { func_id, span }`）、§10.5 / §31（调试范围 `; … ;` → `DebugScope`、
+//! 作用域标签）、§32 / §33（`enum`/`switch`/命名实参）；语法依据：`docs/spec/syntax.md` §3–§7、§31–§33。
 //!
 //! 本模块**只定义类型**：不含任何解析 / 求值逻辑（那是 `parser.rs` /
 //! `evaluator.rs` 的职责）。`ast.rs` 是 parser 与 evaluator 之间的**唯一交接物**。
@@ -30,7 +30,8 @@
 //!    §10.8 规则解析（含 `-9223372036854775808` → `i64::MIN` 特判），AST
 //!    直接存**已解析的 `i64`**，供 evaluator 零转换消费。
 
-use crate::env::ScopeId;
+use std::sync::Arc;
+
 use crate::span::Span;
 
 // ===========================================================================
@@ -150,14 +151,21 @@ pub enum StmtKind {
     /// `continue`（`continue_stmt`）。
     Continue,
 
-    /// `;;` 变量 dump（`dump_stmt`；独占逻辑行，A10–A12）。
+    /// v1 的**全量快照式**双分号写法已删除（v2.0.0）：`; … ;` 是**配对调试范围**，
+    /// 只记录范围内的数据写入（写入日志），闭合时按首次写入序打印；
+    /// 不打印全量可见变量，也不是单语句 dump。
     ///
-    /// `scope` 为编译期决议的**最内层活动作用域** id（`interface-contract.md`
-    /// §10.5；字段类型照 runtime-dev P3.6 ADR 取 `crate::env::ScopeId`）。
-    Dump {
-        /// 最内层活动作用域的 id（沿 `parent` 链内→外遍历）。
-        scope: ScopeId,
+    /// `Stmt.span` = **开启** `;`；`close_span` = 闭合 `;`（打印失败/错误位置）。
+    /// 不创建作用域：`body` 的声明落在当前作用域（A1）。
+    DebugScope {
+        /// 范围体语句序列。
+        body: Vec<Stmt>,
+        /// 闭合 `;` 的位置。
+        close_span: Span,
     },
+
+    /// `enum Name { A = "a", … }`（v2.0.0；只允许 Program 顶层）。
+    EnumDecl(EnumDecl),
 
     /// 表达式语句（`expr_stmt`）。
     Expr(Expr),
@@ -264,6 +272,32 @@ pub enum StructMember {
     Field(FieldInit),
 }
 
+/// `enum Name { A = "a", … }`（v2.0.0；`syntax.md` §32.2）。
+#[derive(Clone, Debug, PartialEq)]
+pub struct EnumDecl {
+    /// 起始位置（`enum` 关键字）。
+    pub span: Span,
+    /// 枚举名。
+    pub name: String,
+    /// 枚举名位置。
+    pub name_span: Span,
+    /// 成员（声明序）。
+    pub members: Vec<EnumMember>,
+}
+
+/// 枚举成员：`IDENT [ "=" STRING ]`；省略值时 `value` = 成员名原文。
+#[derive(Clone, Debug, PartialEq)]
+pub struct EnumMember {
+    /// 成员名。
+    pub name: String,
+    /// 成员名位置。
+    pub name_span: Span,
+    /// 成员值（解析期已定为非插值字符串）。
+    pub value: String,
+    /// 成员值位置（省略 `=` 时为成员名位置）。
+    pub value_span: Span,
+}
+
 /// 字段初始化（`field_init`；也用于 struct 字面量的成员表）。
 ///
 /// `name` 可来自 `IDENT` 或字符串字面量（`syntax.md` §7：`( IDENT | STRING )`）。
@@ -286,6 +320,17 @@ pub struct Block {
     pub span: Span,
     /// 块内语句序列。
     pub stmts: Vec<Stmt>,
+    /// 作用域标签 `block L:C`（v2.0.0）：parser 预计算，运行期只 `Arc::clone`。
+    pub label: Arc<str>,
+}
+
+impl Block {
+    /// 构造块并按 `{` 的位置预计算 `block L:C` 标签（`L:C` = 1-based 行:列）。
+    #[must_use]
+    pub fn new(span: Span, stmts: Vec<Stmt>) -> Self {
+        let label: Arc<str> = Arc::from(format!("block {}:{}", span.line, span.col));
+        Self { span, stmts, label }
+    }
 }
 
 /// 函数 / lambda 体（`syntax.md` §7：`body = block | "=>" , ( block | expression )`）。
@@ -353,6 +398,17 @@ pub enum ExprKind {
         /// 实参列表。
         args: Vec<Expr>,
     },
+    /// 带命名实参的调用（v2.0.0；只在出现 `name: value` 时产生）。
+    CallNamed {
+        /// 被调用者。
+        callee: Box<Expr>,
+        /// 位置实参（全部在命名实参之前）。
+        args: Vec<Expr>,
+        /// 命名实参（书写序）。
+        named: Vec<NamedArg>,
+        /// 管道注入（无 `_` 时为 `Some(LastParam(x))`；有 `_` 时为 `None`）。
+        pipe: Option<PipeInjection>,
+    },
 
     /// 一元运算 `-x` / `!x`（`unary`）。
     Unary {
@@ -382,6 +438,15 @@ pub enum ExprKind {
 
     /// `if cond { ... } [else ...]`（`if_expr`）。
     If(IfExpr),
+    /// `switch expr { case … default … }`（v2.0.0；`unary` 层，不可作后缀基）。
+    Switch {
+        /// 被匹配表达式。
+        scrutinee: Box<Expr>,
+        /// `case` 分支（源码序）。
+        arms: Vec<SwitchArm>,
+        /// 可选 `default` 体块（parser 保证最后且至多一个）。
+        default: Option<Block>,
+    },
     /// 函数 / 闭包字面量（`lambda`）。
     ///
     /// 用 `Box` 断开 `Body → Expr → ExprKind → Lambda → Body` 的递归环。
@@ -418,10 +483,62 @@ pub struct StructLit {
     pub fields: Vec<FieldInit>,
 }
 
+/// `switch` 的一个 `case` 分支（v2.0.0）。
+#[derive(Clone, Debug, PartialEq)]
+pub struct SwitchArm {
+    /// 标签（`case` 后的常量）。
+    pub value: CaseValue,
+    /// 分支体块（各自新作用域）。
+    pub body: Block,
+    /// `case` 关键字位置。
+    pub span: Span,
+}
+
+/// `case` 标签（v2.0.0）：`span` = 整个标签首字符（运行期错误定位）。
+#[derive(Clone, Debug, PartialEq)]
+pub struct CaseValue {
+    /// 标签种类。
+    pub kind: CaseValueKind,
+    /// 标签起始位置。
+    pub span: Span,
+}
+
+/// `case` 标签种类（`syntax.md` §32.4 `case_const`）。
+#[derive(Clone, Debug, PartialEq)]
+pub enum CaseValueKind {
+    /// 整数（含负号 / 进制前缀）。
+    Int(i64),
+    /// 非插值字符串。
+    Str(String),
+    /// `true` / `false`。
+    Bool(bool),
+    /// `nil`。
+    Nil,
+    /// `枚举名.成员名`（运行期解析；支持导入/遮蔽）。
+    EnumMember { enum_name: String, member: String },
+}
+
+/// 命名实参 `name: value`（v2.0.0）。
+#[derive(Clone, Debug, PartialEq)]
+pub struct NamedArg {
+    /// 参数名。
+    pub name: String,
+    /// 参数名位置（解析期错误定位）。
+    pub name_span: Span,
+    /// 实参值。
+    pub value: Expr,
+}
+
+/// 管道注入（v2.0.0）：无 `_` 时注入**最后一个形参**。
+#[derive(Clone, Debug, PartialEq)]
+pub enum PipeInjection {
+    /// `x |> f(a: 1)` → `LastParam(x)`。
+    LastParam(Box<Expr>),
+}
+
 /// `if_expr`（`syntax.md` §7）。
 #[derive(Clone, Debug, PartialEq)]
-pub struct IfExpr {
-    /// 条件表达式。
+pub struct IfExpr {    /// 条件表达式。
     pub cond: Box<Expr>,
     /// 条件为真时的块。
     pub then_block: Block,
@@ -761,21 +878,21 @@ mod tests {
 
     #[test]
     fn if_expression_with_else_if_and_else_block() {
-        let then_block = Block {
-            span: sp(1, 10),
-            stmts: vec![Spanned::new(StmtKind::Expr(int(1, 1, 12)), sp(1, 12))],
-        };
+        let then_block = Block::new(
+            sp(1, 10),
+            vec![Spanned::new(StmtKind::Expr(int(1, 1, 12)), sp(1, 12))],
+        );
         let else_if = Spanned::new(
             ExprKind::If(IfExpr {
                 cond: Box::new(Spanned::new(ExprKind::Ident("c2".into()), sp(1, 30))),
-                then_block: Block {
-                    span: sp(1, 36),
-                    stmts: vec![Spanned::new(StmtKind::Expr(int(2, 1, 38)), sp(1, 38))],
-                },
-                else_branch: Some(ElseBranch::Block(Block {
-                    span: sp(1, 50),
-                    stmts: vec![Spanned::new(StmtKind::Expr(int(3, 1, 52)), sp(1, 52))],
-                })),
+                then_block: Block::new(
+                    sp(1, 36),
+                    vec![Spanned::new(StmtKind::Expr(int(2, 1, 38)), sp(1, 38))],
+                ),
+                else_branch: Some(ElseBranch::Block(Block::new(
+                    sp(1, 50),
+                    vec![Spanned::new(StmtKind::Expr(int(3, 1, 52)), sp(1, 52))],
+                ))),
             }),
             sp(1, 25),
         );
@@ -805,10 +922,7 @@ mod tests {
         let e = Spanned::new(
             ExprKind::If(IfExpr {
                 cond: Box::new(Spanned::new(ExprKind::Ident("c".into()), sp(1, 4))),
-                then_block: Block {
-                    span: sp(1, 6),
-                    stmts: vec![],
-                },
+                then_block: Block::new(sp(1, 6), vec![]),
                 else_branch: None,
             }),
             sp(1, 1),
@@ -825,13 +939,13 @@ mod tests {
         let anon_fn = Spanned::new(
             ExprKind::Lambda(Box::new(Lambda {
                 params: vec!["x".into()],
-                body: Body::Block(Block {
-                    span: sp(1, 9),
-                    stmts: vec![Spanned::new(
+                body: Body::Block(Block::new(
+                    sp(1, 9),
+                    vec![Spanned::new(
                         StmtKind::Expr(Spanned::new(ExprKind::Ident("x".into()), sp(1, 11))),
                         sp(1, 11),
                     )],
-                }),
+                )),
             })),
             sp(1, 1),
         );
@@ -853,9 +967,9 @@ mod tests {
         let arrow_block = Spanned::new(
             ExprKind::Lambda(Box::new(Lambda {
                 params: vec!["a".into(), "b".into()],
-                body: Body::Block(Block {
-                    span: sp(3, 12),
-                    stmts: vec![Spanned::new(
+                body: Body::Block(Block::new(
+                    sp(3, 12),
+                    vec![Spanned::new(
                         StmtKind::Expr(Spanned::new(
                             ExprKind::Binary {
                                 op: BinaryOp::Add,
@@ -866,7 +980,7 @@ mod tests {
                         )),
                         sp(3, 14),
                     )],
-                }),
+                )),
             })),
             sp(3, 1),
         );
@@ -1021,10 +1135,7 @@ mod tests {
                 StmtKind::If(Spanned::new(
                     ExprKind::If(IfExpr {
                         cond: Box::new(ident("c", 13, 4)),
-                        then_block: Block {
-                            span: sp(13, 6),
-                            stmts: vec![],
-                        },
+                        then_block: Block::new(sp(13, 6), vec![]),
                         else_branch: None,
                     }),
                     sp(13, 1),
@@ -1035,10 +1146,7 @@ mod tests {
             Spanned::new(
                 StmtKind::While {
                     cond: ident("c", 14, 7),
-                    body: Block {
-                        span: sp(14, 9),
-                        stmts: vec![],
-                    },
+                    body: Block::new(sp(14, 9), vec![]),
                 },
                 sp(14, 1),
             ),
@@ -1047,10 +1155,7 @@ mod tests {
                 StmtKind::For {
                     var: "i".into(),
                     iter: ident("xs", 15, 10),
-                    body: Block {
-                        span: sp(15, 13),
-                        stmts: vec![],
-                    },
+                    body: Block::new(sp(15, 13), vec![]),
                 },
                 sp(15, 1),
             ),
@@ -1060,8 +1165,11 @@ mod tests {
             // break / continue
             Spanned::new(StmtKind::Break, sp(18, 1)),
             Spanned::new(StmtKind::Continue, sp(19, 1)),
-            // dump (;;) — scope field uses crate::env::ScopeId
-            Spanned::new(StmtKind::Dump { scope: ScopeId(7) }, sp(20, 1)),
+            // debug scope (v2.0.0) — 开启/闭合 span 分离
+            Spanned::new(
+                StmtKind::DebugScope { body: vec![], close_span: sp(20, 3) },
+                sp(20, 1),
+            ),
             // expr stmt
             Spanned::new(StmtKind::Expr(ident("z", 21, 1)), sp(21, 1)),
         ];
@@ -1095,13 +1203,22 @@ mod tests {
     }
 
     #[test]
-    fn dump_scope_uses_env_scope_id() {
-        let dump = Spanned::new(StmtKind::Dump { scope: ScopeId(42) }, sp(1, 1));
-        match dump.node {
-            StmtKind::Dump { scope } => assert_eq!(scope, ScopeId(42)),
-            _ => panic!("应为 Dump"),
+    fn debug_scope_shape_with_distinct_spans() {
+        let stmt = Spanned::new(
+            StmtKind::DebugScope {
+                body: vec![Spanned::new(StmtKind::Break, sp(2, 3))],
+                close_span: sp(3, 1),
+            },
+            sp(1, 1),
+        );
+        assert_eq!(stmt.span, span_of(&stmt));
+        match stmt.node {
+            StmtKind::DebugScope { body, close_span } => {
+                assert_eq!(body.len(), 1);
+                assert_eq!(close_span, sp(3, 1));
+            }
+            _ => panic!("应为 DebugScope"),
         }
-        assert_eq!(dump.span, span_of(&dump));
     }
 
     fn span_of<T>(n: &Spanned<T>) -> Span {
@@ -1141,7 +1258,10 @@ mod tests {
                     },
                     sp(2, 1),
                 ),
-                Spanned::new(StmtKind::Dump { scope: ScopeId(0) }, sp(3, 1)),
+                Spanned::new(
+                    StmtKind::DebugScope { body: vec![], close_span: sp(4, 1) },
+                    sp(3, 1),
+                ),
             ],
         };
         assert_eq!(program.stmts.len(), 2);
@@ -1151,10 +1271,7 @@ mod tests {
 
     #[test]
     fn block_and_body_variants() {
-        let block = Block {
-            span: sp(1, 1),
-            stmts: vec![Spanned::new(StmtKind::Break, sp(1, 3))],
-        };
+        let block = Block::new(sp(1, 1), vec![Spanned::new(StmtKind::Break, sp(1, 3))]);
         let b1 = Body::Block(block.clone());
         let b2 = Body::Expr(int(1, 2, 1));
         assert_eq!(b1, Body::Block(block.clone()));

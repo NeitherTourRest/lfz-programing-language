@@ -80,9 +80,7 @@ pub enum TokenKind {
     Reserved(&'static str),
 
     // ---- 记号（`syntax.md` §2.3 最大匹配表）----
-    /// `;;`（dump 语句，占一个逻辑行，A10–A12）。
-    Dump,
-    /// `;`（单独出现非法，A11；由 parser 判定）。
+    /// `;`（**单字符**；独占行判定见 `semi_alone`）。不存在旧双分号记号。
     Semi,
     /// `=>`
     Arrow,
@@ -154,13 +152,18 @@ pub enum TokenKind {
     Eof,
 }
 
-/// 一个记号：种类 + 位置。
+/// 一个记号：种类 + 位置 + `;` 独占行标志（v2.0.0）。
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Token {
     /// 记号种类。
     pub kind: TokenKind,
     /// 记号起始位置（行 + 列，§10.2）。
     pub span: Span,
+    /// 仅对 `TokenKind::Semi` 有意义：`;` 是否独占逻辑行。
+    ///
+    /// 由 **lexer** 按 §31.1 计算（本行前缀无其它非空白记号；后缀只允许空白、
+    /// 闭合块注释与尾随 `//` 注释）。parser 只消费该标志，不按 token 邻接推断。
+    pub semi_alone: bool,
 }
 
 /// 词法分析入口。
@@ -214,8 +217,8 @@ pub(crate) fn lex_format_layout(
 enum Mode {
     /// 字符串文本模式（STR）。
     Str,
-    /// 插值表达式模式（INTERP），携带花括号深度。
-    Interp(u32),
+    /// 插值表达式模式（INTERP）：花括号深度（进入时 1）+ `(` / `[` 深度（v2.0.0）。
+    Interp { braces: u32, parens: u32, brackets: u32 },
     /// 格式说明符原始模式（自 `:` 后到匹配 `}`，不解析记号）。
     FormatSpec,
 }
@@ -232,6 +235,10 @@ struct Lexer {
     modes: Vec<Mode>,
     out: Vec<Token>,
     incomplete_eof: bool,
+    /// 当前物理行是否已经出现非空白内容（`;` 独占行判定，v2.0.0）。
+    ///
+    /// 每个 `\n`（含块注释内）重置为 `false`；任何非 `;` 记号置 `true`。
+    line_has_code: bool,
 }
 
 impl Lexer {
@@ -245,6 +252,7 @@ impl Lexer {
             modes: Vec::new(),
             out: Vec::new(),
             incomplete_eof: false,
+            line_has_code: false,
         }
     }
 
@@ -272,6 +280,8 @@ impl Lexer {
         if c == '\n' {
             self.line += 1;
             self.col = 1;
+            // 新物理行：独占行判定从头开始（块注释内的换行同样生效）。
+            self.line_has_code = false;
         } else {
             self.col += 1;
         }
@@ -293,7 +303,10 @@ impl Lexer {
     }
 
     fn push(&mut self, kind: TokenKind, span: Span) {
-        self.out.push(Token { kind, span });
+        if !matches!(kind, TokenKind::Newline | TokenKind::Eof | TokenKind::Semi) {
+            self.line_has_code = true;
+        }
+        self.out.push(Token { kind, span, semi_alone: true });
     }
 
     fn run(mut self) -> R<Vec<Token>> {
@@ -317,7 +330,7 @@ impl Lexer {
                     self.code_token()?;
                 }
                 Some(Mode::Str) => self.str_text(false)?,
-                Some(Mode::Interp(_)) => self.code_token()?,
+                Some(Mode::Interp { .. }) => self.code_token()?,
                 Some(Mode::FormatSpec) => self.str_text(true)?,
             }
         }
@@ -332,10 +345,31 @@ impl Lexer {
     }
 
     /// 当前是否处于插值模式（栈顶为 `INTERP`）。
-    fn interp_depth(&self) -> Option<u32> {
+    fn in_interp(&self) -> bool {
+        matches!(self.modes.last(), Some(Mode::Interp { .. }))
+    }
+
+    /// `INTERP` 内 `:` 是否构成格式说明符分隔点（v2.0.0）：
+    /// **花括号 depth == 1 且 `(` / `[` 深度均为 0**。
+    fn interp_format_colon(&self) -> bool {
         match self.modes.last() {
-            Some(Mode::Interp(d)) => Some(*d),
-            _ => None,
+            Some(Mode::Interp { braces, parens, brackets }) => {
+                *braces == 1 && *parens == 0 && *brackets == 0
+            }
+            _ => false,
+        }
+    }
+
+    /// 维护 `INTERP` 内 `(` / `[` 深度（不影响嵌套字符串 / 花括号记账）。
+    fn track_interp_group(&mut self, c: char) {
+        if let Some(Mode::Interp { parens, brackets, .. }) = self.modes.last_mut() {
+            match c {
+                '(' => *parens += 1,
+                ')' => *parens = parens.saturating_sub(1),
+                '[' => *brackets += 1,
+                ']' => *brackets = brackets.saturating_sub(1),
+                _ => {}
+            }
         }
     }
 
@@ -351,7 +385,7 @@ impl Lexer {
                 Ok(())
             }
             '\n' => {
-                if self.interp_depth().is_some() {
+                if self.in_interp() {
                     return Err(syntax(SyntaxMsg::InterpolationNewline, self.span()));
                 }
                 let sp = self.span();
@@ -368,22 +402,22 @@ impl Lexer {
                 Ok(())
             }
             // 插值内的花括号深度记账。
-            '{' if self.interp_depth().is_some() => {
+            '{' if self.in_interp() => {
                 let sp = self.span();
                 self.bump();
-                if let Some(Mode::Interp(d)) = self.modes.last_mut() {
-                    *d += 1;
+                if let Some(Mode::Interp { braces, .. }) = self.modes.last_mut() {
+                    *braces += 1;
                 }
                 self.push(TokenKind::LBrace, sp);
                 Ok(())
             }
-            '}' if self.interp_depth().is_some() => {
+            '}' if self.in_interp() => {
                 let sp = self.span();
                 self.bump();
                 let depth = match self.modes.last_mut() {
-                    Some(Mode::Interp(d)) => {
-                        *d -= 1;
-                        *d
+                    Some(Mode::Interp { braces, .. }) => {
+                        *braces -= 1;
+                        *braces
                     }
                     _ => 0,
                 };
@@ -395,13 +429,18 @@ impl Lexer {
                 }
                 Ok(())
             }
-            // depth==1（插值顶层）的首个 `:` → 转格式说明符原始模式。
-            ':' if self.interp_depth() == Some(1) => {
+            // depth==1（插值顶层）且不在 `()` / `[]` 内的首个 `:` → 格式说明符原始模式。
+            ':' if self.interp_format_colon() => {
                 let sp = self.span();
                 self.bump();
                 self.push(TokenKind::Colon, sp);
                 self.modes.push(Mode::FormatSpec);
                 Ok(())
+            }
+            // 插值内的 `(` / `[` 深度记账（用于 `:` 分隔点判定；仍发普通记号）。
+            c @ ('(' | ')' | '[' | ']') if self.in_interp() => {
+                self.track_interp_group(c);
+                self.punct_or_error()
             }
             '/' if self.peek_at(1) == Some('/') => {
                 self.line_comment();
@@ -470,7 +509,7 @@ impl Lexer {
                     self.bump(); // '$'
                     self.bump(); // '{'
                     self.push(TokenKind::InterpBegin, sp2);
-                    self.modes.push(Mode::Interp(1));
+                    self.modes.push(Mode::Interp { braces: 1, parens: 0, brackets: 0 });
                     return Ok(());
                 }
                 '\\' => {
@@ -621,6 +660,9 @@ impl Lexer {
             "false" => TokenKind::KwFalse,
             "nil" => TokenKind::KwNil,
             "self" => TokenKind::KwSelf,
+            // v2.0.0 保留字（`case` / `default` 仍是上下文关键字，保持 IDENT）。
+            "switch" => TokenKind::Reserved("switch"),
+            "enum" => TokenKind::Reserved("enum"),
             "match" => TokenKind::Reserved("match"),
             "class" => TokenKind::Reserved("class"),
             "import" => TokenKind::Reserved("import"),
@@ -640,15 +682,48 @@ impl Lexer {
         self.push(kind, sp);
     }
 
+    /// 判断当前 `;`（`pos` 指向它）是否独占其物理行（§31.1，v2.0.0）。
+    ///
+    /// 行注释 `// …` 与**闭合**块注释按空白计；跨行块注释同样按空白（其内部换行
+    /// 已把 `line_has_code` 重置）。未闭合块注释返回 `false`（由主扫描报
+    /// `UnterminatedBlockComment`，词法错误优先于解析）。
+    fn semi_is_alone(&self) -> bool {
+        if self.line_has_code {
+            return false;
+        }
+        let mut i = self.pos + 1;
+        loop {
+            match self.chars.get(i).copied() {
+                None => return true,
+                Some('\n') => return true,
+                Some(' ' | '\t' | '\r') => i += 1,
+                Some('/') if self.chars.get(i + 1) == Some(&'/') => return true,
+                Some('/') if self.chars.get(i + 1) == Some(&'*') => {
+                    let mut j = i + 2;
+                    loop {
+                        match self.chars.get(j).copied() {
+                            None => return false,
+                            Some('*') if self.chars.get(j + 1) == Some(&'/') => {
+                                j += 2;
+                                break;
+                            }
+                            Some(_) => j += 1,
+                        }
+                    }
+                    i = j;
+                }
+                Some(_) => return false,
+            }
+        }
+    }
+
     /// 运算符 / 分隔符（最长匹配，§2.3）；未识别字符报错。
-    fn punct_or_error(&mut self) -> R<()> {
-        let sp = self.span();
+    fn punct_or_error(&mut self) -> R<()> {        let sp = self.span();
         let c = self.peek().unwrap_or('\0');
         let c1 = self.peek_at(1);
 
         // 先尝试两字符记号（最长匹配）。
         let two = match (c, c1) {
-            (';', Some(';')) => Some(TokenKind::Dump),
             ('=', Some('>')) => Some(TokenKind::Arrow),
             ('=', Some('=')) => Some(TokenKind::EqEq),
             ('!', Some('=')) => Some(TokenKind::NotEq),
@@ -668,6 +743,15 @@ impl Lexer {
             self.bump();
             self.bump();
             self.push(kind, sp);
+            return Ok(());
+        }
+
+        // `;`（v2.0.0）：单字符 SEMI；发射时计算 `semi_alone`。旧双分号恒为两个 SEMI。
+        if c == ';' {
+            let alone = self.semi_is_alone();
+            self.bump();
+            self.line_has_code = true;
+            self.out.push(Token { kind: TokenKind::Semi, span: sp, semi_alone: alone });
             return Ok(());
         }
 
@@ -691,7 +775,6 @@ impl Lexer {
             ',' => Some(TokenKind::Comma),
             ':' => Some(TokenKind::Colon),
             '.' => Some(TokenKind::Dot),
-            ';' => Some(TokenKind::Semi),
             _ => None,
         };
         if let Some(kind) = one {
@@ -893,7 +976,6 @@ mod tests {
     #[test]
     fn multi_char_operators() {
         let cases = [
-            (";;", TokenKind::Dump),
             ("=>", TokenKind::Arrow),
             ("==", TokenKind::EqEq),
             ("!=", TokenKind::NotEq),
@@ -949,11 +1031,14 @@ mod tests {
     }
 
     #[test]
-    fn maximal_munch_semi_vs_dump() {
-        assert_eq!(kinds_no_eof(";;"), vec![TokenKind::Dump]);
+    fn semi_is_single_char_never_dump() {
+        // v2.0.0：不存在 `;;` 记号；`;;` = 两个 SEMI。
         assert_eq!(kinds_no_eof(";"), vec![TokenKind::Semi]);
-        // `;;;` = DUMP + SEMI（A12）
-        assert_eq!(kinds_no_eof(";;;"), vec![TokenKind::Dump, TokenKind::Semi]);
+        assert_eq!(kinds_no_eof(";;"), vec![TokenKind::Semi, TokenKind::Semi]);
+        assert_eq!(
+            kinds_no_eof(";;;"),
+            vec![TokenKind::Semi, TokenKind::Semi, TokenKind::Semi]
+        );
     }
 
     // ---- 注释（§2.4）----
@@ -1487,7 +1572,8 @@ mod tests {
             lex("", 0).unwrap(),
             vec![Token {
                 kind: TokenKind::Eof,
-                span: Span::new(1, 1)
+                span: Span::new(1, 1),
+                semi_alone: true,
             }]
         );
     }
