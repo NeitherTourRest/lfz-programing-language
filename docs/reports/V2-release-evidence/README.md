@@ -83,3 +83,10 @@ python -B app\t30_orders\verify.py --binary dist\lfz.exe --expected-sha 7088db02
 - 以上仅为**发布物可执行性/复现性**证据，不重复 verifier 的功能验收结论。
 - 性能 R304 仍 **OPEN**（两窗 16/19），本节不含性能结论；详见 `docs/reports/V2-performance-final.md` 与 `V2-final-verification.md`。
 - `dist/` 与 `Temp/` 不入库；交付包须附带本机 `dist/lfz.exe`（SHA 同上）或由候选 02 原样复制。
+
+## 4. 发布回执（tag / 归档）
+
+- annotated tag **`v2.0.0`** 对象 SHA `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel commit `e9b45197fee67cda40c49f136fe5592112d2a8a4`；tag 未移动/未重打。
+- `v1.4.0` 未动：对象 `8e100317fb6a063c88f6b6d35b8849f588c15705`，指向 `448e6ba`。
+- 归档 `Temp/V2/archive/lfz-v1.4.0.exe`：1,209,344 B，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`。
+- 本目录回执由 tag 之后的 post-tag 提交 `chore(release): record v2.0.0 receipt` 补记；未 push、未 merge `main`。

@@ -1007,3 +1007,23 @@
 - 清单：`docs/reports/delivery-checklist.md` 新增 T30 最终交付复核节（8 项、tag/commit、dist SHA、测试/性能/R304/Agent 结论、G1–G7 缺口）；历史小节未改。
 - 验证：`git -c core.whitespace=cr-at-eol diff --check e09dfef..HEAD` exit 0，逐提交检查 0 失败；最大新增 blob 401,437 B（R304 window.json），无 21 MB 输入入库；`git status` 干净（仅忽略项）。
 - 阻塞：无。下一步交 team-lead 决定推送/合并；答辩前 PPT 目检/导 PDF；Linux 候选 02 未复跑。
+
+## [2026-12-04 21:05] V2.0.0 发布：原子提交 / tag v2.0.0 / dist 候选 02 / 交付清单
+
+- 来源：team-lead `V2-RELEASE-BRIEF.md`（verifier 功能 GO / R304 OPEN）＋用户收尾要求（tag 后先回报，再做单次 post-tag 回执提交）。
+- 预检：分支 `v2-language-identity`，HEAD `75faa0d`；`git status` 79 已跟踪修改 + 114 未跟踪；`Temp/`、`dist/`、`benchmarks/t30/results/inputs/` 均忽略；`src/**`、`Cargo.toml/lock`、`app/golden/**` 为 `-text`。未 `git add .`。
+- 归档：`dist/lfz.exe` 原为 v1.4.0（1,209,344 B，`E7C2CD40…A8194`）；`Temp/V2/archive/lfz-v1.4.0.exe` 预放字节与其一致，SHA 核验通过。
+- 提交：12 个原子提交（spec/core/runtime/tooling/黑盒/应用/文档+skill/报告+证据/版本/PPT/团队记录/清单），HEAD `e9b4519`；`git status` 干净；`git ls-files` 无 `Temp/`、`dist/`；`git -c core.whitespace=cr-at-eol diff --check 75faa0d..HEAD` exit 0。
+- tag：annotated **`v2.0.0`**，对象 **`2a74af32bd9a32b76ed2a4156ea61ab85943c9de`**，peeled `e9b4519`；`v1.4.0` 未动（对象 `8e100317…`，指向 `448e6ba`）。
+- 发布物：候选 02 → `dist/lfz.exe`（1,488,384 B，`7088DB02…FBD39`，`lfz 2.0.0`）。复跑：version exit0；`test --json` 248/248；sortviz 16/16；t30_orders 15/15（显式 `--expected-sha 7088db…`；默认仍绑 v1.4.0，裸命令被守卫拒绝，已留证）。
+- 产出：`docs/reports/V2-release-evidence/`（README + 原始输出）；`docs/reports/delivery-checklist.md` §「2026-12-04 V2.0.0 最终交付」；`docs/reports/V2-release-evidence/dist-orders-verify-default-fail.log`。
+- 决策：见 DECISIONS `[2026-12-04 20:58] [release-manager]`。
+- 下一步：向 team-lead 报 tag 对象/最终 commit/dist SHA/命令结果；待其更新 STATUS/JOURNAL 后做**一次** `chore(release): record v2.0.0 receipt`（清单补对象 SHA、本人 STATUS/JOURNAL、team-lead 最终记录），tag 不移动。
+- 阻塞：无。未 push、未 merge `main`、未改项目外文件。
+
+## [2026-12-04 21:10] V2.0.0 post-tag 回执提交完成
+
+- 来源：用户第二段收尾要求（team-lead STATUS/JOURNAL、TEAM_BOARD、PROJECT_STATE 已更新）。
+- 执行：唯一一次 post-tag 普通提交 `chore(release): record v2.0.0 receipt`；补记交付清单 §G 与 V2-release-evidence §4 的 tag 对象 SHA `2a74af32…c9de`、peel `e9b4519`、dist SHA `7088DB02…BD39`、归档 `E7C2CD40…A8194`、四命令回执；同提交含本人与 team-lead 的 STATUS/JOURNAL、TEAM_BOARD、PROJECT_STATE。
+- 校验：`git status --short` 干净（仅忽略项）；`git rev-parse v2.0.0` 仍 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`；peel 仍 `e9b4519`；`v1.4.0` 未动；`git -c core.whitespace=cr-at-eol diff --check 75faa0d..HEAD` exit 0。
+- 边界：tag 未移动/未重打；未 push、未 merge `main`、未改项目外文件。

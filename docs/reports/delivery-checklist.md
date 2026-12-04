@@ -96,6 +96,15 @@ docs(reports)    V2.0.0 交付清单（本节）
 - **交付完整性判定：齐备**。源码、spec、测试、性能/Python、指南与 AI skill、应用、PPT、Git 历史与本清单均已就位；发布标签 `v2.0.0` 已创建，`v1.4.0` 未移动。
 - 结论只覆盖「齐备 / 在哪 / 能否复现」；功能是否正确以 verifier 独立验收为准，本报告不替代验收。
 
+### G. 发布回执（本地；未 push / 未 merge `main`）
+
+- annotated tag **`v2.0.0`** 对象 SHA **`2a74af32bd9a32b76ed2a4156ea61ab85943c9de`**，peel commit **`e9b45197fee67cda40c49f136fe5592112d2a8a4`**（含本节与最终验收记录）；`git rev-parse v2.0.0` 复核一致，tag 未移动/未重打。
+- **`v1.4.0` 保持不动**：对象 `8e100317fb6a063c88f6b6d35b8849f588c15705`，指向 `448e6ba`。
+- dist 发布物 `dist/lfz.exe` = 候选 02，**1,488,384 B**，SHA-256 **`7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`**；旧 v1.4.0 归档 `Temp/V2/archive/lfz-v1.4.0.exe`，**1,209,344 B**，SHA-256 **`E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`**。
+- dist 四命令回执：`--version` → `lfz 2.0.0`（exit 0）；`test --json` → **248/248**（exit 0）；sortviz → **16/16**（exit 0）；t30_orders → **15/15**（exit 0，显式 `--expected-sha 7088db…`；默认仍绑 v1.4.0 的裸命令见 §E V2-G7）。
+- 本机 `git status` 干净（仅忽略项）；`git -c core.whitespace=cr-at-eol diff --check 75faa0d..HEAD` 通过；**未 push、未 merge `main`、未改项目外文件**。
+- 本节回执由 post-tag 普通提交 `chore(release): record v2.0.0 receipt` 写入；该提交在 tag 之后，**tag 仍指向 `e9b4519`**。
+
 ---
 
 ## 2026-12-03 T30 最终交付复核（记录解构 + CSV 内置，tag `v1.4.0`）
