@@ -124,3 +124,19 @@
 - 决策: 只改候选绑定与默认证据目录，不动示例脚本/oracle/用例期望；新候选另用新目录/新SHA。
 - 下一步: verifier 用候选02路径按 R-512 复核；ppt-presenter 取02演示素材。
 - 阻塞: 无。
+
+## [2026-12-04 19:06] sortviz 迁移 V2 + 重建固定 golden
+- 来源: team-lead 转派（完整启动，DeepSeek 新会话）；候选01 冻结 SHA fa351b1d…9a1552；分支 v2-language-identity
+- 完成: ①旧 `;;` 3 处（L5/L18 注释、L47 语句）迁移：语句位改 6 行显式 print 配置快照（V2 的 `;` 只记录范围内写入，不是全量快照；机械替换会静默零行，已用探针证明）；②`verify_sortviz.py` 由 v1.3 活体比对改为固定 golden 模型（16 项、--record-golden/--legacy-v1-exe/--expected-sha）；③新增 app/golden/v1（历史留档）与 v2（默认/自定义 golden + manifest），app/.gitattributes 加 `golden/** -text`；④README/DEV_RECORD（顶部说明 + §9）/docs/reports/V2-app.md 同步；⑤t30_orders grep 0 `;;`，未改 oracle，附加冒烟 15/15。
+- 产出: `python -B app/verify_sortviz.py --legacy-v1-exe dist/lfz.exe --output Temp/V2/app-verify/sortviz-check-v2-final.json` → {"passed": 16} exit 0（复跑 -confirm.json 同）；候选 SHA 前后 fa351b1d…9a1552；V2 默认 stdout 4152B sha 098c6f89…、自定义 1654B sha 88b11430…、V1 历史 4170B sha 12e40cbd…；golden manifest sha b210ed56…；源码 CRLF→LF sha 235cd338…；370 行/316 有效行。证据 Temp/V2/app-verify/（red-pre-migration/probe-semicolon/output-diff/skill-l2-repro/t30-orders-smoke）。
+- 决策: V2 `;` 不作为快照替代；默认输出仅前 6 行有意变化，第 7–80 行与 V1 逐字节相同；golden 更新只允许经评审 + --record-golden；源码哈希归一 CRLF→LF。
+- 下一步: verifier 用候选01 独立复跑；V2 若出 candidate-02 需 --expected-sha 绑定并按需重录 golden。
+- 阻塞: 无。指南残留（SKILL §L2 676/694 行与 §8 875 行仍写 `;;`）已记录，转 ai-dx，不代改。
+
+## [2026-12-04 19:44] 应用/golden 绑定最终候选02（历史候选01 保留）
+- 来源: team-lead 轻量启动 + `V2-REFRESH-BRIEF.md` / `docs/reports/V2-candidate-02.md`；候选02 1,488,384 B SHA 7088db02…fbd39，lfz 2.0.0
+- 完成: ①`app/verify_sortviz.py` 默认 `--lfz`/`FROZEN_CANDIDATE_SHA` → 候选02；新增 `LEGACY_V1_SHA` 守卫（非 v1.4.0 的 `--legacy-v1-exe` 直接 exit 2），归档存在时默认自动复跑 V1，`--no-legacy-v1` 可跳过；②`app/golden/v2/manifest.json` 的 `candidate_sha256` → 02（保留 `candidate_sha256_previous`=01），stdout 字节不动、未重录；③README/DEV_RECORD（§9.9 新增，9.1–9.8 标注为候选01 迁移史）/docs/reports/V2-app.md/golden README 同步；④预放 v1.4.0 归档 `Temp/V2/archive/lfz-v1.4.0.exe`（与 dist 同字节）。
+- 产出: `python -B app/verify_sortviz.py --output Temp/V2/app-verify/candidate-02-default-16.json` → {"passed": 16} exit 0；golden 默认 4152B 098c6f89… / 自定义 1654B 88b11430…（与候选01 相同）；150 次自测 0 失败×2、[校验通过]×10；候选 SHA before==after 7088db02…fbd39；manifest SHA d2a2c80d…c95935；t30_orders 候选02 15/15（Temp/V2/app-verify/t30-orders-candidate-02）。
+- 决策: 换候选只改绑定不重录 golden；legacy 复跑必须绑定 v1.4.0 归档 SHA，禁止隐式用 dist；归档存在才自动包含（保证默认 16/16）。
+- 下一步: verifier 用候选02 独立复跑（新报告路径）；候选03 需 --expected-sha 绑定。
+- 阻塞: 无。候选02 未出现 stdout 字节变化，未触发停止条件。

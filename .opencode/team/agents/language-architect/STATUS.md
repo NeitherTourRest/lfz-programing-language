@@ -1,5 +1,5 @@
 # language-architect — 工作状态
-> 最后更新：2026-12-04 12:00 by language-architect
+> 最后更新：2026-12-04 12:49 by language-architect
 
 ## 当前状态
 **V2 最终规范补钉完成（v2.0.1）**：core/runtime 定向确认（GO 条件式）后的 7 项已落地——label 统一 `Arc<str>`、`CallNamed` 进 AST 深度、`validate_execution_graph` 递归、`for`/默认值 scope 标签、`Block.label`、grep 口径与迁移清单、P3 钉死。**剩余 P0/P1 = 0**。本轮后**停写**；未改 `src/`、`tests/`、需求、看板；未 commit/委派。
@@ -15,6 +15,7 @@
 - **P1-7/P1-8/P2-1/P2-2/P2-3/P2-15/P2-16/P2-17**：导入枚举需 `let E=m.E`；`self:` SyntaxError；`ValueMsg` 存 String；switch 重复 HashSet 平均 O(k)；import 根写入不记；空 switch → ValueError；错误类计数改“不新增（现 13 含 ExecutionLimit）”；case 基名未定义 NameError/非 enum CaseBaseNotEnum。
 - **有理由不做**：`case m.E.M` 三级别名；`jsonStringify(E)` 专用消息；`E[非 string]` 专用文案；`default_span`。
 - **12:00 最终补钉**：label 统一 `Arc<str>`（Block/Env/CapturedVar.home_label/top）；`CallNamed.args`/`named[].value`/`pipe` 进 AST 深度；`validate_execution_graph` 递归 `DebugScope.body` + `EnumDecl`；`for` 每轮 `child_labeled(body_block.label)`、默认值 scope 取所在 env 标签（globals→`top`）；`Block.label` 进 AST；grep 口径排除 `docs/spec`/`docs/guide/errors.md`；P3 钉死（重复 case 后者 span、HashSet 类型 tag、空 switch 必 ValueError、named `_` 专用消息、`ArgCount.m` 只数位置、`Self` 无槽、`piped` 判定）。
+- **12:49 笔误修正**：V2 §10 T31 的 `let g = f; g = 2` 改为 `var g = f; g = 2`，并写明期望 `file.(top).g: 2`（`let` 不可重绑定，原示例自相矛盾；测试意图不变：函数值变量仍属数据变量、重新赋值要打印）。语义未改。
 
 ## 产出
 - `docs/spec/syntax.md`（约 1370 行）：§31 行判定/优先级/顶层位置；§32 enum 遮蔽/导入别名/负 MIN/空 switch/函数 break 屏障；§33 管道注入/`self:`/重名/`_` 位置；§3.3/§3.8/§3.9；A24/A31/A32/A33。

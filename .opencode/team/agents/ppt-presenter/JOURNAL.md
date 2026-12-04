@@ -1,5 +1,23 @@
 # ppt-presenter — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-04] V2 最终候选 02 答辩包刷新（PPT 30 页 / 演示 / 37 问）
+- 来源: team-lead V2-REFRESH-BRIEF；最终候选 02 冻结（lfz 2.0.0）
+- 完成: ① `LFZ-defense.pptx` 28→30 页：候选 01→02、824→825；新增 P15 V2 R304（两窗 16/19、无一项两窗均 FAIL、struct_small4/string_map8000 修复、R304 OPEN）与 P16 V2 T25（numeric 0.9204/map 0.9923、recursion 1.1844/noop 1.1880 残余、有范围 1.22–1.44、k=8000 1.7129）；T30 CSV/R304/Agent 重标历史。② `demo-script.md` 步骤 9 改为 V2 性能 + T30 历史；候选 02 路径/SHA/版本；18 条命令重跑。③ `qa-prep.md` 新增 Q12 R304、Q12B T25，更新 825/候选 02/版本，共 37 问。
+- 产出: `docs/slides/LFZ-defense.pptx` 30 页 148,158 B SHA `07E73772…6A80AA`；`demo-script.md` 24,859 B SHA `EC187846…D71B09`；`qa-prep.md` 44,071 B SHA `7A9F0D70…11DDE063`。
+- 证据: 候选 02 `Temp\V2\candidate-02\lfz.exe` 1,488,384 B SHA `7088DB02…5FBD39`，`--version=lfz 2.0.0`；重跑 hello、A1 on/off、return、rich、enum/缺失、switch/无匹配、named/内置拒绝、`;` 非独占行、check、订单 26 B、sortviz、test --json 248/248、`--json` stdout `{"ok":true}`（17 harness + 1 extra）；PPT python-pptx 30 页/16:9/ZIP_OK/页脚 2–30/18 组断言 true；validate.py PASS；clean+rezip 后无重复 ZIP 条目。
+- 决策: V2 R304 只报「两窗 16/19、OPEN、无一项两窗均 FAIL」，不报 19/19；T25 numeric/map 修复与 recursion/noop 残余并列；T30 数字仍只作历史。
+- 下一步: 答辩机目检/PDF；完整预演；等 verifier 独立复算 R304。
+- 阻塞: 无硬阻塞；本机无 LibreOffice，未做视觉渲染/PDF；R304 作者自测待独立复算。
+
+## [2026-12-04] V2 答辩材料更新（PPT 28 页 / 演示脚本 / 36 问答）
+- 来源: team-lead V2 任务书（V2 候选 01 冻结；更新 PPT/演示稿/QA；保留 T30 性能/R304/Agent 为历史证据）
+- 完成: ① `LFZ-defense.pptx` 25→28 页：新增 V2 总览、调试范围 A1、记账边界、enum+switch、命名实参 5 页；T30 性能/R304/Agent 页改为历史口径；测试页更新为 824/248/旧 229；标题与全篇候选 SHA 改 `fa351b1d…9a1552`。② `demo-script.md` 重写为 V2 现场脚本：候选核对 → A1 on/off 对比 → 早退边界 → enum → switch → 命名实参 → 订单 → 248 → T30 历史口头引用 → sortviz 回退；每步含真实转录与失败预案。③ `qa-prep.md` 重写为 36 问（V2 24 + T30 历史 6 + 通用 6），含 5 条尖锐题与统一兜底话术。
+- 产出: `docs/slides/LFZ-defense.pptx` 28 页 148,443 B SHA `94807563…16E1D5`；`demo-script.md` 23,211 B SHA `6FBB6261…12406AC`；`qa-prep.md` 41,833 B SHA `3456A0A6…78D23D`。
+- 证据: 候选 01 `Temp\V2\candidate-01\lfz.exe` 1,484,288 B SHA `FA351B1D…9A1552`；实跑 hello、A1 on/off、rich、早退、enum/缺失、switch/无匹配、命名/内置拒绝、`;` 不独占行、订单 26 B、`test --json` 248/248、check 零输出、`--json` stdout `{"ok":true}`、sortviz exit 0；python-pptx `SLIDES=28`、ZIP_OK、页脚 2–28 连续、13 组文本断言 true；`validate.py`（`--original T30 备份`）全部 PASS。
+- 决策: T30 数字不冒充 V2：CSV 1M 498.906/1844.824 ms、峰值约 5.7/15.7 MiB、R304 19/19、struct 8k 17.9315 ms、Agent 4/4 均标注「T30 候选 02 历史；V2 未重跑/未对照」；V2 只声明 824/248 与四项语法实跑。
+- 下一步: 答辩机目检/导出 PDF；完整预演计时；等 V2 性能/R304/Agent 结果后再升级对应页。
+- 阻塞: 无硬阻塞；本机无 LibreOffice，未做视觉渲染/PDF；需 team-lead 确认答辩时限与是否重跑 V2 性能/Agent。
+
 ## [2026-12-03 23:55] T30 答辩材料更新（PPT 25 页 / 演示脚本 / 30 问）
 - 来源: 子会话任务书「更新答辩 PPT 与演示脚本/问答预案，纳入 T30 真实结果」。
 - 完成: ① 在原 16 页 T29 PPT 上保留历史内容，新增/整合 9 页 T30：故事页、记录解构、CSV 内置、T30 测试与回归、CSV 性能窗口 04、R304、订单应用、Agent 对照负结论、限制与未来工作；更新封面/目录/结论/页脚。② 重写 `demo-script.md` 为 T30 流程（候选核对 → 记录解构 → 订单 CSV→JSON → 229 测试 → 性能 verify → sortviz 回退），每步含失败预案。③ `qa-prep.md` 新增 Q20–Q30 T30 专项问答，并同步旧答案的 789/229/79 口径。

@@ -224,3 +224,26 @@
 - 决策: R-417 记录“对照已执行；新增语法，未证实Agent防错收益”，不记预算/顺序全部PASS；负结论不变。
 - 下一步: lead/verifier 复核修订报告。
 - 阻塞: 无。
+
+
+## [2026-12-04 19:08] V2 AI 指南迁移（候选01 实跑）
+
+- 来源: team-lead「更新 AI 向指南到 V2」+ app-dev 中途补充「旧 L2/§8 仍 `;;`、机械替换会静默丢快照」。
+- 完成: SKILL/README/VERIFICATION/prompt-template 与 `docs/guide/ai/README.md` 更新到 V2；`02_basics.lfz` 重写为 `; … ;`，新增 `07_v2_features.lfz`；新增 `docs/reports/V2-skill-evidence.md`。
+- 产出: 示例 `01`–`05`、`07` check/run exit0；`06` check0、run exit2（需 `--max-steps`，设计如此）；V2 负例 24 条全部 exit2 且消息匹配 spec；A1 透明、`-e` 伪名、`--json` 通道、`check` 零输出均实测。
+- 证据: 候选 SHA `FA351B1D…1552`；`Temp/V2-skill/transcript.txt`；`Temp/V2/app-verify/skill-l2-repro.txt`；`git grep ';;'` 55 处全为迁移/负例；scoped diff-check exit0。
+- 决策: 指南明确“`; … ;` 不是 `;;` 替代品；机械替换 exit0 但快照静默消失；打印已有变量用 `print`”；不宣称 V2 Agent 收益（对照未跑）。
+- 下一步: 若 lead 派新 Agent 做 V2 同题对照，据实记录卡点并回填；spec 变更即同步 §6.10/§12。
+- 阻塞: 无（V2 Agent 对照未授权/未跑，属已知未覆盖）。
+
+
+## [2026-12-04 20:35] V2 skill/AI 指南刷新到最终候选02
+
+- 来源: team-lead 轻量启动「候选02 冻结，刷新 AI skill/AI 指南/示例/证据」+ brief `V2-REFRESH-BRIEF.md`、报告 `V2-candidate-02.md`。
+- 完成: 当前文档/示例/证据绑定 candidate-02；历史 candidate-01 段保留并标注；`docs/reports/V2-skill-evidence.md` 新增 §9 历史。
+- 产出: 候选 `Temp/V2/candidate-02/lfz.exe`，1,488,384 B，`lfz 2.0.0`，SHA `7088DB02…FBD39`（前后一致）；官方 825/825、248/248。
+- 实跑: 7 示例 check 全 0；`01`–`05`、`07` run 0；`06` run 2（ExecutionLimitError，设计如此）；24 条负例全部 exit2 且消息匹配 spec；正例/A1/`--json`/`check` 全部通过；app-dev 机械替换反例仍 exit0 但快照消失。
+- 证据: `Temp/V2-skill/transcript-candidate-02.txt`；`docs/reports/V2-skill-evidence.md`；`git grep ';;'` = 55 处全迁移/负例，examples = 0；diff-check exit0。
+- 决策: 当前段用候选02/2.0.0/825；candidate-01 只作历史保留；不宣称 V2 Agent 收益（对照仍未跑）。
+- 下一步: 等 lead 决定是否派 V2 同题 Agent 对照；候选/规范再变时同步当前段并保留历史。
+- 阻塞: 无。

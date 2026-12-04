@@ -1,16 +1,19 @@
-# ai-dx-engineer — 当前状态（2026-12-03 23:32）
+# ai-dx-engineer — 当前状态（2026-12-04 候选02 刷新）
 
-- 当前状态：按独立审计 `docs/reports/T30-agent-eval-audit.md` 修订结果报告，披露 D1–D7；未重跑学生、未改学生提交/manifest/verify/hidden/需求/看板。
-- 结果口径不变：四会话 **4/4 PASS**、每会话 **21/21**、动态字段误用 **0**、首跑 **4/4**；OLD 2/2、NEW 2/2 均全对；**新增语法，未证实 Agent 防错收益**；N=4，无统计显著/因果/普遍提升。
-- 已修订：`docs/reports/T30-agent-eval-results.md`（14,378 B，SHA `184DD6035CF69B737DEB9C17644DBA948A3D37A3502F1953D014A42D837956DA`）；`docs/reports/T30-agent-eval-harness.md`（11,617 B，SHA `4DE7FAFA91E8CCB53349BF27DEBCC4221307455809743D56620F339B04F83B05`）。
-- D1：抽签 bit=0 列表真实，但四会话并发；实际产品调用 B-OLD 15:19:37/39 → A-OLD、B-NEW 15:19:41/43 → A-NEW 15:19:45(reject)/49/50；不宣称顺序效应受控。
-- D2：转录 info.tokens input 39,140/36,077/38,112/39,419，均超 32k；input+output+reasoning 40,078–44,227；wrapper 未强制 token，预算合规不写成 PASS。
-- D3：4/4 transcript 非合法 JSON（json.loads `Expecting ',' delimiter`，2543/2558/2578/2587）；只作 raw export，hash 绑定损坏字节。
-- D4：manifest usage 中 token/tool/agent_steps 是 cap；verify.py `budget_ok` 恒 true，PASS 仅功能/隐藏评分。
-- D5：实际评分 verify.py 25,649 B `B6564A4C…B085F4`；冻结回执 25,557 B `BAA924F2…A9ED`；差异仅 marker bytes 修复。
-- D6：2/2/2/9 是 wrapper 调用耗时和；实际会话跨度 22.63/22.33/19.05/29.31 s。
-- D7：42 个不同 hidden case；四会话合计 84 次 case 运行（非 42×4=168）。
-- 进行中：无。
-- 阻塞：无。
-- 下一步：交 lead/verifier 复核修订报告；R-417 按“对照已执行；新增语法，未证实防错收益”记录，不记预算/顺序全 PASS。
-- 关键经验：负结论成立与协议/报告完整性是两件事；并发、token 超限、转录损坏、budget_ok 空校验必须披露。
+- 当前状态：当前 AI skill/AI 指南/示例/证据已绑定最终候选02；历史 candidate-01 证据保留。未改 src/tests/spec/需求/看板/人类指南/PPT/app；未提交/委派。
+- 最终候选：`Temp/V2/candidate-02/lfz.exe`，1,488,384 B，`lfz 2.0.0`，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`（刷新前后一致）。官方计数 Rust **825/825**、黑盒 **248/248**。
+- 已更新：
+  - `SKILL.md`：版本对齐/§0 入口/§4.7/§6.10/§9/§10 绑定候选02；2.0.0、825/248；历史 candidate-01 指向证据报告 §9。
+  - `README.md`、`VERIFICATION.md`、`prompt-template.md`：候选02 SHA/大小/版本；§12 标题与命令改 02；V2 最小基线/负例说明复跑。
+  - `docs/guide/ai/README.md`：与 SKILL 正文同步（候选02 页头）。
+  - `docs/reports/V2-skill-evidence.md`：当前段全部改候选02；新增 §9 candidate-01 历史（旧 SHA/大小/1.4.0 保留）。
+- 候选02 实跑：
+  - 7 个示例：`01`–`05`、`07` check/run 全 exit0；`06` check0、run 在 `--max-steps 10000` 下按设计 `ExecutionLimitError` exit2。
+  - 24 条负例全部 exit2，消息逐字符匹配 spec（与候选01 一致）。
+  - 正例：`probe_features`、`a1_plain`/`a1_scoped`（A1 透明）、`early_return`、`v2_baseline`、`demo`、`--json` 通道、`check` 零输出全部通过。
+  - app-dev 机械替换反例：check/run exit0，但 name/count/grade 快照静默消失（红线仍在 §4.7-A0、§6.10.2、§8）。
+- 旧 `;;` 残留：`git grep -n ';;' -- .opencode/skills/lfz-programming docs/guide/ai` = 55 处，全部迁移说明/负例；`docs/guide/ai/examples/*.lfz` = 0。示例无旧 `;;`。
+- 证据：`Temp/V2-skill/transcript-candidate-02.txt`（候选02 全部命令/stdout/exit）；历史 `Temp/V2-skill/transcript.txt` 保留。
+- diff-check：`git -c core.whitespace=cr-at-eol diff --check` exit0。
+- 未覆盖：**V2 Agent 对照仍未跑**；R304/性能/Linux 未重跑；全量测试属 test-engineer/verifier。
+- 下一步：若 lead 派新 Agent 做 V2 同题对照，按实记录卡点并回填 §4.7/§12；spec/候选再变则同步当前段并保留历史。

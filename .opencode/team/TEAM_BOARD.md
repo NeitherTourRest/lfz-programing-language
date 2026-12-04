@@ -6,7 +6,36 @@
 | V2-02 | release-manager | 已完成 | 新分支 `v2-language-identity`，HEAD `2f91ce9`，教程页基线提交；v1.4.0 tag 未动 |
 | V2-03 | core-dev / runtime-dev | 双评审 NO-GO（条件式） | P0 管道+named AST；P1 BindingKind/label+Barrier/默认值追踪/模块递归/`;`行终结/AST深度/REPL/枚举导入/self/ValueMsg/去重；迁移清单 |
 | V2-04 | language-architect | 已完成（P0 1/1、P1 12/12关闭） | `V2-contract.md` 509行；CallNamed.pipe、semi_alone、BindingKind、label/Barrier、默认值、modules、CaseValue/ValueMsg/HashSet、迁移清单；ADR/提案D闭合表 |
-| V2-05 | core-dev / runtime-dev | 定向确认中 | 8接口点逐项闭合/残余；GO后按切片实现（core 6步、runtime Env/Value先行） |
+| V2-05 | core-dev / runtime-dev | 已完成（双GO条件式） | label 定 `Arc<str>`；core/runtime 8点确认；架构师最终补钉 P0/P1=0 |
+| V2-06 | core-dev | 已完成（前端） | 6步；harness 323/323；diff 1191/214；完整crate仅3个E0004/E0599/E0063接缝；未加空分支 |
+| V2-07 | runtime-dev | 已接线，部分完成 | 完整crate可编译；V2定向11/11；过滤6旧`;;`后802/802；P1 tooling file路径+P1 6旧测迁移；R304未跑 |
+| V2-08 | test-engineer | staging中 | `tests/fixtures/v2/stage/` 4正向+15负例+stage-manifest；不跑LFZ/不改现有发现集 |
+| V2-09 | tooling-dev | 已完成 | `expect.stdout`/attach/debug file；全量822/0；旧229 path/verdict 0差异；t14/t16b/t21全过；test_dump唯一旧错 |
+| V2-10 | language-architect | 已完成 | T31 改 `var g=f` 并补期望 `file.(top).g: 2`；未改语义/src/tests |
+| V2-11 | test-engineer | 已完成（248/248） | 47+172；3 attach；旧229零回归（仅test_dump ERROR→PASS+19新）；T30 56/56；bug-20261204-01 enum FieldError attempt 未捕获 |
+| V2-12 | runtime-dev | 已完成 | attempt 捕获 enum 缺失 FieldError；RED→GREEN 2/2；全量824/824；test-engineer 待回填断言 |
+| V2-13 | core/runtime | 已完成 | src 旧 `;;` 注释清零（允许迁移消息/负例/测试字符串）；core harness 323/323、runtime check 通过 |
+| V2-14 | tooling-dev | 已完成（候选01） | `Temp/V2/candidate-01/lfz.exe` SHA fa351b1d…1552；824/824、248/248、旧229零回归、source manifest 0变化 |
+| V2-15 | test-engineer | 已完成 | enum attempt断言回填test_enum（不增计数）；候选01 248/248、bug关闭、旧229零回归 |
+| V2-20 | verifier | 已完成（GO） | 248×2逐字节同、3 golden字节同、旧229零回归、T30 56/56、Rust824未过滤；唯一低危计数47+172应为47+29+172 |
+| V2-21 | test-engineer | 已完成 | 计数修正为 47+29+172；REPORT/覆盖/证据/V2-blackbox 一致；不改测试 |
+| V2-16 | app-dev | 已完成 | sortviz 316有效行；16/16校验、150次排序0失败；V2 golden；第7–80行与V1字节同；t30_orders 15/15 |
+| V2-17 | docs-writer | 已完成 | README/guide/tutorial HTML/life V2；69次示例（66 exit0+3预期失败）；候选01 248/248；发现 --version 仍1.4.0 |
+| V2-18 | ai-dx-engineer | 已完成 | SKILL/AI指南/02_basics V2；7示例+24负例；机械替换静默丢快照陷阱已写入；V2 Agent对照未跑 |
+| V2-23 | tooling-dev | 已完成（候选02） | SHA 7088db02…fbd39；1,488,384B；`--version=lfz 2.0.0`；825/825、248/248、旧229零回归、28源0变化 |
+| V2-19 | ppt-presenter | 已完成 | PPT 28页/演示/QA 36问；候选01实跑248/248；T30性能/Agent标注历史；未做视觉目检/PDF |
+| V2-24 | team-lead + owners | 验收完成 | 刷新波+Python对照+verifier GO（功能）；R304 OPEN；待两处低危文档修正后 release |
+| V2-22 | perf-engineer | 已完成（OPEN） | R304 d窗17/19（struct_small4三窗全超、string_map8000三窗两超）；T25无范围 numeric_while +11.3%/map_callback +16.3% 7/7；有范围O(k)非严格线性 |
+| V2-25 | runtime-dev | 已完成 | 无`;`程序标签快速路径+debug_is_active短路；numeric_while 0.9837/map_callback 0.9630；825/825、248/248、V2 14/14；recursion仍1.086 |
+| V2-26 | perf-engineer | 已完成（R304 OPEN） | 两窗16/19、无一项两窗均FAIL；struct_small4/string_map8000已修复；T25 numeric 0.9204/map 0.9923、recursion 1.184、noop 1.188；报告V2-performance-final.md |
+| V2-27 | test-engineer | 已完成 | 候选02 248×2、golden 581/35/24、旧229零回归；当前文档换02/825、candidate-01证据保留；56未重跑标历史 |
+| V2-28 | docs-writer | 已完成 | 候选02 69次示例（66 exit0+3预期）、248/248、200文件对比0差异；当前文档02/825，§0历史保留 |
+| V2-29 | ai-dx-engineer | 已完成 | 候选02 7示例+24负例复跑；SKILL/AI指南换02/825；candidate-01§9历史；机械替换陷阱保留 |
+| V2-30 | app-dev | 已完成 | 候选02 16/16、150次0失败、golden字节不变（4152/1654）、t30_orders15/15；legacy V1 SHA守卫+归档；manifest换02 |
+| V2-31 | ppt-presenter | 已完成 | PPT 30页（新增R304/T25两页）、演示、QA37问；候选02/825；18次命令复跑；R304 OPEN口径 |
+| V2-32 | perf-engineer | 已完成 | 18/18单元stdout一致；启动11.615 vs 52.798ms（4.54×）；总耗时14/18 LFZ快；4个重计算慢；报告V2-python-comparison.md，历史raw未改 |
+| V2-33 | verifier | 已完成（功能GO/R304 OPEN） | 248×2、825重跑、T30 CSV56、app16+150、t30orders15、docs/skill/PPT、性能raw全核；两处低危文档已修 |
+| V2-34 | release-manager | 进行中 | 提交V2原子组、tag v2.0.0、归档v1.4.0 dist、复制候选02、dist三命令、交付清单；不push/merge |
 | V2-04 | team-lead | 进行中 | 记录边界裁决（绑定不记账、显式赋值记账、self排除），协调评审后进入实现 |
 
 用户已定：`;` 开关、格式 `文件名.(作用域).变量名: 值`、分号只用于此功能、不兼容旧 `;;`、测试重写；缝合围绕 Agent coding 与场景特化，优先 C/C++/Python/Java。

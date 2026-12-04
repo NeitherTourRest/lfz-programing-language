@@ -1,36 +1,49 @@
 # docs-writer 状态
 
-## 当前（2026-12-03，T30 人类向文档首修：候选 02）
+## 当前（2026-12-04，V2 人类向文档绑定最终候选 02）
 
-已将 T30 人类向指南证据从候选 01 切换到**固定候选 02**，同一批脚本/同一预期全部重跑；证据写入新目录，不覆盖 01。
+人类向文档、示例与证据已从 candidate-01 刷新到**最终候选 02**；candidate-01 运行记录保留为历史，未覆盖。
 
 ### 本轮改动
-- `docs/reports/T30-human-guide-evidence.md`：候选路径/SHA/大小改为候选 02；逐例原件目录改为 `Temp/T30-docs/evidence-02/`；新增 01 旧证据保留说明；结论注明 123 个 out/err/exit 文件与 01 逐字节一致。
-- `README.md`、`docs/guide/records-csv.md`、`docs/guide/README.md`、`docs/guide/errors.md`：所有指向候选 01 的**当前**说明改为候选 02 与 SHA `E7C2CD40…CEA8194`。
-- 示例脚本、示例内容与预期均未改。
+- `README.md`：V2 章节标题/示例证据改为候选 02（1,488,384 B，SHA-256 `7088DB02…FBD39`，`lfz 2.0.0`）；补官方 Rust **825/825**、黑盒 **248/248** 与候选 02 报告链接；证据表改候选 02。
+- `docs/guide/README.md`：当前候选段、V2 示例证据、测试口径改候选 02 与 825/248。
+- `docs/guide/reference.md`、`docs/guide/tutorial.md`：页头候选 01→02；tutorial 示例 SHA/版本改候选 02。
+- `docs/guide/lfz-tutorial.html`：侧栏注与页脚候选 01→02。
+- `docs/reports/V2-human-guide-evidence.md`：当前值全部改候选 02；新增 §0 候选历史（candidate-01 保留）；新增 §3.1 与 candidate-01 的 200 文件逐字节比较（0 diff）。
+- 未改 `docs/guide/ai/**`（ai-dx 领地）。
 
-### 证据
-- 候选 02：`Temp/T30/functional-candidate-02/lfz.exe`，1,209,344 bytes，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`；跑前跑后一致。
-- 实跑：36 个 `run` + 4 个 `check` + 1 个 REPL，全部在候选 02 上执行；退出码/输出与 01 证据 **123/123 文件逐字节一致**，无差异需报告。
-- 采集脚本：`Temp/T30-docs/collect-evidence-02.ps1`（与 01 脚本仅候选路径/输出目录不同）。
+### 证据（候选 02）
+- 候选：`Temp/V2/candidate-02/lfz.exe`，1,488,384 B，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`；跑前跑后一致；`--version` → `lfz 2.0.0`。
+- `lfz test`：**248/248，exit 0**，输出与候选 01 逐字节一致（`Temp/V2-docs/candidate-02/test-summary.out`）。
+- 69 次核心示例：**66×exit 0，3 次预期失败**（HTML 记录解构类型错、教程 assert 失败、REPL 解构失败）。
+  - HTML 27、教程 23、guide README 6、reference 8、README 1、life 1、REPL 1、A1 2。
+  - 新证据目录：`Temp/V2-docs/candidate-02/`。
+- 额外：10 个精确命名示例、9 个 `check`、11 条负例探针复跑；日志同目录。
+- 比较：`Temp/V2-docs/compare-candidate-01-02.py` → `compared 200 files; diffs 0`（`Temp/V2-docs/candidate-02/compare.txt`）。
+- `examples/life.lfz` exit0，末尾 `life.lfz.(top).expected: 5` / `actual: 5`。
+- `;;` 残留仍仅迁移说明/负例/历史；当前可执行示例不用旧语法。
 
-### 行尾空白核查
-- 逐行检查本轮 7 个文件：**无真实行尾空格/TAB**（加行 `[ \t]+$` = 0）。
-- `git -c core.safecrlf=false diff --check` 仍对 `docs/guide/README.md`、`docs/guide/errors.md`、`docs/guide/reference.md` 报 `trailing whitespace`：这三个文件在 `.gitattributes` 中为 `-text` 且为 CRLF，警告来自 CR-at-EOL，不是空格/TAB；按任务「Git LF/CRLF 提示不算」未做行尾转换（改写会让整文件全行变更并破坏既有字节绑定意图）。
-- 加 `-c core.whitespace=cr-at-eol`（显式忽略 CRLF）后，对上述 7 个文件 `diff --check` 退出 0。
+### 行尾/空白
+- 本轮 10 个文件逐行真实行尾空格/TAB = 0。
+- `git -c core.whitespace=cr-at-eol diff --check`（本轮文件）exit 0。
+- 默认 `git diff --check` 仅对 `.gitattributes` 中 `-text` 的 CRLF 指南报 CR-at-EOL；未做换行转换。
 
-### 范围与红线
-- 仅改人类向文档、证据报告、本人 STATUS/JOURNAL；未改 `docs/spec/`、`src/`、`tests/`、需求/看板、AI SKILL。
+### 范围
+- 未改 `src/`、`tests/`、`docs/spec/`、需求/看板、AI skill、PPT、`app/`、`dist/`。
 - 未提交、未委派、未测性能、未宣称 Agent 收益。
 
 ## 待处理 / 需 team-lead 知会
-1. 本轮为**候选 02 的指南示例证据**；正式发布前仍以 tooling 的最终候选为准。
-2. `docs/guide/{README,errors,reference}.md` 为 `-text` CRLF 文件；若 team-lead 要求全仓 `diff --check` 完全无 CRLF 警告，需要统一决定是否改 `.gitattributes`/换行策略（超出文档内容清理范围）。
-3. `docs/guide/ai/` 与 `app/t30_orders/` 仍引用候选 01，属对应 owner 领地，未改。
+1. 本证据绑定最终候选 02；`dist/lfz.exe` 仍为 T30 候选 02，发布时由 release-manager 切换/归档。
+2. `docs/guide/ai/**` 由 ai-dx-engineer 同步。
+3. candidate-01 历史证据保留在 `Temp/V2-docs/{readme,guidereadme,reference,tutorial,html,examples,probe}/` 与根日志，未覆盖。
 
 ## 历史
-- 2026-12-03，T30 记录解构与 CSV 人类向指南首版（候选 01 实跑）。
+- 2026-12-04，V2 人类向文档首版（candidate-01）。
+- 2026-12-03，T30 记录解构与 CSV 人类向指南（候选 01 → 02 证据）。
 - 2026-12-01，T29/Linux 当前状态文档刷新。
 - 2026-11-21，架构导读；2026-11-18，T27 findIndex 指南验收。
 
 无阻塞。
+
+2026-12-04：删除 `JOURNAL.md` 末尾多余空行（保留单换行），`git -c core.whitespace=cr-at-eol diff --check -- .opencode/team/agents/docs-writer/JOURNAL.md` exit 0。
+2026-12-04：`records-csv.md` 页头已分开标注 V2 候选 02 与 T30 历史基线，明确 CSV 主示例未在候选 02 重跑；`git diff --check` 该文件 exit 0。

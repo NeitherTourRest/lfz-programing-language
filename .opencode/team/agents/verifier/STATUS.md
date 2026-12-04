@@ -1,36 +1,33 @@
 # verifier 工作状态
-> 2026-12-03 23:34 T30 Agent 修订复核完成：D1–D7 已关闭，报告完整性 GO；评分/数据 GO；收益结论成立。
+> 2026-12-04 20:52 V2 最终候选02 独立验收完成：**功能/黑盒/应用/文档/数据 = GO（可交付）；性能 R304 = OPEN（未闭合）**。825/825、248/248、旧229零回归、T30 CSV 56/56、应用16/16+15/15、性能 raw 一致，均独立复现；不替 perf 宣称 R304 通过。
 
 ## 当前状态
-- 交付：`docs/reports/T30-agent-eval-audit.md`（首次审计 + §13 修订复核）。
-- 独立重跑（首次审计）：`python -B docs/validation/t30-agent-eval/verify.py --manifest Temp/T30-agent-eval/manifest.json --binary Temp/T30/functional-candidate-02/lfz.exe --work-root Temp/T30-verifier-audit/work` → **exit 0**，4/4 会话、每会话 21/21（10 CSV+11 function）、field_misuse 0、first_run 4/4、product_calls 2、debug 0。
-- 首次审计日志：`Temp/T30-verifier-audit/verify-run-audit.log`（11,961 B，SHA `6c2ddef7…`）；解析后与作者 `verify-run-02.log`（23,918 B，SHA `b525d335…`）完全相同。
-- 修订复核（轻量，未重跑学生/评分）：
-  - results 修订版 14,378 B / `184dd603…56da`；harness 修订版 11,617 B / `4de7fafa…3b05`。
-  - **D1** 并发/实际顺序（B-OLD 最先）已披露；**D2** token 39,140/36,077/38,112/39,419 >32k、合计 40,078–44,227、不称预算 PASS；**D3** transcript 非合法 JSON、仅 raw export/hash；**D4** usage 为上限、`budget_ok` 恒 true、PASS 仅功能；**D5** 实际评分 verify SHA `B6564A4C…`，冻结 `BAA924F2…`；**D6** wrapper 2/2/2/9 vs 会话 22.63/22.33/19.05/29.31 s；**D7** 42 个不同 case、四会话 84 runs。
-  - 数据文件哈希与首次审计一致（manifest `1CAD78A2…`、run01 `18A90CCA…`、run02 `B525D335…`、候选 `E7C2CD40…`）；`hash_audit.py` 无 MISMATCH；run02 解析仍 4/4、21/21、误用 0、首跑 4/4。
-  - 负结论未改：“新增语法，未证实 Agent 防错收益”；无新夸大。
-- 评分器 bug：run01（210 B，`18A90CCA…`）exit 2 无成绩；当前 verify.py 25,649 B / `b6564a4c…` 逆向应用修复 patch 精确还原冻结 25,557 B / `BAA924F2…`，diff 仅 marker bytes + decode。
-- 封存/首跑：每会话首次 accepted 产品调用 `sealed_created_now=true`，首 run 绑定 `sealed/first.lfz`，first==final；无绕过/补跑/改源码；A-NEW reject 已披露。
+- 交付：`docs/reports/V2-final-verification.md`（GO/NO-GO 分层 + 逐项证据 + 残余）。
+- 被测：`Temp/V2/candidate-02/lfz.exe`，1,488,384 B，SHA `7088db02…bd39`，`--version=lfz 2.0.0`；candidate-01 `fa351b…1552` 未变；dist 仍 T30 `E7C2CD40`。
+- 独立复跑（Windows，cwd=仓库根）：
+  - `test --json` ×2：`248/248 failed=0 errored=0 exit=0`，JSON 逐字节同(`0B3F1348…`)；构成 47(lfz)+29(csv)+172=248，175=172+3 attach；golden 581/35/24 字节一致；旧229 missing0、仅 test_dump ERROR→PASS、19新全PASS；test_enum attempt 三断言 PASS。
+  - Rust：4 日志 825/0 filtered；**独立重跑** `cargo test --offline --release -- --test-threads=1` → exit0，**825 passed / 0 failed / 0 ignored / 0 filtered**（日志 SHA `02140F4B…FF02`）。
+  - T30 CSV 在候选02 重跑：**56/56 FAIL0 SHA_UNCHANGED true exit0**（闭合刷新波缺口）。
+  - 应用：verify_sortviz **16/16**、150次0失败、golden 4152/1654 不变、SHA 不变；t30_orders **15/15**；manifest candidate_sha256=02；V1 守卫拒绝候选02(exit2)。
+  - 文档/Skill：当前段 02/825/2.0.0；可执行 `.lfz` 无 `;;`；15 示例+life 在 02 正确（06 需 --max-steps→ExecutionLimitError exit2）。
+  - PPT：30 页，含 02 SHA/825/248/R304 16/19 OPEN/T30 历史。
+  - 性能 raw：R304 A(16/0/3)/B(16/2/1) 逐格一致、assessment R304=OPEN；T25 16 对 ratio+胜负一致；Python 18/18 out_equal、中位一致、14/18 更快；raw SHA 全对；无虚假 19/19/全面提速。
 
-## 关键裁定
-- **评分/数据完整性：GO**。
-- **报告完整性：GO（修订后）**；首次审计 NO-GO 的 D1–D7 已在修订版结果报告/harness 准确披露，详见 audit §13。首次 NO-GO 保留为历史。
-- **收益结论：成立**：“OLD/NEW 均全对 → 新增语法，未证实 Agent 防错收益”；N=4，无统计/因果/普遍提升。
-- **R-417 建议措辞**：“对照已执行（4/4 会话、每会话 21/21、字段误用 0、首跑 4/4）；结论：新增语法，未证实 Agent 防错收益；N=4 个案，不作统计/因果/普遍提升；token 累计超 32k、执行顺序未受控，不记预算/顺序 PASS。”
+## 关键裁定（分层！）
+- **功能侧 GO（可交付）**：9 项必核通过，作者声明与实测一致（仅文字差异：V2-blackbox §9 陈旧“822”应 825；records-csv.md 主示例仍绑 T30 已披露）。
+- **性能侧 R304 OPEN（未闭合）**：两窗 16/19，绝对门槛未达；无一项两窗均 FAIL，重点回归 struct_small4/string_map8000 不再 FAIL（string_map 仅一窗 PASS 余量0.2ms）。**不得宣传 19/19 或 V2 全面提速**；不替 perf 宣称通过。
+- **交付前必须**：V2 实现未提交（79 M + 45 ??，HEAD `75faa0d`），无 v2.0.0 tag；须 release-manager 提交+标签，或显式标注未入库。
+- 未完成项：V2 Agent 对照未跑；Linux 未跑；PPT 未目检/PDF；R304 OPEN；性能仅 Windows/同宿主/无 RSS。
 
 ## 进行中 / 阻塞
-- 无阻塞；无产品代码/评分逻辑篡改发现。
-- 残余（不阻塞）：manifest `usage_note` 仍为旧措辞；未提供 normalized transcript；`verify.py` 仍输出 `budget_ok=True`（已限定含义）；harness 头部历史状态行；`variant null` vs `default` 措辞；results §5 的 output/reasoning 范围标签串位（表格正确，建议更正）。详见 audit §13.4。
+- 无阻塞。
 
 ## 下一步
-- team-lead 可按修订版记录 R-417；建议采用上面措辞，不记预算/顺序 PASS。
-- 若后续修改 manifest/transcript/verify，需重新核对 §13.4 残余并复验相应项。
+- team-lead 按本报告记“功能侧 GO、性能 R304 仍 OPEN”；转 release-manager 提交 V2+打标签；如需 R304 闭合由 perf 在更安静环境独立复跑。
+- 若候选03/测试/性能再改，重核 248 构成/golden/旧229/CSV56/825/应用/raw。
 
 ## 关键经验
-- 先复跑再信任何 PASS；首次新日志与作者 run02 canonical JSON 完全相同，说明评分可复现。
-- 逆向 patch 还原冻结 SHA 是证明“评分器 diff 仅修复点”的强手段（25,557 B / `BAA924F2…` 精确命中）。
-- 会话导出 SHA 一致 ≠ 合法 JSON；必须实际 `json.loads` 抽查。
-- manifest usage 若是 caps 拷贝，`budget_ok` 无意义；token 要查 transcript `info.tokens`/DB `tokens_input`。
-- 抽签真实不代表执行顺序受控；并发 subagent 会打乱实际产品调用顺序。
-- 修订复核要逐项对回原缺陷单，并同时核关键数字/负结论是否被改；只看“已修订”声明不够。
+- “GO”必须分层：功能可交付 ≠ 性能门槛通过；报告明确“不替 perf 宣称 R304 PASS”。
+- 性能一致性最硬的核法：直接从 window.json/raw.json 重算中位/比值/胜负/计数并与报告逐格比对（本轮 R304 A/B、T25 16 对、Python 18 单元全部逐格一致）。
+- `while true` 预算负例 06 必须加 `--max-steps` 才快速 exit2；否则长跑（本轮一度后台运行，需 taskkill 解围）。
+- 交付物“存在”≠“已提交”：git 工作树有文件但 HEAD 未含 V2，属交付状态风险，要在报告中单列。

@@ -1440,3 +1440,77 @@ findIndex 加入现有高阶内置表，延续局部、捕获、全局绑定优�
 - 迁移 grep：`docs/spec` 与 `docs/guide/errors.md` **不列入零命中**（迁移消息/错误目录本身含 `;;`）；非测试源码/应用/示例/指南其余为 0；源码文档注释旧 `;;` 同步清理（不改行为）；补 `formatter.rs`、`tests/cli.rs`、`cli_t14.rs`、`t14/t16b/t21_*.py`、`life/sortviz/02_basics/test_dump`；sortviz 重跑自检。
 - P3 钉死：`case m.E.M` 三段 → 解析期 `CaseValueNotConst`；`case m.E` 两段 → 运行期 `CaseBaseNotEnum`（正确写法 `let E=m.E` 后 `case E.M`）；重复 case 报**后出现者** span；空 switch 合法且必 `ValueError`；HashSet 键带 int/bool/nil/string 类型 tag；`self:` 专用 SyntaxError；named value 内 `_` → `SyntaxError: 占位符 '_' 不能作为命名实参的值`；`ArgCount.m` 只数位置实参；`BindingKind::Self` 不占 Env 槽；`CallNamed.piped = pipe.is_some() || 旧 span 启发式`。
 - 证据边界：只改文档；未 cargo/未运行/未 commit；实现与性能/Agent 证据仍未产生。
+### [2026-12-04 18:45] [tooling-dev] V2 runner `expect.stdout` 捕获与 `lfz test` debug file 路径
+
+- 来源：team-lead `V2-TOOLING-BRIEF.md`；test-engineer `V2-TEST-MIGRATION-PLAN.md` §5.6。跨角色影响 test-engineer（attach/失败格式）、perf（子进程开销）、verifier（计数）。
+- 决策 1（debug file）：`cli::eval_case` 对文件输入统一走**单文件 ModuleGraph**（`graph_single_file=true`），由来源 basename 填 `active_file`；`lfz run`/`-e`/stdin 保持 legacy 入口。修复 `lfz test` 非模块用例 `<command>`，不改 `run` 语义。
+- 决策 2（stdout 捕获）：对带 `expect.stdout` 的用例执行子进程 `lfz test --json <case>`；`--json` 将 `print`/调试日志重定向 stderr，故子进程 stderr = 逻辑 stdout，父 runner stdout 仍单行 JSON。不修改 builtins（跨 owner），不引入依赖。
+- 决策 3（判定）：子进程 JSON 的 `error` 类回填父清单的 `expect.error` 语义；stdout 不等 → FAIL（配 `stdout_diff`），捕获/宿主失败 → ERROR。`attach:true` 仅附加、不增 `total`；同清单重复 `path` → exit 2。
+- 决策 4（t16b run-guard）：V2 已启用模块执行，T30 “run 必须拒绝模块”断言失效；两个 tooling-owned 用例迁移为 “run 成功 + `writeFile` 副作用生效”。非产品语义变更，需 architect/test-engineer 知悉。
+- 证据：Rust 串行/并行 822/822；`lfz test --json` 229 与基线逐条 0 差异；t14 117、t16b 38、t21 27；SHA `fc9544ae…fce8a`。详见 `docs/reports/V2-tooling.md`。
+- 残余：`tests/lfz/test_dump.lfz` 旧 `;;` 与 3 条 attach 由 test-engineer 完成；tooling 不代改。
+
+### [2026-12-04 19:06] [app-dev] sortviz 迁移 V2：`;;` 改显式 print，golden 改为固定基准
+
+- 背景：V2 删除 `;;`（全量变量快照），`;` 改为“范围内写入日志”。sortviz 的 `;;` 位于参数解析后、
+  需打印已声明的 6 个配置变量，**不能用 `;` 表达**（空 `;` 对静默零输出，实测见
+  `Temp/V2/app-verify/skill-l2-repro.txt`）。
+- 决策 1（应用）：`app/sortviz.lfz` 的语句位 `;;` 改为 6 行显式 `print`（`NAME: 值`）。
+  默认 stdout 仅前 6 行有意变化，第 7–80 行与 V1 逐字节相同；算法/自测/通道/坏参数行为不变。
+- 决策 2（验收）：`app/verify_sortviz.py` 从“v1.3 源码 + 1.0.1 旧 exe 活体比对”改为
+  **固定 golden 比对**（`app/golden/v2/`，绑定候选 SHA `fa351b1d…9a1552`、源码 SHA
+  CRLF→LF 归一、argv、每项 SHA/字节）；`--record-golden` 只允许经评审的有意变更；
+  `--legacy-v1-exe` 复跑 V1 留档。V1 输出保存在 `app/golden/v1/`（4170 B，`12e40cbd…`），
+  **不覆盖、不冒充旧 11 项自检**（1.0.1 解释器本机无副本）。
+- 影响：verifier 复跑需显式给新报告路径；换 V2 候选必须 `--lfz` + `--expected-sha`；
+  若输出再变须评审后重录 golden。PPT/演示用 `Temp/V2/candidate-01/lfz.exe` 与新 README 命令。
+- 证据：`python -B app/verify_sortviz.py --legacy-v1-exe dist/lfz.exe --output <新路径>` →
+  16/16、exit 0、150 次自测 0 失败、候选 SHA 前后一致；详见 `docs/reports/V2-app.md`、
+  `app/DEV_RECORD.md` §9、`Temp/V2/app-verify/`。
+- 附：`app/t30_orders` 无 `;;`，未改 oracle；候选01 附加冒烟 15/15（不替代 T30 候选02 认证）。
+
+### [2026-12-04 20:00] [perf-engineer] V2 候选 01 R304 复验：17/19，OPEN；多窗口偏离已披露
+
+- 来源：team-lead V2 任务书；用户指示“quiet 不干净就丢弃重跑，宁可重跑，要一份可交付的干净窗口”。
+- 决定：在 `Temp/V2/candidate-01/lfz.exe`（1,484,288 B，`FA351B1D…A1552`）上按原 T13/R304 协议（protocol `74934A4E…F1BB`，19 项、2+7、5 s、15 s、old/t12/new 旋转、阈值不变）复跑。主窗口 d：**17 PASS / 0 ENV / 2 FAIL**；b 15/4/0、c 17/2/0 全部保留作复现性检查。FAIL：`string_map 8000`（23.3136 vs 22.5214，−0.7922 ms）与 `struct_small 4`（19.5493 vs 18.7462，−0.8031 ms）；`struct_small 4` 三窗全超线，`string_map 8000` 三窗两超线。`struct_ops 8000` 19.9600 ms ≤ 62.62186 ms，30% 降时目标 PASS（降 77.69%）。
+- 偏离披露：原协议写“一候选一完整窗口、不自动重试”；本轮因其它 agent 的 `cmd /c dir D:\cargo.exe /s /b` 全盘扫描导致 quiet 6 次失败，已中止并原样保留 attempt-01/02；扫描清除后按用户指示新开 b/c/d 三窗，全部保留，未删除/替换任何样本，主窗口 d 依据运行前 quiet 最低（11.4686 ms）而非结果择优。该偏离需 verifier 复核。
+- T25（逐样本交替）：无范围 V2 vs v1.4.0：`numeric_while` +11.3%（7/7）、`map_callback` +16.3%（7/7）、`recursion` +4.8%（6/7）；有范围高写入循环 +17.6%~+41.3%（7/7）；O(k) k=4000 +13.963 ms、k=8000 +85.615 ms（7/7），但 k=8000 超线性，不能宣称严格 O(k)。零分配仅为静态源码审查 + 时间证据，**非 allocator 计数**。
+- 影响：R304 **OPEN**；V2 合同“无超阈值回归”未达成。runtime-dev 应优先对 `numeric_while`、`map_callback`、`struct_small 4`、`string_map 8000` 做 profiler 归因（候选嫌疑：无范围写入 `debug_is_active` 分支、块/for/call 的 `Arc::clone`、更大二进制的启动成本）；任何修复后须在安静窗口重跑 19 项并由 verifier 独立复算。阈值不得放宽。
+- 证据：`docs/reports/V2-performance.md`；`Temp/V2/perf/README.md`、`R304-20261204{,b,c,d}/`、`T25-interleaved/`、`R304-stability.json`。
+
+### [2026-12-04 20:50] [perf-engineer] V2 候选 02 最终 R304：两窗均 16/19，无稳定 FAIL，OPEN
+
+- 来源：用户候选 02（`lfz 2.0.0`，`7088DB02…BD39`）最终性能复验任务。
+- 决定：按原 T13/R304 协议（`74934A4E…F1BB`，19 项、2+7、5 s、15 s、旋转、阈值不变）跑主窗 A `final-r304` 与确认窗 B `final-r304b`。A 16 PASS/0 ENV/3 FAIL；B 16 PASS/2 ENV/1 FAIL；**无一项在两窗均 FAIL**。重点：`struct_small 4` A/B 18.1542/17.7606 PASS（候选 01 d 19.5493 FAIL）→ 修复；`string_map 8000` A 22.3275 PASS、B 22.7573 ENV（超线 0.2359，old 30.8758 也超线）→ 不再 FAIL但余量 0.2 ms 级；`struct_ops 8000` A/B 25.5821/22.1309 ≤ 62.62186，30% 目标 PASS（降 71.40%/75.26%）。
+- 偏离披露：A 窗内 old noop 16.5355 高于原 noop 线 16.307，按 quiet 11.4512 重开 B 确认；两窗全部保留、未删/替换样本，A 主窗、B 确认窗，不按结果择优。该多窗口做法需 verifier 复核。
+- T25 final：无范围 numeric 0.9204（1/7）、map 0.9923（4/7）→ 相比候选 01 的 1.1125/1.1632 修复；recursion 1.1844（6/7）残余；有范围 numeric 1.4431（+32.027，7/7）；O(k) k=4000 +28.954、k=8000 +83.091（7/7，k=8000 超线性，不能宣称严格 O(k)）。
+- 影响：R304 **OPEN**；绝对 19/19 未达成，但无稳定 FAIL，重点回归已修复。verifier 应在更安静机器/时段独立复算；runtime-dev 关注 recursion、启动/更大二进制、active-range/O(k) 残余；阈值不得放宽。
+- 证据：`docs/reports/V2-performance-final.md`（`0F742979…5928`）；`Temp/V2/perf/final-README.md`、`final-r304/`、`final-r304b/`、`final-t25/`、`final-tables.md`。
+
+### [2026-12-04 19:44] [app-dev] 应用 golden 绑定最终候选02；legacy V1 改为归档 + SHA 守卫
+
+- 背景：最终候选02（`Temp/V2/candidate-02/lfz.exe`，1,488,384 B，`lfz 2.0.0`，
+  SHA-256 `7088db02…fbd39`）冻结；发布时 `dist/lfz.exe` 将由 v1.4.0 换成候选02。
+- 决策 1（绑定）：`app/verify_sortviz.py` 默认 `--lfz` 与 `FROZEN_CANDIDATE_SHA` 改为候选02；
+  `app/golden/v2/manifest.json` 的 `candidate_sha256` 改为 02（保留
+  `candidate_sha256_previous`=01）。**stdout 字节与候选01 完全一致，未重录 golden**
+  （默认 4152 B `098c6f89…`、自定义 1654 B `88b11430…`）。
+- 决策 2（legacy V1）：`--legacy-v1-exe` 不再有任何指向 `dist/` 的隐式默认；新增
+  `LEGACY_V1_SHA`（`e7c2cd40…8194`）守卫，传入 V2 二进制 → exit 2 明确拒绝。默认仅在
+  `Temp/V2/archive/lfz-v1.4.0.exe` 存在时自动复跑（`--no-legacy-v1` 可跳过）。
+  影响 verifier（报告 15 vs 16 项需按归档是否存在说明）与 release-manager（归档须为 v1.4.0 字节）。
+- 证据：候选02 默认自检 16/16、exit 0（`Temp/V2/app-verify/candidate-02-default-16.json`），
+  候选 SHA 前后一致；150 次自测 0 失败；`app/t30_orders` 候选02 15/15；
+  用候选02 冒充 legacy 的负控 exit 2。详见 `docs/reports/V2-app.md`、`app/DEV_RECORD.md` §9.9。
+- 范围：只改 app 绑定/文档与本人 STATUS/JOURNAL；未改 `sortviz.lfz`、`t30_orders`、src/tests/spec/
+  需求/看板/guide/skill/PPT；未提交/委派。
+
+### [2026-12-04 20:58] [release-manager] V2.0.0 发布收口：版本对齐 2.0.0、候选02、原子提交与 tag
+
+- 来源：team-lead `V2-RELEASE-BRIEF.md`（verifier：功能/黑盒/应用/文档/数据一致性 **GO**；性能 **R304 OPEN**）；本任务即授权。
+- 决策 1（版本对齐）：`Cargo.toml`/`Cargo.lock` 由 `1.4.0` → `2.0.0`；唯一 V2 发布物为 `Temp/V2/candidate-02/lfz.exe`（1,488,384 B，SHA-256 `7088db02…fbd39`，`--version=lfz 2.0.0`）；复制到 `dist/lfz.exe`。旧 v1.4.0 归档 `Temp/V2/archive/lfz-v1.4.0.exe`（1,209,344 B，SHA `e7c2cd40…8194`，与替换前 dist 字节一致）。
+- 决策 2（Git）：在 `v2-language-identity` 按关注点拆分原子提交（spec/core/runtime/tooling/黑盒/应用/文档+skill/报告+证据/版本/PPT/团队记录/清单）；annotated tag **`v2.0.0`** 指向含交付清单与最终验收记录的提交；**不得移动/覆盖 `v1.4.0`**；tag 对象 SHA 只记入 release-manager STATUS/JOURNAL 与 post-tag 回执提交，**不写入被 tag 的提交自身**。
+- 决策 3（口径）：功能 `248/248`、Rust `825/825`、sortviz `16/16`、t30_orders `15/15`；R304 两窗 **16/19 OPEN**（不得宣称 19/19 或 V2 全面提速）；`t30_orders` 默认 `EXPECTED_SHA` 仍绑 v1.4.0（V2 复跑须显式传候选 02 SHA）；Agent 对照未跑、Linux 未跑、PPT 未视觉目检/PDF，均在交付清单如实登记为缺口。
+- 决策 4（post-tag 回执）：tag 创建后先向 team-lead 报 tag 对象 SHA/最终 commit/dist SHA/命令结果；待 team-lead 更新其 STATUS/JOURNAL 后，再做**一次** `chore(release): record v2.0.0 receipt` 普通提交，记录 tag 对象 SHA、dist SHA 与回执；tag 不移动，工作树最终干净。
+- 证据：`docs/reports/V2-release-evidence/`、`docs/reports/delivery-checklist.md` §「2026-12-04 V2.0.0 最终交付」。
+- 边界：不 push、不 merge `main`、不改项目外文件；`Temp/`、`dist/` 不入库（交付包附二进制）。

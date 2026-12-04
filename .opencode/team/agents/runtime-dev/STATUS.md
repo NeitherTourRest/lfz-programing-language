@@ -1,21 +1,10 @@
 # runtime-dev 状态
 
-2026-12-04 11:46：**V2-contract 运行时可实现性只读评审完成（未实现、未改 spec/src/tests/需求/看板）**。产出 `.opencode/team/agents/runtime-dev/V2-SPEC-REVIEW.md`。
+2026-12-04 20:10：**V2 无范围热路径性能修复完成，停写**。仅改 `src/env.rs`、`src/evaluator.rs`、本报告/STATUS/JOURNAL；未改测试资产/cases.json/spec/需求/看板/app/docs；候选01未覆盖；未提交/委派，未升 Cargo 版本。
 
-- **结论**：**NO-GO（条件式）**。§7 命名实参+管道为 **NO-GO**（冻结 AST 无法表达注入目标）；§3–§4 调试范围、§5 enum、§6 switch 为 **条件 GO**。
-- **P0**：`CallNamed` 缺显式管道注入元数据；`src/parser.rs:1754 desugar_pipe` 只处理 `Call`，`src/evaluator.rs:453 is_pipe_desugared` 只有 bool；`PipeArgConflict`/注入末形参不可实现。需 architect+core 先改 AST/spec。
-- **P1（需 ADR/裁决）**：
-  1. `Env.names` 只有 `(String,u32,bool)`，无法过滤 `fn/struct/enum/import` 名、无法区分 `EnumRebind` 与 `let` 重绑定；需 `BindingKind` 并进入 `CapturedVar`。
-  2. `label: Rc<str>` 的物化不能每轮循环/每次调用 `format!`；且 §4.2 要求每次函数调用 push Barrier，与 §4.6“无额外成本”冲突。建议 LabelSpec 惰性解析或 AST/Closure 预计算，并在 debug 栈空时跳过 Barrier。
-  3. struct 模板默认值延迟求值（§4.5.8）会破坏 §3.6 的“静态范围”：默认值里的 `if`/`switch` 写入会在实例化时被误记；需 architect 裁定默认值为追踪边界。
-  4. `src/modules.rs:41 local()` 未递归 `DebugScope.body`、未收 `EnumDecl`：`; let x=1 ; export x` 报 MissingExport、import 冲突漏检、`export E` 失败（A1）。
-- **P2 摘要**：`DebugScope` 自身多扣 1 步；REPL file 为 `<repl:N>` 而非 `<repl>`；导入枚举不能直接 `case m.E`（命名空间是 struct，需 `let E=m.E`）；`self:` 在 KwSelf 词法下是 SyntaxError 而非 TypeError；`ValueMsg` 不能直接存 `Value`（Eq）；switch 去重 O(n²)；import 别名容器写/`E.M +=`/重复形参/`NamedArgArity` 等边界未钉死。
-- **可直接落地**：`Value::EnumNs` 的显示/type/len/has/字段/不可变/JSON/相等触点已列全；switch 求值顺序/控制流/值；日志的 4 个写入钩子；Region 携带 file 与 Journal 去重；这些都是常规实现。
-
-**阻塞**：等待 language-architect 处理 P0-1 与 P1-1..P1-3 的 ADR/裁决；等待 core-dev 的 AST/parser/modules 增量（`CallNamed` 注入、`DebugScope`、`EnumDecl`、`self:`）。在 P0-1 关闭前不实现/不假设命名实参管道绑定。
-
-**进行中**：无（评审已交）。
-
-**下一步**：team-lead 汇总 core/runtime 双评审 → 决定改 spec/AST 或降级 §7；随后按 `V2-SPEC-REVIEW.md` §8 顺序分派实现。
-
-**关键经验**：V2 的表面改动（`;`/enum/switch/kwargs）在 runtime 侧真正的成本集中在 Env 元数据（label+kind+home_label）、热路径标签物化/屏障成本、以及 AST 是否携带“管道注入值”这一信息；冻结前必须把这些 ABI 钉死，否则实现会返工。
+- **根因**：无 `;` 程序仍每次 block/for/user-call `Arc::clone(label)`；`call_user` 每次 clone `active_file` 并执行 Barrier/标签分支；`debug_is_active` 每次写走 Vec 末端判断。
+- **修复**：`Env.label: Option<Arc<str>>` + `child_unlabeled`；程序级 `debug_capable`（递归扫描全部 DebugScope），无 `;` 时 block/for/call 走无标签快路径、`call_user` 不 clone active_file/label、不压 Barrier；`debug_is_active` 由 `debug_capable` 短路并 inline。有 `;` 程序标签/日志/错误语义不变。
+- **T25（7对交替，最终构建）**：numeric_while **69.1972→68.0671（0.9837，3/7 变慢）**；map_callback **36.9076→35.5418（0.9630，3/7）**；for_loop 0.9719；empty 0.9988；recursion 1.0863（6/7，残余）；ranged 输出逐字节一致。
+- **回归**：Rust 串行/并行均 **825/825 pass，0 fail**（lib618/main68/cli32/t12 12/t14 12/t16b7/t16c5/t17 9/t18a6/t18b3/t20 7/t21 5/test_runner15/unit26）；黑盒 `lfz test --json` **248/248**；V2 定向 **14/14**（原 13 + 1 条扫描测试）。证据 `Temp/V2/runtime/perf-fix-full-{serial,parallel}.txt`、`Temp/V2/perf/fix-blackbox-248.json`、`Temp/V2/perf/ab-final/`。
+- **残余**：recursion +8.6%（6/7，未做帧复用，R304 19项不含递归）；R304 全窗未跑（按要求留 quiet 给 perf，struct_small/string_map 需复验）；ranged/O(k) 日志成本未改。
+- **下一步**：perf 在修复后候选安静窗口重跑 R304；tooling 版本 bump/候选02；**阻塞：无**。

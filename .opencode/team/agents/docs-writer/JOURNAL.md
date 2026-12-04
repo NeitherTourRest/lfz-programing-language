@@ -190,3 +190,24 @@ team-lead 用原验证器对 a545d0c 候选实跑 16/16。核对 Temp 原件和�
 
 ### [2026-11-18] T27 findIndex 人指南验收
 team-lead 实跑最终候选 4816058d，check、主示例及预算终止 3/3。核对原始记录 SHA256 和三份指南文件初末 SHA256。更新 T27-guide-evidence.md 与个人状态，交付证据由 team-lead 归档。
+
+## [2026-12-04 13:00] V2 人类向文档更新（候选 01）
+
+- 来源：team-lead V2 任务书（完整启动）。
+- 完成：README/guide README/reference/tutorial/records-csv/errors/line-processing/lfz-tutorial.html 从旧 `;;` 迁移到 `; … ;`；新增 enum（string-backed）、switch（表达式/无贯穿/default/ValueError）、命名实参（用户函数/lambda/方法；内置不支持）章节；统一 `;` 输出格式 `<file>.(<scope>).<name>: <value>`；旧 `;;` 只保留迁移/负例/历史语境。
+- 产出：`docs/reports/V2-human-guide-evidence.md`；候选 `Temp/V2/candidate-01/lfz.exe` SHA `FA351B1D…9A1552`；`lfz test` 248/248；69 次示例实跑（66×exit0，3 次预期失败）；A1 加/删 `;` 非日志一致；`check` 9/9。
+- 决策：`docs/guide/ai/**` 属 ai-dx 领地，本轮未改；`dist/lfz.exe` 仍是 T30 候选 02，文档如实说明。
+- 下一步：交 team-lead/verifier 复核；正式候选冻结后如有需要再复跑。
+- 阻塞：无。
+
+## [2026-12-04 15:00] V2 人类向文档绑定最终候选 02
+
+- 来源：`V2-REFRESH-BRIEF.md` + `docs/reports/V2-candidate-02.md`（轻量启动）。
+- 完成：当前文档/证据 candidate-01→02（路径、1,488,384 B、SHA `7088DB02…FBD39`、`lfz 2.0.0`、Rust 825/248）；candidate-01 历史原样保留；重跑 69 次核心示例、10 个精确命名示例、9 个 check、11 条负例探针、`lfz test` 248、life、REPL。
+- 产出：`Temp/V2-docs/candidate-02/`（新证据目录）；`Temp/V2-docs/compare-candidate-01-02.py` → 200 文件逐字节一致、0 diff；`docs/reports/V2-human-guide-evidence.md` 更新。
+- 退出码：核心 69 = 66×0 + 3 预期失败；负例 9×exit2 + A1 2×0；`lfz test` exit0；life exit0；REPL 预期 exit2。
+- 决策：不改 ai 指南、src/tests/spec/需求/看板/PPT/app/dist；未提交/委派。
+- 下一步：交 team-lead/verifier 复核；release 切换 dist 时按 release-manager 流程。
+- 阻塞：无。
+- 2026-12-04：修复 JOURNAL 末尾多余空行，`git -c core.whitespace=cr-at-eol diff --check -- .opencode/team/agents/docs-writer/JOURNAL.md` exit 0。
+- 2026-12-04：`records-csv.md` 页头分开标注 V2 候选 02 与 T30 历史基线，明确 CSV 主示例未在候选 02 重跑；该文件 diff-check exit 0。

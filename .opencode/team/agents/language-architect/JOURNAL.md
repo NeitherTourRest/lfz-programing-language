@@ -453,3 +453,11 @@
 - 决策: 纯位置 `Call` 保持 v1 追加；Arc 仅用于标签；日志键 `(Rc file, Arc label, Rc name)`。
 - 下一步: 停写；按切片实现前做最终核对。
 - 阻塞: 无；实现/性能/Agent 未验。
+
+## [2026-12-04 12:49] V2 T31 笔误修正（let→var）
+- 来源: runtime 定向确认发现 T31 的 `let g = f; g = 2` 与 `let` 不可重绑定矛盾；实现已用 `var g` 验证。
+- 完成: `docs/spec/V2-contract.md` §10 T31 改为 `var g = f; g = 2`，并写明期望 `file.(top).g: 2`；补 `fn f` 的 `f = 2` 合法且不打印。仅此一处；semantics/interface 无同样示例，未改。
+- 证据: `git diff --check -- docs/spec .opencode/team/DECISIONS.md .opencode/team/agents/language-architect` exit 0；`src/tests` 未改。
+- 决策: 测试意图保持“函数值变量仍是数据变量、重新赋值打印”；用户已拍板语义不变。
+- 下一步: 停写。
+- 阻塞: 无。

@@ -499,3 +499,19 @@ cea78b7原始窗口，dist76ac4cb，684样本/19阈值/9能力/交付路径证�
 - 残余: manifest usage_note 旧措辞、无 normalized transcript、verify.py 仍输出 budget_ok=True（已限定）、harness 历史状态行、variant null/default 措辞；不阻塞。
 - 下一步: team-lead 按修订版记录 R-417；后续若改 manifest/transcript/verify 再复验相应项。
 - 阻塞: 无；未改报告/数据/需求，未提交/委派。
+
+## [2026-12-04 19:04] V2 候选01 黑盒/回归独立验收（GO）
+- 来源: 独立 verifier 任务书（完整启动，DeepSeek 新会话）；只验证不修复。
+- 完成: 候选 Temp/V2/candidate-01/lfz.exe（1,484,288B，SHA fa351b1d…a1552）= target/release；实跑 test --json 两次 248/248、0 fail/0 err、exit0，JSON 逐字节同(0B3F1348…)；构成实测 47(lfz)+29(csv)+172(cases.json)=248，cases.json 175=172+3 attach；人类模式 248 PASS/0 FAIL/0 ERROR；旧229(missing0,仅test_dump ERROR→PASS,19新增全PASS)；3 golden(dump581/switch35/enum_import24) cmd原始字节 BYTE_IDENTICAL；t30_csv_cli 56/56 SHA_UNCHANGED；;;仅负例；Rust 824四日志0 filtered out；test_enum attempt FieldError 断言+探针(exit0 false/FieldError/true)+容量负控(exit2) 证实 bug-20261204-01 关闭。
+- 产出: docs/reports/V2-blackbox-verification.md；STATUS 更新；临时工件 Temp/V2-verifier-audit/。
+- 决策: GO（可交付，附1项低危文档）。bug-20261204-V2-01（低危，owner=test-engineer）：REPORT.md/coverage-matrix.md/evidence README/V2-blackbox §0 写“47+172=248”，实测应“47+29+172=248”（漏29 CSV；§2明细表对）。残余：test_switch L53–54 陈旧注释、V2-tooling 822/229 中间态、旧229基线未从迁移前二进制重建。
+- 下一步: team-lead 记 GO 并转 test-engineer 修计数表述；重建/改测试资产需重核248构成/golden/旧229/CSV56。
+- 阻塞: 无。未改 src/tests/spec/需求/看板/app/docs 既有内容，未提交/委派。
+
+## [2026-12-04 20:52] V2 最终候选02 独立验收（功能 GO / R304 OPEN）
+- 来源: team-lead V2-FINAL-VERIFICATION-BRIEF.md（完整启动，DeepSeek 新会话）；只验证不修复。
+- 完成: 候选 Temp/V2/candidate-02/lfz.exe（1,488,384B，SHA 7088db02…bd39，lfz 2.0.0）=target/release；cand01 fa351b…1552 未变；dist 仍 E7C2CD40。实跑 test --json ×2 =248/248(JSON 逐字节同 0B3F1348…)；构成 47+29+172，175=172+3attach；golden 581/35/24 字节一致；旧229 missing0/仅test_dump ERROR→PASS/19新全PASS；test_enum attempt 三断言 PASS。Rust：4日志825/0 filtered；独立重跑 cargo test 串行 exit0 825 passed/0 failed/0 ignored/0 filtered（日志 02140F4B…）。T30 CSV 在02重跑 56/56 FAIL0 SHA_UNCHANGED。应用 verify_sortviz 16/16+150次0失败+golden 4152/1654 不变、t30_orders 15/15、manifest=02、V1守卫拒绝02。文档/Skill 当前段02/825/2.0.0、可执行示例无;;、15示例+life 在02正确（06需--max-steps→ExecutionLimitError exit2）。PPT 30页含02SHA/825/248/R304 16/19 OPEN/T30历史。性能 raw 复算：R304 A(16/0/3)/B(16/2/1)逐格一致、assessment R304=OPEN；T25 16对ratio+胜负一致；Python 18/18 out_equal 中位一致 14/18更快；raw SHA全对；无虚假19/19或全面提速。
+- 产出: docs/reports/V2-final-verification.md；STATUS 更新；临时工件 Temp/V2-final-verify/。
+- 决策: 分层结论——功能/黑盒/应用/文档/数据 GO（可交付）；性能 R304 OPEN（两窗16/19，绝对门槛未达，无一项两窗均FAIL，重点回归已修复但仍 OPEN），不替 perf 宣称通过。交付前须 release-manager 提交V2(HEAD仍75faa0d,79M+45??)+打标签或标注未入库。残余：V2 Agent对照未跑、Linux未跑、PPT未目检/PDF、records-csv主示例仍绑T30、V2-blackbox §9陈旧“822”应825。
+- 下一步: team-lead记“功能GO/性能OPEN”；release收口提交+标签；若需R304闭合由perf安静环境复跑。
+- 阻塞: 无。未改 src/tests/spec/需求/看板/app/docs/slides 既有内容，未提交/委派。

@@ -251,3 +251,24 @@ C快照后root GO；仅error.rs新增reason/variant/helper及映射，机械精�
 - 决策: 无跨角色新 ADR（属评审输入）；建议 B1 先走 ADR 再动 `ast.rs`，并把 C7 迁移漏项与 C8 `grep ";;"=0` 自相矛盾交 team-lead。
 - 下一步: 等 B1/B2–B5 文字落定、C5 消息细节补齐后再进入 core 实现；未编译、未运行测试（任务书禁止实现）。
 - 阻塞: B1 未裁决前 `ast.rs` 命名实参部分不能开工。
+## [2026-12-04 12:17] V2-CORE 前端实现（6 步，停写交接）
+- 来源: team-lead `.opencode/team/agents/team-lead/V2-CORE-BRIEF.md`（分支 `v2-language-identity`，HEAD `75faa0d`，spec v2.0.2）
+- 完成: 仅 `src/{error,ast,lexer,parser,modules}.rs` + `tests/unit/{main,messages_v2}.rs`，按 6 步先 RED 再 GREEN：
+  1) error.rs：删 `LoneSemicolon`，加 §10.4 全部内部变体（`FieldEnum`/`ImportRebind`/`DuplicateParamName`/`SelfNamedArg`/`NamedValuePlaceholder` 等）+ `ValueMsg` 存 String；正常 crate RED 31 errors → GREEN `messages_v2` 11/11，旧 `error::` 28/28。
+  2) ast.rs：删 `Dump`/`env::ScopeId`；加 `DebugScope`/`EnumDecl`/`Switch`/`CaseValue`/`CallNamed`/`PipeInjection`；`Block.label: Arc<str>`（`Block::new` 预计算）；RED 24 errors → GREEN 6/6。
+  3) lexer.rs：删 `Dump`/`;;`；`switch`/`enum` 保留字；`Token.semi_alone`（前缀标志 + 后缀空白/闭块注释/`//`，块注释内换行重置）；INTERP 括号深度；RED 5 → GREEN 12/12。
+  4) parser.rs：`;` 配对/四诊断/终结特判/同行优先；`enum` 顶层+静态唯一；`switch` 表达式/NO_BRACE_LITERAL/default 最后/`i64::MIN`/`CaseValue.span`；break 目标栈+函数屏障；`parse_call_args`（named/self:/named 值禁 `_`）；`desugar_pipe` `CallNamed.pipe`；`replace_placeholder` 递归 CallNamed/if/switch 块；`parse_cond` group_depth 归零修正；DepthNode 覆盖新节点；RED（18 errors）→ GREEN 29/29。
+  5) modules.rs：`top_level_decls` 透明展开顶层 DebugScope、收 EnumDecl；RED 3 failed → GREEN 34/34。
+- 产出: `docs/reports/V2-core-implementation.md`；隔离 harness `Temp/V2/core-front`（真源码 + 256MiB `on_eval_stack` 替身）全量 **323/323**；完整 crate `cargo check` 仅 3 个 evaluator 接缝错误（E0599 `Dump` @1130、E0063 `Block.label` @1257、E0004 `CallNamed`/`Switch` @1480）。
+- 决策: `Block.label` 用 `Arc<str>`（保 `Program: Sync`）；`switch`/`enum` 走 `Reserved` 机制；`CaseValueNotConst` 用标签首 span；`NamedValuePlaceholder` 是 §8 消息对应的新内部变体；未加任何空分支追绿。
+- 下一步: runtime 接线（Env.label/BindingKind/CapturedVar、DebugScope 不 poll+Region 栈、屏障、CallNamed 绑定、Switch 求值、EnumNs、默认值 Barrier、`validate_execution_graph` 成对递归）；tooling 迁移 Token 字段/fmt/REPL/CLI 夹具；旧 `;;` 资产只列清单未改。
+- 阻塞: 完整 crate 仍 E0004 属明示接缝；未提交、未委派。
+## [2026-12-04 18:53] V2 源码注释清理（仅 core-owned 注释，无行为变更）
+- 来源: team-lead“V2 源码残留旧 `;;` 注释”定向任务（只改注释，不改代码/测试/字符串）
+- 完成: 生产注释里仅剩两处旧语义措辞，已更新为 v2 语义：
+  - `src/ast.rs:154-156`：`StmtKind::DebugScope` 文档改为“v1 全量快照式双分号已删除；`; … ;` 是配对调试范围，只记录范围内数据写入（写入日志），按首次写入序打印，不打印全量可见变量、不是单语句 dump”。（+3/−1 注释行）
+  - `src/error.rs:54-55`：`LegacyDoubleSemi` 文档说明其为迁移消息、字面量在 `message()` 中逐字保留（负例证据），不再在文档注释重复 `;;`。（+2/−1 注释行）
+- 产出: 仅上述 2 文件 6 行注释。`git diff --check -- src/{ast,lexer,parser,error,modules}.rs` → exit 0；隔离 harness 重跑 **323 passed / 0 failed**；`git diff --numstat` 相比上一轮仅 ast +2、error +1 行。
+- 决策: 未改 `lexer.rs`/`parser.rs`/`modules.rs`（其生产注释已是 v2 语义）；`#[cfg(test)]` 内的 `;;` 注释/断言与 `error.rs:149` 迁移消息字面量按任务保留。
+- 下一步: 等 runtime 接线后整库回归；tooling 迁移 `Token.semi_alone` 与 fmt/REPL/CLI 夹具；旧 `;;` LFZ 资产只列清单未改。
+- 阻塞: 无（本注释任务）。

@@ -141,3 +141,28 @@ benchmarks/t19/measure.py、stream.lfz、whole.lfz、reference.py已落。prepar
 - 决策: 无跨角色 ADR；不改产品/测试/规范/需求/看板；不跑学生/CSV 窗口；不提交/委派。
 - 下一步: 交 team-lead/verifier 独立复算 684 条记录、阈值、基线与源码不变性；不自行宣称独立验收通过或 R304 关闭。
 - 阻塞: 无（窗口完整）；独立验收未做。
+
+## [2026-12-04 20:00] V2 候选 01 R304 全窗复验与 T25 微基准
+- 来源: team-lead V2 任务书；用户要求 quiet 不干净就丢弃重跑，目标一份可交付的干净窗口。
+- 完成: 候选 01（FA351B1D…A1552）上按原 T13/R304 协议（74934A4E…F1BB，19 项、2+7、5 s、15 s、旋转，阈值未改）跑 b/c/d 三个有效窗口；d 主窗 17 PASS/0 ENV/2 FAIL，`struct_ops 8000` 19.9600 ms ≤ 62.62186 ms（降 77.69%）。`struct_small 4` 三窗全超线（19.403/20.253/19.549 vs 18.7462），`string_map 8000` 两窗超线（24.011/23.314 vs 22.5214）。b 窗另 3 项失败在 c/d 转 PASS，判为波动。T25 新增逐样本交替 harness：无范围 numeric +11.3%（7/7）、map +16.3%（7/7）；有范围 numeric +41.3%（+31.195 ms，7/7）；O(k) k=8000 +85.615 ms（7/7）但超线性。零分配仅静态审查+时间证据，非 allocator 计数。用户清除其它 agent 的 `dir /s` 扫描后 quiet 才通过；attempt-01/02 保留作废。
+- 产出: `docs/reports/V2-performance.md`（SHA 7EF85F41…F54C）；`Temp/V2/perf/{README.md,final-tables.md,R304-stability.json}`；窗口 `R304-20261204b/c/d/{window,assessment,preflight,run.log,quiet-*}`；T25 `T25-20261204{,b}/window.json`、`T25-interleaved/{window,run.log,quiet-*}`；新增 `benchmarks/t25/{v2_quiet,v2_bench,v2_interleaved,v2_tables,v2_interleaved_tables}.py` 与 `benchmarks/t30/r304_run_v2{,b,c,d}.py`。
+- 决策: 原协议“一候选一窗口、不自动重试”被多窗口复现性检查偏离；依据运行前 quiet 最低选 d 为主窗，所有窗口原样保留、未删样本；已在 DECISIONS 追加 ADR（2026-12-04 20:00）。R304 OPEN，V2 性能合同未达成。
+- 下一步: verifier 独立复算 b/c/d 与 T25；runtime-dev 对 numeric_while/map_callback/struct_small 4/string_map 8000 做 profiler 与定向 A/B；修复后安静窗口重跑 19 项；不改阈值。
+- 阻塞: 无（窗口完整）；独立验收未做。
+
+## [2026-12-04 20:45] V2 候选 02（lfz 2.0.0）R304 最终复验与 T25 final
+- 来源: 用户任务书；候选 02 已冻结，要求最终性能复验。
+- 完成: 候选 02（7088DB02…BD39，1,488,384 B，lfz 2.0.0）上按原协议（74934A4E…F1BB，19 项/2+7/5 s/15 s/旋转，阈值未改）跑两完整窗。A `final-r304` 16 PASS/0 ENV/3 FAIL；B `final-r304b` 16 PASS/2 ENV/1 FAIL；两窗失败项互不重合，**无一项两窗均 FAIL**。重点：`struct_small 4` A/B 18.1542/17.7606 PASS（c01 d 19.5493 FAIL）→ 修复；`string_map 8000` A 22.3275 PASS、B 22.7573 ENV（超线 0.2359，old 30.8758 也超线）→ 不再 FAIL 但余量 0.2 ms 级；`struct_ops 8000` A/B 25.5821/22.1309 ≤ 62.62186，降 71.40%/75.26%，目标 PASS。T25 final：numeric 0.9204（1/7）、map 0.9923（4/7）→ 修复；recursion 1.1844（6/7）残余；ranged numeric 1.4431（+32.027，7/7）；O(k) k=4000 +28.954、k=8000 +83.091（7/7，超线性）。
+- 产出: `docs/reports/V2-performance-final.md`（SHA 0F742979…5928）；`Temp/V2/perf/final-README.md`；`final-tables.md`（65BA7DD6…82E8）；`final-r304/{window 098A7D51…9B4B,assessment 22A3563D…D296}`；`final-r304b/{window CB74E5AA…CD72,assessment B15DF357…69E0}`；`final-t25/window.json` 26FD7DEE…3E48；新增 `benchmarks/t30/r304_run_v2e.py` 3AB919F3…511D、`v2f.py` 9679B4AC…CE9A、`benchmarks/t25/v2_interleaved_final.py` 5E99CFC4…F68D、`v2_final_tables.py` DCBDBB34…B368。
+- 决策: 因 A 窗内 old noop 16.5355 高于原 noop 线，按更严 quiet 11.4512 重开 B 作确认窗；两窗全部保留、未删样本，A 主窗/B 确认窗，不按结果择优。R304 OPEN；不宣称 19/19 或独立验收。
+- 下一步: verifier 独立复算 A/B 与 T25 final；更安静机器复跑边缘项；runtime-dev 关注 recursion/启动/active-range/O(k) 残余；不改阈值。
+- 阻塞: 无（窗口完整）；独立验收未做。
+
+## [2026-12-04 21:05] V2 候选 02 六对 LFZ vs Python 描述性基准
+- 来源: 用户任务书（交付物 3 的 V2 六对基准，描述性，不作 R304 绝对门槛）。
+- 完成: 新增 `benchmarks/v2_python_scratch.py`（`run_all.py` 的 scratch 版，6 对/3 规模/2+5/whole-process wall/noop 启动基线/逐轮 stdout 断言），只写 `Temp/V2/perf/v2-python/raw.json`，不覆盖历史 raw。候选 02（7088DB02…BD39，lfz 2.0.0），Python 3.13.9；quiet old noop 12.019 ms 通过；affinity 默认 mask 16777215。18/18 单元 stdout 一致，候选 SHA 前后不变。
+- 结果: 启动 LFZ 11.615 ms vs Python 52.798 ms（4.54×）；总耗时 LFZ 更快 14/18；net 纯计算多数更慢：recursion_fib 28 9.21×、function_calls 1M 2.70×、numeric_loop 1M 1.56×、struct_ops 40k 2.81×、string_ops 30k 1.83×；array_builtins 三档总耗时 0.217/0.237/0.618，1k/10k net 0.175/0.333。相对 P6：struct_ops 40k 1753.092→54.842 ms（31.97×）、string_ops 30k 1684.116→52.383（32.15×）、array_builtins 100k 82.487→50.512（1.63×）；numeric/function/fib 未改善。
+- 产出: `docs/reports/V2-python-comparison.md`（SHA 7D7D655E…8A2B）；`docs/reports/performance.md` 顶部 V2 复核节（+13 行，T29/T30 原样）；`benchmarks/README.md` 顶部 V2 结论节（+9 行）；`Temp/V2/perf/v2-python/{raw.json C206BBEE…D2D8,run.log 2EB750DF…A19D,tables.md D3FB6222…B9EB,quiet-r01.json 2BE214FF…C665}`；历史 raw 未改（73AE01D4…37A6）。
+- 决策: 描述性对照不套 R304 阈值；总耗时与 net 并列，避免用启动优势夸大计算性能；不宣称全面领先或全面落后。未改 src/tests/spec/需求/看板/app/docs guide/skill/PPT，未提交/委派。
+- 下一步: verifier 复算六对 raw 与 R304 A/B；更安静机器复跑边缘 R304 项；不改阈值。
+- 阻塞: 无。

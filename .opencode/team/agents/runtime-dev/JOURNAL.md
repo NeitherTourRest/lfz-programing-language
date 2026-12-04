@@ -421,3 +421,37 @@ join 改为持原数组借用遍历，校正 BUILTIN_NAMES 注释。逐字节逆
 - 决策: 提出 P0-1（管道注入 AST/spec）与 P1-1..P1-3（Env BindingKind、label 物化/Barrier 门控、struct 默认值延迟求值边界）需 architect 裁决；P1-4（modules.local 递归 DebugScope/EnumDecl）归 core。
 - 下一步: team-lead 汇总 core/runtime 双评审；按报告 §8 顺序分派。
 - 阻塞: P0-1 关闭前不实现命名实参管道绑定；P1 ADR 未定前不实现热路径 label/Barrier。
+
+## [2026-12-04 12:48] V2 runtime 接线（env/value/evaluator/builtins/json_codec）
+- 来源: team-lead `V2-RUNTIME-BRIEF.md`（轻量启动），core 前端已停写、完整 crate 3 个 evaluator 接缝。
+- 完成: Env label/BindingKind/CapturedVar{kind,home_label}/child_labeled/prepare_call/import；EnumRebind/ImportRebind；参数/for 显式写；self 排除。Value::EnumNs 全操作/JSON/len/has；write_debug。DebugScope Region/Barrier、空栈不压、全路径弹帧、闭合打印、早退/错误不打印、自身不 poll、体值=块值；4 写入钩子；for/default/block/closure 标签；A1 binds_locals 递归。enum/switch/CallNamed/管道；validate_execution_graph 递归。仅改授权 5 文件 + 报告/STATUS/JOURNAL。
+- 产出: `docs/reports/V2-runtime-implementation.md`；`Temp/V2/runtime/v2-tests-final.txt` **11/11**；`manual-cases-utf8.txt`、`repl-utf8.txt`；`full-serial-final.txt` **808 tests / 802 pass / 6 fail（全部旧 `;;`）**；`full-parallel-final-skips.txt` 过滤 6 个已知迁移用例 **802/802 pass exit0**；`git diff --check` 授权 5 文件 exit0。
+- 决策: 无新 ADR；T31 `let g=f; g=2` 与 let 不可重绑定矛盾，按语义用 var 验证，报告 P2；ScopeDebug 旧类型保留为测试辅助/def_scope，未作为打印来源。
+- 下一步: team-lead 交 tooling/test-engineer；tooling 修 `lfz test` 非模块 case 的 debug `file` 路径与 6 个旧 `;;` 测试，perf 重跑 R-304。
+- 阻塞: `lfz test` legacy evaluator 缺 source path（tooling）；旧 `;;` 测试 6 个（test/tooling）。
+
+## [2026-12-04 18:51] bug-20261204-01：attempt 捕获 enum 成员缺失
+- 来源: team-lead 定向任务；证据 `tests/evidence/2026-12-04-v2/bug-20261204-01/`，探针 `Temp/v2-stage/probe_enum.lfz`。
+- RED: 新增 `v2_attempt_captures_enum_missing_member_as_field_error`，`attempt(() => Status["Missing"])` 仍抛 `FieldEnum`（`Temp/V2/runtime/attempt-red.txt`，1 failed）。
+- 修复: `Interp::attempt_recoverable` 的 `LzError::Field` 分支加入 `LzError::FieldEnum { .. }`；不放宽 ExecutionLimit/Capacity/Recursion，不新增错误类。
+- GREEN: `v2_attempt_*` 2/2（`attempt-green.txt`）；返回 ok=false/value=nil/error.class=FieldError；EnumRebind/EnumMemberImmutable/ImportRebind 仍 TypeError 可捕获；StepBudget/Capacity/Recursion 仍不可吞；probe run/test PASS。
+- 回归: `attempt-full-serial.txt` 与 `attempt-full-parallel.txt` 均 **824/824 pass，0 fail，exit 0**（旧 `;;` 已由 test-engineer/tooling 迁移；`lfz test` file 路径已由 tooling 修）。
+- 产出: `docs/reports/V2-runtime-implementation.md` §3.4 + 计数更新；STATUS/JOURNAL。
+- 下一步: test-engineer 回填 `test_enum` 断言；perf 重跑 R-304。阻塞: 无。
+
+## [2026-12-04 18:53] V2 runtime 源码旧双分号注释清理
+- 来源: team-lead 轻量任务；只改 runtime-owned 注释。
+- 完成: 将 `src/env.rs`/`src/value.rs`/`src/evaluator.rs`/`src/builtins.rs` 中解释/示例性旧双分号注释改为 V2 `; … ;` 的 Region/Barrier/写入日志/`<file>.(<scope>).<name>: <value>` 语义；旧 `ScopeDebugTable`/`NameInterner`/`render_dump` 明确标为测试辅助/旧可见链，不宣称已删除。保留字符串/错误消息/代码/测试不变；`json_codec.rs` 无旧注释。
+- 产出: 约 49 行注释；源码 5 文件 `grep ';;'` = 0；`git diff --check` 授权 5 文件 exit 0；`cargo check --offline --release` exit 0。
+- 决策: 注释只描述现状，不改变任何运行时语义；旧辅助类型清理仍为 P2。
+- 下一步: 停写；test-engineer 回填 test_enum，perf 重跑 R-304。
+- 阻塞: 无。
+
+## [2026-12-04 20:10] V2 无范围热路径性能修复
+- 来源: team-lead 性能复验任务；`docs/reports/V2-performance.md` §7–§8、`Temp/V2/perf/final-tables.md`。
+- 基线: candidate01 `fa351b1d…1552` 保持未覆盖；T25 numeric +11.3%（7/7）、map +16.3%（7/7）。
+- 归因实验: A inline debug_is_active（1.0258/1.0810）、B0 原源码（1.0214/1.1314）、C 无 `;` label 快路径（1.0085/1.1076）、D + active_file/Barrier 门控（focus 1.0084/1.0128；标准 0.9837/0.9630）；E 移 Closure.label 无收益已回退。
+- 修复: Env label Option + child_unlabeled；程序级 debug_capable 扫描；无 `;` block/for/call 不 clone 标签/active_file、不压 Barrier；debug_is_active 短路 inline。有 `;` 标签/Region/Barrier/日志/错误不变。
+- 产出: `docs/reports/V2-performance-fix.md`；`Temp/V2/perf/ab-final/`、`Temp/V2/runtime/perf-fix-v2-tests.txt`、`perf-fix-full-serial.txt`、`perf-fix-full-parallel.txt`、`Temp/V2/perf/fix-blackbox-248.json`。
+- 回归: Rust 串行/并行 825/825；黑盒 248/248；V2 14/14；git diff --check 授权文件 exit0。
+- 残余: recursion 1.0863（6/7）；R304 全窗未跑；ranged/O(k) 未改。阻塞: 无。

@@ -276,3 +276,28 @@ reader/lib实现，reader11+runtime5+core新测试同编全验；首515/1新增�
 - 风险披露: toolplan 首跑因缺 `Temp/T18-A-tooling/fixture.exe`（需 SHA 51B83F05…7BEE）exit1，原始 17 行流保留；从父级项目 Temp 只读复制同字节夹具后 7/7 通过并通过恢复后复跑。
 - 下一步: 停写，供 perf/AI/verifier 绑定 02；后续源码变更须新建候选 03。
 - 阻塞: 无（未做性能计时、独立验收、Linux，均已在报告边界列明）。
+
+## [2026-12-04 18:40] V2 runner expect.stdout + CLI/formatter 旧 `;;` 迁移
+- 来源: team-lead `V2-TOOLING-BRIEF.md`（V2-TEST-MIGRATION-PLAN.md §5.6）。
+- 完成: ① `lfz test` 非模块 debug file 改走单文件模块图，实测 `d.lfz.(top).x: 1`；`lfz run`/`-e`/stdin 保持原入口。② 实现 `expect.stdout`+`attach`（逐字节 UTF-8、不增 total、`--json` 单行、首差偏移/字节/行列、失败计 failed）。③ 迁移 formatter 1、`tests/cli.rs` 4 dump、`tests/cli_t14.rs` 1、t14/t16b/t21 脚本旧夹具；t16b 两个 run-guard 由“run 拒绝模块”改为 V2“run 成功且副作用生效”。④ REPL `;` Incomplete/Error 测试与 CLI help 最小文案。
+- 产出: `docs/reports/V2-tooling.md`；`docs/tooling/runner-contract.md` §3/§16；`src/{test_runner,cli,formatter}.rs`；上述 tests。
+- 证据: SHA `fc9544ae…fce8a`；Rust 串行/默认并行各 822/0；`lfz test --json` 229（228 pass/1 error）与基线逐条 0 差异；t14 117/117、t16b 38/38、t21 27/27；diff-check exit 0。日志 `Temp/V2-tooling/`。
+- 决策: `expect.stdout` 用子进程 `lfz test --json <case>` 捕获逻辑 stdout（json 模式程序输出→stderr）；不修改 builtins。
+- 下一步: test-engineer 重写 `tests/lfz/test_dump.lfz` 并加 3 条 attach；tooling 只复跑核对 248。
+- 阻塞: 无工具链阻塞；test_dump 残余不由本角色代改。
+
+## [2026-12-04 19:05] V2 候选 01：824/824 与 `lfz test` 248/248
+- 来源: team-lead 轻量任务「V2 冻结前最后一步」。
+- 完成: ① 核对 `src/{cli,formatter,test_runner}.rs` 注释无旧 `;;`；仅保留 `cli.rs` 负例 `probe_repl_input(";;")`。② 串行/默认并行 `cargo test --offline --release` 各 824/0 exit0；保存日志（并行首跑 1 次既有 process_control 计时 flake，重跑通过）。③ `cargo build --offline --release` exit0；候选复制到 `Temp/V2/candidate-01/lfz.exe`，1,484,288 B / SHA `fa351b1d…9a1552`；28 项源清单 before/after 逐项 0 变化。④ 候选 `lfz test --json` 248/248 exit0；旧 229 path 全在、missing=0，唯一 verdict 变化 `tests/lfz/test_dump.lfz` ERROR→PASS，新增 19。
+- 产出: `docs/reports/V2-candidate.md`；`Temp/V2/tooling/{cargo-test-serial,cargo-test-parallel-2,build}.log`、`source-manifest-{before,after}.json`、`test-json.*`、`old229-compare.txt`。
+- 决策: 候选 01 为当前源码固定字节；任何源码再改新建候选。未跑性能/Agent/Linux。
+- 下一步: 交 team-lead/test-engineer/verifier；test-engineer 回填 enum 断言与 docs/app/PPT。
+- 阻塞: 无。
+
+## [2026-12-04 19:35] V2 candidate-02：Cargo 2.0.0、825/825、248/248
+- 来源: team-lead `V2-CANDIDATE-02-BRIEF.md`；前置 runtime `V2-performance-fix.md` 已验收（825/825、248/248）。
+- 完成: ① 仅改 `Cargo.toml` version=2.0.0，cargo 同步 `Cargo.lock`；还原首次编辑引入的 CRLF，最终 diff 仅两行版本。② `cargo build --offline --release` exit0，`--version` = `lfz 2.0.0`。③ 新建 `Temp/V2/candidate-02/lfz.exe`（1,488,384 B / SHA `7088db02…fbd39`），candidate-01 未覆盖。④ 串行/默认并行各 825/0 exit0。⑤ 候选 `lfz test --json` 248/248 exit0；旧 229 missing=0，唯一变化 test_dump ERROR→PASS，19 新增全 PASS。⑥ 28 项 manifest build 前后 0 变化。
+- 产出: `docs/reports/V2-candidate-02.md`；`Temp/V2/tooling/candidate02-{build-*.log,test-*-final.txt,source-{before,after}.json,test-json.*,test-human.*,old229-compare.txt}`。
+- 决策: candidate-02 = 当前工作树（含 runtime 已验收修复）+ Cargo 2.0.0；任何源码再改新建候选 03。未跑 R304/T25/Agent。
+- 下一步: perf 在候选02安静窗口跑 R304/T25；test-engineer/verifier 用同 SHA 复核。
+- 阻塞: 无。

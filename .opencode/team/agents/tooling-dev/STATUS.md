@@ -1,28 +1,31 @@
 # tooling-dev — 工作状态
-> 最后更新：2026-12-03 22:55 by tooling-dev
+> 最后更新：2026-12-04 19:35 by tooling-dev
 
 ## 当前状态
-T30 **正式功能候选 02** 已从当前源码重建，并在该字节上完成本报告所列完整功能/旧回归验证；源码已停写。**非正式发布、非性能冻结结论、非独立验收**；未改 `src/`、`tests/`、`docs/spec/`、需求/看板，未构建 `dist`，未提交/打标签。
+V2 candidate-02 已构建并验证：Cargo 版本对齐 `2.0.0`，候选 `lfz 2.0.0`；Rust 825/825、`lfz test` 248/248、旧 229 零丢失。源码已停写；未提交/未委派，未跑 R304/Agent，未改 tests/docs/app/skill/PPT。candidate-01 未覆盖。
 
 ## 本轮产出
-- 候选：`Temp/T30/functional-candidate-02/lfz.exe`，**1,209,344 B**，SHA-256 **`E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`**；`target/release/lfz.exe` 同 SHA；**候选 01 未覆盖**（`F95889A6D71898C961256F9177B78A67F8C188FAF3F80ED2B10049B43BEEA374`，前后复核不变）。
-- `Temp/T30/functional-candidate-02/`：`source-manifest.json` + `source-manifest-after.json`（28 项，构建/验证后 0 变化）、`build.log`、`cargo-test-serial.log`、`cargo-test-parallel.log`、`evaluator-reconstructed.rs`、`verification-summary.json`、全部候选实跑证据（test JSON/CSV/REPL/fmt/app/orders）。
-- 报告：`docs/reports/T30-functional-candidate-02.md`。
+- 候选：`Temp/V2/candidate-02/lfz.exe`，**1,488,384 B**，SHA-256 **`7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`**；`--version` = `lfz 2.0.0`，exit 0。
+- `docs/reports/V2-candidate-02.md`（不覆盖 `V2-candidate.md`）。
+- 证据 `Temp/V2/tooling/`：build 日志、串行/并行测试、source manifest before/after、`lfz test` JSON/人类输出、旧 229 对比。
+- tooling diff：仅 `Cargo.toml`/`Cargo.lock` 版本 1.4.0→2.0.0（`Cargo.toml` 保持 LF，diff 仅两行）。
 
-## 实测数字（全部候选 02）
-- Rust：串行与默认并行各 **789/0**，exit 0（lib 607 + main 58 + 集成/单元 124 + doc 0）。
-- `cargo build --offline --release` exit 0（4 条既有 dead-code warning）。
-- `test --json`：**229/229**，exit 0（旧 182 + 新 47）。
-- `tests/t30_csv_cli.py`：**56/56**，exit 0，候选 SHA 前后一致。
-- REPL **37/37**、fmt **27/27**，exit 0。
-- 既有 10 套应用：**202/202，10/10 exit 0**（7/38/40/33/37/14/9/6/11/7）；订单示范附加 15/15。
-- 与 01：26/28 源相同；csv/evaluator 仅 `cfg(test)`（csv 生产前缀 `BC52CFA5…ABC1BB`，evaluator 重建 285,884 B `6C046F9D…F2D3E`）；二进制 24 B 差异仅在 PE 头/.rdata，`.text` 相同。
+## 实测数字
+- Rust 串行：**825 / 0**，exit 0（lib 618、bin 68、cli 32、t12 12、t14 12、t16b 7、t16c 5、t17 9、t18a 6、t18b 3、t20 7、t21 5、test_runner 15、unit 26）。
+- Rust 默认并行：**825 / 0**，exit 0。
+- 候选 02 `lfz test --json`：**248/248**，`failed=0/errored=0`，exit 0；人类输出 exit 0。
+- 旧 229：`old_missing=0`；唯一变化 `tests/lfz/test_dump.lfz` ERROR→PASS；新增 19 全 PASS。
+- 源码清单 28 项构建前后 `MANIFEST_ZERO_DIFF`，manifest SHA-256 `f1982332343648d5708bbd96aeace3d50d363424e863692802333f980ca2c61e`。
+- `git -c core.whitespace=cr-at-eol diff --check` 授权文件 exit 0。
 
 ## 进行中 / 阻塞
-无产品失败。唯一环境问题：`verify_toolplan.py` 硬编码 `Temp/T18-A-tooling/fixture.exe`（SHA `51B83F05…7BEE`）在本工作区缺失；已从父级项目 Temp 只读复制同字节夹具补齐后 7/7 通过，失败原件 17 行保留于 `app/toolplan-missing-fixture.error.log`，来源已在报告/ADR 披露。
+- 无。
+- R304/T25 留给 perf 在 candidate-02 安静窗口；本轮未跑。
 
 ## 下一步
-perf/AI/verifier 可直接把上述候选路径与 SHA 作为冻结字节；任何源码再变更必须新建 `functional-candidate-03`，禁止覆盖 02。正式发布/`dist`/标签仍由 team-lead 决定。
+perf 可直接绑定候选 02 跑 R304/T25；test-engineer/verifier 可用同一 SHA 复核。任何源码变更须新建候选 03，禁止覆盖 01/02。
 
 ## 关键经验
-1) 重建后必须以**逐文件 SHA** 而非文件大小判定源码是否停写；2) release 重链接会使 PE 时间戳/`.rdata` GUID 变化，SHA 不同不等于代码不同——需按段比对并仍以重跑证据为准；3) 既有 verify 脚本参数接口不统一（`--lfz` vs `--binary`，部分无 `--expected-sha`），必须读源码后逐套传真实 SHA/新输出路径；4) 环境夹具缺失要保留原始失败流、记录来源 SHA，不得用不同副本冒充。
+1) version 改动后 `cargo build` 会同步 `Cargo.lock`；需先完成同步，再做 build 前后 manifest 对比，才能证明 0 变化。
+2) 编辑工具可能把 `-text` 的 `Cargo.toml` 改成 CRLF；必须还原 LF，否则 diff 会显示整文件重写，违背“仅版本行”。
+3) 候选 02 的源码基线包含 runtime 已验收的 env/evaluator 热路径修复；tooling 只贡献 Cargo 版本，报告需分开说明。

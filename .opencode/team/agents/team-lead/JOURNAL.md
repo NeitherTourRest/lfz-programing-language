@@ -808,3 +808,20 @@ T29 候选 `f0d483f7…a4ed9` 通过一次正式 R304 及独立复算。19/19 �
 - 来源：release-manager完成。
 - 完成：15原子提交/HEAD 78feeb4/tag v1.4.0、dist=候选02 SHA E7C2CD40…、dist test229+订单15/15、交付清单T30节G1–G7、工作树干净；未push/merge。
 - 下一步：向用户汇报；待决定推送/合并、PPT目检/PDF、可选Linux复跑。
+
+## [2026-12-04] V2 基线提交与 core 前端开工
+- 来源：V2 spec 最终补钉完成（label `Arc<str>`、P0/P1=0）。
+- 完成：release-manager 提交 `08dfbd3 docs(spec): freeze LFZ v2 language contract` 与 `75faa0d docs(team): record v2 design proposal and reviews`；分支 `v2-language-identity` HEAD 75faa0d，v1.4.0 tag 未动，工作树干净。
+- 调度：core `ses_dc0df2922ffeL2QY9z5QX4vYiV` 按 `.opencode/team/agents/team-lead/V2-CORE-BRIEF.md` 6步实现前端（error→ast→lexer→parser→modules→交接），隔离 harness；完整 crate E0004 预期，不给空分支。
+- 并行：test-engineer `ses_dc0c705f0ffeu0xkwcSGTBbDJO` 只读规划 V2 测试迁移（`;;`→`;` 不能机械替换、T1–T29、sortviz/229/56），不改文件。
+- 迁移计划已交；team-lead 定方案A：tooling 扩 `lfz test` 可选 `expect.stdout`（官方一键覆盖调试日志），外部 harness 只补充；默认 229→248；sortviz golden 归 app-dev；test-engineer 按A更新计划。
+- 计划A定稿：248=47+29+172；3条attach、15负例、外部补span/消息；runner契约（逐字节/attach不增计数/--json逻辑stdout/失败偏移）待tooling实现。
+- runtime任务书 `V2-RUNTIME-BRIEF.md` 已备（Env label/BindingKind→Value EnumNs→DebugScope/Barrier→enum/switch/CallNamed→graph防御→全回归），待core停写后派工。
+- core 前端完成：harness 323/323、diff 1191/214、完整crate仅3个接缝（未加空分支）。runtime 已开始接线；之后 tooling/test/docs/性能。
+- tooling任务书 `V2-TOOLING-BRIEF.md` 已备：runner `expect.stdout` attach/逐字节/--json逻辑stdout；Token/formatter/REPL/CLI夹具迁移；待runtime停写。
+- runtime接线完成：完整crate可编译、V2定向11/11、过滤6旧`;;`后802/802；6失败全迁移面。三路并行：tooling runner/CLI/formatter、test-engineer staging、architect T31笔误。
+- T31 笔误已修：`var g=f; g=2` 期望 `file.(top).g: 2`；剩余 P0/P1=0。
+- tooling/test-engineer 首次派工均因 Insufficient Balance 中断：tooling 无产物，test-engineer 仅暂存 `test_dump.lfz`。已重派 tooling 新会话 `ses_dbf784882ffe9wykyUUXB5AOMg`；重派成功，tooling完成runner/CLI/formatter，全量822/0、旧229零差异；test-engineer已整合248/248，旧229零回归，T30 CSV 56/56。
+- 黑盒发现 bug-20261204-01：attempt不能捕获enum成员缺失FieldError；runtime TDD修复中，test-engineer后回填断言。app/examples/docs/slides/skill/src旧`;;`待owner迁移。
+- runtime已修 bug-20261204-01（FieldEnum并入attempt可捕获；全量824/824）。core/runtime注释清理完成（core 2文件6行、runtime 5文件约49行；允许字面量保留）。tooling已冻结候选01 `Temp/V2/candidate-01/lfz.exe` SHA fa351b1d…1552：824/824、248/248、旧229零回归、28源0变化。五路并行：test-engineer回填enum断言（已完，248/248，bug关闭）、app-dev sortviz V2、docs-writer人类文档、ai-dx skill、ppt-presenter PPT；verifier独立复跑GO（248×2、3 golden、旧229、T30 56/56、Rust824）；唯一低危文档计数47+172→47+29+172，test-engineer已修正；app-dev完成sortviz V2（316有效行、16/16、150次0失败、V2 golden、第7–80行与V1字节同；AI skill §L2/§8陷阱转ai-dx）；perf-engineer开始R304全窗19项+T25（候选01，原阈值）。docs-writer完成人类文档/教程/life（69示例、248/248、A1验证）；ai-dx完成SKILL/AI指南/02_basics（7示例、24负例、机械替换陷阱）；发现候选01 `--version`=1.4.0与v2.0.0/I8不一致，待perf后升Cargo 2.0.0建候选02并刷新SHA。ppt-presenter完成28页PPT/演示/QA（候选01 248/248、T30标注历史、未目检/PDF）。perf完成：R304 d窗17/19（struct_small4三窗全超、string_map8000三窗两超），T25无范围numeric_while +11.3%/map_callback +16.3% 7/7、recursion +4.8%，确认真实回归；有范围高写入+17.6%~+41.3%。runtime-dev完成热路径修复：Env.label Option+无`;`程序标签快速路径+debug_is_active短路；numeric_while 0.9837、map_callback 0.9630、for_loop 0.9719；825/825、248/248、V2 14/14；recursion 1.086残余。tooling完成候选02：7088db02…fbd39、1,488,384B、--version=2.0.0、825/825、248/248、旧229零回归、28源0变化。perf候选02终验：R304 A16/0/3、B16/2/1，无一项两窗均FAIL；struct_small4、string_map8000修复PASS；T25 numeric0.9204/map0.9923修复，recursion1.184/noop1.188残余；R304仍OPEN。刷新波V2-27..31全部完成：tests 248×2、docs 69示例/200文件0差异、AI 7示例+24负例、app 16/16+150+golden不变、PPT30页/QA37问；当前统一候选02/825/2.0.0。perf完成候选02六对LFZ vs Python：18/18 stdout一致；启动11.615 vs 52.798ms（4.54×）；总耗时14/18 LFZ快，numeric1M/function1M/fib24/28慢；报告V2-python-comparison.md。verifier终验完成：功能GO/可交付，R304 OPEN；248×2、独立825、T30 CSV56、app16/16+150、t30orders15、docs/skill/PPT/性能raw全过。低危：V2-blackbox §9“822”应825、records-csv主示例仍绑T30。两处低危文档已修（V2-blackbox 822→825、records-csv provenance）。release-manager正提交+tag v2.0.0+归档v1.4.0 dist+候选02复制+交付清单；不push/merge。V2 Agent/Linux未跑；R304 OPEN。
+- 下一步：core 停写后交 runtime 接 Env/Value/evaluator；再 test-engineer 重写 `;;` 资产/新增 V2 黑盒；最后 docs/PPT/性能/Agent/发布。

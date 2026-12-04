@@ -1,5 +1,60 @@
 # test-engineer — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-04 20:54] 修正 V2-blackbox §9 陈旧 Rust 计数
+- 将 `docs/reports/V2-blackbox.md §9` 的 `822/0` 改为 **825/825**（历史 tooling 中间态 822 标注）；确认 `tests/REPORT.md`/`coverage-matrix.md` 当前段无 822/824 残留；`git diff --check` 本人文件 exit 0。
+## [2026-12-04 20:36] 最终候选 02 证据刷新
+- 来源: team-lead 刷新 brief（candidate-02 冻结；当前文档绑定 02、Rust 824→825）。
+- 候选: `Temp/V2/candidate-02/lfz.exe`，1,488,384 B，SHA `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`，`--version=lfz 2.0.0`（实测）。
+- 实跑: `lfz test --json` 两次 → **248/248 PASS、failed=0、errored=0、exit 0**，两次 path/verdict 相同；Rust 官方 825/825（brief 数字，未在本地重跑）。
+- 校验: 三个 attach golden 字节 581/35/24；旧 229 missing=0，唯一 `test_dump` ERROR→PASS，其余 228 不变，新增 19 全 PASS；`test_enum` PASS，attempt 三断言仍在（45-48 行）。
+- `;;`: tests/lfz、tests/csv、cases.json 0 命中；仅负例 legacy_double_semi.lfz 命中（stage-manifest 文本除外）。
+- 产出: 新目录 `tests/evidence/2026-12-04-v2/candidate-02/`（两次 JSON、三个 golden、baseline 对比、README）；更新父 README、REPORT、coverage-matrix、V2-blackbox.md 当前候选段；candidate-01/fc95 保留为历史。
+- 未做: 未改测试资产/src/spec/需求/看板/app/docs（仅 docs/reports/V2-blackbox.md 按任务更新）；未提交/委派；56 未重跑。
+- 下一步: verifier 独立复跑候选 02；外部 harness 仍待 tooling/verifier。
+## [2026-12-04 19:06] V2 黑盒文档计数修正：47+29+172
+- 来源: verifier 对候选 01 黑盒 GO，指出低危文档计数错误（不影响 248 结果）。
+- 完成: 将 `tests/REPORT.md`、`tests/coverage-matrix.md`、`tests/evidence/2026-12-04-v2/README.md`、`docs/reports/V2-blackbox.md §0` 的“47+172=248”改为 **47（tests/lfz）+29（tests/csv）+172（cases.json 非 attach）=248**（或 76 自动发现+172）；coverage V2.1 表补 `tests/csv` 29 行；保留 248、3 attach=175 条目等其余事实。
+- 未动: `docs/reports/V2-blackbox.md §2` 明细表原本正确；未改测试/源码/spec/需求/看板；未重跑 LFZ。
+- 产出: 上述 4 文档；本 STATUS/JOURNAL；`git diff --check` exit 0。
+- 下一步: 停写。
+## [2026-12-04 19:00] V2 candidate-01 回填 bug-20261204-01 断言，248 不变
+- 来源: team-lead 轻量任务（候选 01 已冻结；回填 enum 缺失成员 attempt 断言，不增计数）。
+- 完成: `tests/lfz/test_enum.lfz` 既有文件内加入 `attempt(() => Status["Missing"])` 三断言：`!missing.ok`、`class == "FieldError"`、`value == nil`；同步 stage 副本；未新增文件/用例/第 249 例；`test_enum` 不打印，stdout golden 不变。
+- 实跑: `Temp\V2\candidate-01\lfz.exe test --json`（SHA `fa351b1d…a1552`）→ **248/248 PASS、0 FAIL、0 ERROR、exit 0**，两次逐例 path/verdict 相同；`test_enum` 单例 PASS，bug 关闭。
+- 旧 229: 0 path 缺失；仅 `test_dump` ERROR→PASS（设计）；其余 228 不变；新增 19 全 PASS。
+- 产出: `tests/evidence/2026-12-04-v2/candidate-01/`（两次 JSON、test_enum 单例、baseline 对比、README）；`tests/REPORT.md`/`tests/coverage-matrix.md` V2 段更新（候选 SHA、bug 关闭）；本 STATUS/JOURNAL。
+- 未做: 未改 src/spec/需求/看板/app/docs；未写外部 harness；未提交/委派。
+- 下一步: verifier 独立复跑候选 01 的 248/attach/旧 229；external harness 仍待 tooling/verifier；其他 owner 清 `;;`。
+## [2026-12-04 18:42] V2 黑盒整合：默认 248/248 PASS
+- 来源: team-lead 任务（tooling runner `expect.stdout`/attach 已就绪；完成 staging、整合、实跑、报告）。
+- 完成: 5 个 stage 正向（test_dump 重写 + test_enum/test_enum_import/test_switch/test_named_args）、module fixture、15 条解析负例、`stage-manifest.json`；整合进 `tests/lfz`（47 自动）+ `tests/cases.json`（3 attach + 15 负例，条目 157→175）；默认 248。
+- 实跑: `target\release\lfz.exe test --json` → **248/248 PASS、0 FAIL、0 ERROR、exit 0**，两次逐例 path/verdict 相同（SHA `fc9544ae…fce8a`）；非 `--json` 248 行 PASS。
+- 旧 229: 229 个 path 全在；仅 `test_dump` ERROR→PASS（设计），其余 228 不变；新增 19 全 PASS。
+- attach 实测: `test_dump` 581 B、`test_switch` 35 B、`test_enum_import` 24 B，逐字节匹配；父 `--json` stdout 单行。
+- 回归: `tests/t30_csv_cli.py` 56/56、FAIL 0、SHA_UNCHANGED true。
+- 静态: `POSITIVES 5 / NEGATIVES 15 / CASES_ENTRIES 175 / ATTACH 3 / ERRORS 0`；全部 stage LFZ 首行 `#42`，import 双路径可解析；新正向 `tests/lfz` 0 个 `;;`，仅负例 `legacy_double_semi` 含 `;;`。
+- 缺陷: `bug-20261204-01` — `attempt()` 不捕获 enum 缺失成员 `FieldError`；默认 248 暂不放该断言，外部补充保留（最小复现见 V2-blackbox）。
+- 产出: `docs/reports/V2-blackbox.md`、`tests/REPORT.md`/`coverage-matrix.md` V2 段、`tests/evidence/2026-12-04-v2/`、staging/manifest；本 STATUS/JOURNAL。
+- 未做: 未改 src/spec/需求/看板/app/docs；未写外部 harness；未提交/委派。
+- 下一步: runtime 修 bug 后回填 enum 缺失成员断言；tooling/verifier 补外部 harness；其他 owner 清 `;;`；verifier 独立复跑 248/56。
+## [2026-12-04 12:09] V2 迁移计划按方案 A 修订（`expect.stdout` 官方化）
+- 来源: team-lead 轻量启动；裁定方案 A：扩展 `lfz test` 可选 `expect.stdout`；方案 B 仅补充证据；sortviz golden 归 app-dev。
+- 完成: 更新 `V2-TEST-MIGRATION-PLAN.md`：默认集 248 构成（43+4+29+157+15；3 attach 不增计数）、`expect.stdout`/`cases.json`/外部 harness 分工、`;;` 零命中范围、runtime 停写后实施顺序；新增 §5.6 runner 契约（schema/比较/判定/失败输出/兼容单测）；T1–T36 证据列改 S/C/O。
+- 产出: `.opencode/team/agents/test-engineer/V2-TEST-MIGRATION-PLAN.md`（356 行）；STATUS 覆盖更新。
+- 关键决策: `expect.stdout` 逐字节 UTF-8（含换行、不 trim/不归一）；attach 不增 total；mismatch 记 FAIL；`--json` 仍单行且捕获逻辑 stdout；不扩 `expect.stderr`/`expect.exit`。
+- 归属: sortviz 由 app-dev 重建 V2 golden；life/02_basics 按示例重写；test-engineer 只消费应用回归结果。
+- 下一步: 等 tooling 落地 `expect.stdout` 后做契约冒烟，再按计划 §5.1 落测试。
+- 阻塞: 无计划阻塞；实施前置为 tooling 实现与 runtime 停写。
+- 未做: 未写/改测试源码、未运行 LFZ、未提交、未委派。
+## [2026-12-04 12:07] V2 测试迁移只读规划（`;;`→`;` 逐文件映射 + 新黑盒矩阵）
+- 来源: team-lead 子任务（完整启动；只读规划 V2 测试重写，不改测试/源码/文档/需求/看板、不提交/不委派）。
+- 完成: 读 `V2-contract.md` §10/§11/§12；`git grep` 全仓 `;;`（排除 `docs/spec`/历史），逐文件判定“快照≠日志”；盘点 43 自动 `.lfz` + 29 CSV + 157 清单 = 229；给出 37 文件迁移表（用途/为何不能机械替换/目标写法/owner/验证）、enum/switch/命名实参/调试范围 T1–T36 黑盒矩阵、旧 229 平滑替换规则、248 计划计数与验收命令。
+- 产出: `.opencode/team/agents/test-engineer/V2-TEST-MIGRATION-PLAN.md`（约 303 行）；STATUS 覆盖更新。
+- 关键证据: `tests/lfz` 43、`tests/csv` 29、`cases.json` 157、`fixtures/**/*.lfz` 179；`git grep -c ";;"`：`test_dump` 10、`cli.rs` 17、`cli_t14.rs` 1、`t14_cli_check.py` 2、`t16b_cli_check.py` 1、`t21_cli_fmt.py` 2、`formatter.rs` 2、`life` 2、`sortviz` 3、`02_basics` 2、`docs/guide` 21、skill 14、qa-prep 2。
+- 决策: 不机械替换；`test_dump` 重写为语义断言、字节日志交外部 harness；`life`/`02_basics` 是示例不计入 `lfz test`；sortviz 重建 V2 基线；15 条解析期负例进 `cases.json`，运行期负例用 `attempt`；计划 229→248。
+- 下一步: 等 team-lead 定 runner stdout 契约（扩 `expect.stdout` 或外部 harness+一键 wrapper）后再落测试。
+- 阻塞: ① 当前 runner 不捕获程序 stdout；② sortviz v1.3.0 字节基线失效；③ `;;` grep 零命中与负例口径；④ `single_semi` 语义漂移；⑤ `lfz test`/`lfz run` 模块路径不同。
+- 未做: 未写/改任何测试源码、未运行 LFZ、未提交、未委派。
 ## [2026-12-03 21:10] T30 解构与 CSV 黑盒暂存
 - 来源: team-lead 子任务（完整启动；只准备公开黑盒，不编译/不启动 LFZ，不修改现有自动发现列表）。
 - 完成: 读取项目状态/看板/本人和 tooling STATUS、T30 契约/R-141–144/runner 发现规则；确认 `tests/t30/` 会被自动发现，遂在 `docs/validation/t30-blackbox/` 暂存 21 个 LFZ 文件；新建 Python 静态/候选执行双模式 runner 与按 ID 追溯计划。未改源码/旧 182 用例/cases/REPORT/矩阵。
