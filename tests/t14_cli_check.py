@@ -124,7 +124,7 @@ def main():
 
     run('new_check_smoke', ['check', '-e', 'print("must-not-print")'], mode='success')
     if not options.smoke_only:
-        valid = 'print("should-not-run")\neprint("should-not-run")\n;;\ninput("should-not-prompt")\n'
+        valid = 'print("should-not-run")\neprint("should-not-run")\n;\nlet z = 1\n;\ninput("should-not-prompt")\n'
         valid_file = fixture('valid.lfz', '#42\n' + valid)
         for source, args, stdin in [('file', [str(valid_file)], b''), ('inline', ['-e', valid], b''), ('stdin', ['-'], valid.encode('utf-8'))]:
             run('sources_' + source, ['check', *args], stdin)
@@ -193,7 +193,7 @@ def main():
             raise RuntimeError('reserved creation sentinel unexpectedly exists')
         guards = {existing: existing.read_bytes(), created: None}
         mutation = '\n'.join([
-            'print("no-output")', 'eprint("no-output")', ';;',
+            'print("no-output")', 'eprint("no-output")', ';', 'let z = 1', ';',
             'writeFile(' + lit(str(existing)) + ', "overwritten")',
             'appendFile(' + lit(str(existing)) + ', "appended")',
             'writeFile(' + lit(str(created)) + ', "created")',

@@ -22,14 +22,14 @@
 //!
 //! # 流约定
 //!
-//! - 程序自身输出（`print` / `eprint` / `;;`）默认由解释器 `builtins` 直接写 **stdout / stderr**，
-//!   本模块**不**接管、不缓冲；`--json` 下 `print` / `;;`（dump）/ `input` 提示被重定向到 stderr（见下）。
-//!   `;;` 与 `print` **恒同通道**（`semantics.md` §3.6 #7；`builtins::write_dump` 复用同一开关）。
+//! - 程序自身输出（`print` / `eprint` / `;` 调试日志）默认由解释器 `builtins` 直接写 **stdout / stderr**，
+//!   本模块**不**接管、不缓冲；`--json` 下 `print` / 调试日志 / `input` 提示被重定向到 stderr（见下）。
+//!   调试日志与 `print` **恒同通道**（`docs/spec/V2-contract.md` §31；`builtins::write_debug` 复用同一开关）。
 //! - CLI 的**错误诊断**写 **stderr**；`--help` / `--version` 写 **stdout**。
 //!   （spec 未规定错误流；采用 Python 约定 → stderr。）
 //! - **`--json` 模式**：stdout **只**接收**唯一一行 JSON**（结果对象）；人类可读的报告 / 诊断
 //!   一律转 **stderr**（硬性设计约束）。**P4.2-fix（已解决）**：CLI 在运行前把解释器内建
-//!   `print` / `;;`（dump）/ `input` 提示重定向到 **stderr**（`lfz::builtins::set_stdout_to_stderr`），
+//!   `print` / `;` 调试日志 / `input` 提示重定向到 **stderr**（`lfz::builtins::set_stdout_to_stderr`），
 //!   故 stdout 恒为单个 JSON，程序输出不再与之交错（见 `docs/tooling/runner-contract.md` §9.3）。
 //!
 //! # 退出码（D-008）
@@ -64,7 +64,7 @@ pub const TRACEBACK_FOLD_THRESHOLD: usize = TRACEBACK_HEAD + TRACEBACK_TAIL;
 /// `lfz --help` 文本（写 stdout）。
 const HELP: &str = "\
 LFZ 解释器
-  
+
 用法:
   lfz <file>           运行 LFZ 脚本（裸调用；等价 lfz run <file>）
   lfz run <file>       运行 LFZ 脚本
@@ -74,6 +74,7 @@ LFZ 解释器
   lfz check FILE       只检查文件语法，不执行 LFZ 程序
   lfz check -e CODE    只检查直接代码；check - 从 stdin 检查源码
   lfz test [路径...]   运行黑盒测试（默认发现 tests/**/*.lfz，排除 tests/fixtures）
+                       用例可在 cases.json 声明 expect.error / expect.stdout
   lfz fmt FILE        保真格式化一个文件，结果写 stdout
   lfz repl [-- ARG...]  持久REPL，多行自动续读；:help/:reset/:quit
   lfz --help, -h       显示本帮助
@@ -86,6 +87,10 @@ LFZ 解释器
   是否要求 #42 前导按扩展名判定（§2.2.0）:
     .lfz 文件        首行必须为 #42，否则 CosmosAnswerError（退出码 2）；
     非 .lfz 文件     豁免 #42 前导（如 .txt / 无扩展名），按普通源加载执行。
+
+调试范围（v2）:
+  ;                    必须独占一行；开启调试范围，遇到同层下一个独占行 ; 关闭。
+  关闭时打印范围内写入的数据变量：文件名.(作用域).变量名: 值（stdout；--json 下为 stderr）。
 
 选项:
   --allow-http         仅本次执行启用直连HTTP/HTTPS，返回响应值；能力不是沙箱
@@ -541,16 +546,35 @@ pub(crate) fn traceback_json(
 /// **≥64 MiB 大栈线程**（复用求值用的 256 MiB [`evaluator::on_eval_stack`]）上运行，
 /// 保证 `PARSE_DEPTH_LIMIT`（1000）层可达、深左偏 AST 的递归析构不溢出。
 pub(crate) fn eval_case(path: &str) -> CaseEval {
-    eval_file_with_args(path, &[])
+    // V2：`lfz test` 的非模块用例也要把 case 路径带进求值，调试日志的 `file`
+    // 才能显示 `<basename>` 而不是 `<command>`。legacy 入口只读进程 argv，
+    // 无法接收 runner 的逐用例路径；统一构建单文件模块图以使用来源元数据。
+    eval_file_with_args(path, &[], true)
 }
 
 /// [`eval_case`] 的流水线体（在 [`evaluator::on_eval_stack`] 的大栈线程上运行）。
-fn eval_file_with_args(path: &str, args: &[String]) -> CaseEval {
-    evaluator::on_eval_stack(|| eval_loaded_on_stack(loader::load_file_counted(path), args, path, true, std::env::current_dir()))
+fn eval_file_with_args(path: &str, args: &[String], graph_single_file: bool) -> CaseEval {
+    evaluator::on_eval_stack(|| {
+        eval_loaded_on_stack(
+            loader::load_file_counted(path),
+            args,
+            path,
+            true,
+            std::env::current_dir(),
+            graph_single_file,
+        )
+    })
 }
 
 /// 文件、代码和stdin共用已加载源码流水线；调用者须位于大栈。
-fn eval_loaded_on_stack(loaded: lfz::error::R<loader::CountedLoaded>, args: &[String], path: &str, file_input: bool, cwd: std::io::Result<std::path::PathBuf>) -> CaseEval {
+fn eval_loaded_on_stack(
+    loaded: lfz::error::R<loader::CountedLoaded>,
+    args: &[String],
+    path: &str,
+    file_input: bool,
+    cwd: std::io::Result<std::path::PathBuf>,
+    graph_single_file: bool,
+) -> CaseEval {
     let loaded = match loaded {
         Ok(l) => l,
         Err(e) => {
@@ -588,7 +612,7 @@ fn eval_loaded_on_stack(loaded: lfz::error::R<loader::CountedLoaded>, args: &[St
     // 运行期：用 `eval_module_traced` 取帧栈（§10.3 / D-008 影响段）；
     // 已在流水线大栈线程上，故用**当前线程**求值体（§10.9 R-S2 同栈），不再嵌套开线程。
     // 有模块声明时先构建静态依赖图并保留各文件来源，否则沿单文件求值路径执行。
-    let traced = if lfz::modules::module_declaration_span(&program).is_some() {
+    let traced = if graph_single_file || lfz::modules::module_declaration_span(&program).is_some() {
         let cwd = match cwd { Ok(p) => p, Err(e) => return CaseEval::HostFailure(e.to_string()) };
         let identity = if file_input { std::fs::canonicalize(path).ok() } else { None };
         let base_dir = if file_input { let absolute = identity.clone().unwrap_or_else(|| cwd.join(path)); absolute.parent().unwrap_or(&cwd).to_path_buf() } else { cwd };
@@ -722,7 +746,7 @@ fn run_file(path: &str, json: bool, out: &mut dyn Write, err: &mut dyn Write) ->
 
 fn run_file_with_args(path: &str, args: &[String], json: bool, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     lfz::builtins::set_stdout_to_stderr(json);
-    let eval = eval_file_with_args(path, args);
+    let eval = eval_file_with_args(path, args, false);
     report_eval(path, &eval, json, out, err)
 }
 
@@ -742,7 +766,7 @@ fn run_source(code: Option<&str>, args: &[String], json: bool, out: &mut dyn Wri
                 }
             }
         };
-        eval_loaded_on_stack(loaded, args, path, false, cwd)
+        eval_loaded_on_stack(loaded, args, path, false, cwd, false)
     });
     report_eval(path, &eval, json, out, err)
 }
@@ -760,7 +784,7 @@ fn run_script(path: &str, json: bool, out: &mut dyn Write, err: &mut dyn Write) 
 fn run_script_with_args(path: &str, args: &[String], json: bool, out: &mut dyn Write, err: &mut dyn Write) -> i32 {
     lfz::builtins::set_stdout_to_stderr(json);
     let eval = if is_lfz_path(path) {
-        eval_file_with_args(path, args)
+        eval_file_with_args(path, args, false)
     } else {
         // 与解释器错误**同源**渲染：`--json` 下得到唯一合法 JSON（`IOError` + `line/col:null`），
         // 非 `--json` 下得到 `IOError: 只支持 .lfz 脚本文件：'<path>'`。
@@ -1396,6 +1420,21 @@ fn repl_loop(config:evaluator::ReplConfig,interactive:bool,out:&mut dyn Write,er
 #[cfg(test)]mod t20_frontend_tests{use super::*;
 #[test]fn bounded_input_exact_limit_and_unconsumed_tail(){let mut c=std::io::Cursor::new(b"abc\nnext\n");assert_eq!(read_repl_physical(&mut c,4).unwrap().unwrap(),b"abc\n");assert_eq!(read_repl_physical(&mut c,5).unwrap().unwrap(),b"next\n");assert!(read_repl_physical(&mut c,0).unwrap().is_none());let mut c=std::io::Cursor::new(b"abcX\n");assert!(read_repl_physical(&mut c,3).is_err());assert_eq!(c.position(),0);}
 #[test]fn same_writers_and_interactive_prompts_follow_pending(){let (code,out,err)=evaluator::on_eval_stack(||{let mut input=std::io::Cursor::new(b"fn f() {\nreturn 7\n}\nf()\n:quit\n");let(mut out,mut err)=(vec![],vec![]);let code=repl_loop(evaluator::ReplConfig::default(),true,&mut out,&mut err,|n|read_repl_physical(&mut input,n));(code,out,err)});assert_eq!(code,0);assert_eq!(out,b"7\n");assert_eq!(err,b"lfz> ...> ...> lfz> lfz> ");}
+#[test]fn v2_repl_semicolon_scope_incomplete_then_complete(){
+ assert_eq!(parser::probe_repl_input(";\n"),Ok(parser::ReplInputStatus::Incomplete));
+ assert_eq!(parser::probe_repl_input(";\nlet q = 1\n"),Ok(parser::ReplInputStatus::Incomplete));
+ assert_eq!(parser::probe_repl_input(";\nlet q = 1\n;\n"),Ok(parser::ReplInputStatus::Complete));
+ assert!(parser::probe_repl_input(";;\n").is_err());
+ assert!(parser::probe_repl_input("if true {\n").is_err() || parser::probe_repl_input("if true {\n")==Ok(parser::ReplInputStatus::Incomplete));
+}
+#[test]fn v2_repl_multiline_semicolon_scope_prints_with_repl_name(){
+ // 调试日志由 builtins 直写 stdio，不经过 repl_loop 的 out 缓冲；这里只断言会话成功，
+ // 真实 `<repl>` 文本由 tests/cli.rs 的子进程 REPL 用例逐字验证。
+ let (code,out,err)=evaluator::on_eval_stack(||{let mut input=std::io::Cursor::new(b";\nlet q = 1\n;\n:quit\n");let(mut out,mut err)=(vec![],vec![]);let code=repl_loop(evaluator::ReplConfig::default(),false,&mut out,&mut err,|n|read_repl_physical(&mut input,n));(code,out,err)});
+ assert_eq!(code,0,"err={}",String::from_utf8_lossy(&err));
+ assert!(out.is_empty(),"out={:?}",String::from_utf8_lossy(&out));
+ assert!(err.is_empty(),"err={}",String::from_utf8_lossy(&err));
+}
 }
 
 fn repl_run_result(traced:TracedRun)->CaseEval{

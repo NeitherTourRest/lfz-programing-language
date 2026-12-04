@@ -54,8 +54,8 @@ def main():
             '#42\n print("雪  \\t${ 1 + 2 } ")\n'.encode(), True)
     fixture('format_spec.lfz', b'#42\n\tprint("${\"ab\":>3}:${7:05d}:\\${literal}") \t\n',
             b'#42\n print("${\"ab\":>3}:${7:05d}:\\${literal}")\n', True)
-    fixture('pipe_dump.lfz', b'#42\n\tlet x = [1,  2] |> len  \t\n\t;; \t\n',
-            b'#42\n let x = [1,  2] |> len\n ;;\n')
+    fixture('pipe_dump.lfz', b'#42\n\t; \t\n\tlet x = [1,  2] |> len  \t\n\t; \t\n',
+            b'#42\n ;\n let x = [1,  2] |> len\n ;\n')
     fixture('position.lfz', b'#42\nfn bad() { \t\n\t1/0 \t\n}\n\tlet r = attempt(bad) \t\n\tprint(jsonStringify(r.error)) \t\n',
             b'#42\nfn bad() {\n 1/0\n}\n let r = attempt(bad)\n print(jsonStringify(r.error))\n', True)
     fixture('control_effect.lfz', b'#42\n\tif true { \t\n\t\twriteFile("effect.txt", "OK") \t\n}\n',

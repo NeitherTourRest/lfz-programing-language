@@ -55,15 +55,19 @@ runner **不改变 cwd**，所以测试正文中的 `Temp/...` 相对进程启�
   "cases": [
     { "path": "fixtures/missing_preamble.lfz", "expect": { "error": "CosmosAnswerError" } },
     { "path": "fixtures/bad_syntax.txt",       "expect": { "error": "SyntaxError" } },
-    { "path": "cases/extra.lfz",               "name": "额外用例" }
+    { "path": "cases/extra.lfz",               "name": "额外用例" },
+    { "path": "lfz/test_dump.lfz", "attach": true, "expect": { "stdout": "test_dump.lfz.(top).z: 1\n" } }
   ]
 }
 ```
 
 - `cases`（必需）：数组。
-- `path`（必需，字符串）：**相对清单所在目录**（即发现根）的路径。可指向**自动发现不到的夹具**（如 `fixtures/` 下、或非 `.lfz` 文件）。指向已发现文件时**就地附加** `expect` / `name`，不重复运行。
-- `expect.error`（可选，字符串）：期望该用例以**指定错误类**终止（缺 `#42` → `CosmosAnswerError` 等）。取值必须是 §8.1 的 **12 个类名之一**，否则 runner 报环境错误（退出码 `2`）。
+- `path`（必需，字符串）：**相对清单所在目录**（即发现根）的路径。可指向**自动发现不到的夹具**（如 `fixtures/` 下、或非 `.lfz` 文件）。指向已发现文件时**就地附加** `expect` / `stdout` / `name`，不重复运行。
+- `expect.error`（可选，字符串）：期望该用例以**指定错误类**终止（缺 `#42` → `CosmosAnswerError` 等）。取值必须是 §8.1 的错误类名之一，否则 runner 报环境错误（退出码 `2`）。
+- `expect.stdout`（可选，字符串，V2）：期望程序**正常 stdout**（`print` / 调试日志）逐字节相等；UTF-8 编码，不 trim / 不归一换行 / 不处理 BOM，空串 = 0 字节。非字符串 → 环境错误（退出码 `2`）。详见 §16。
+- `attach`（可选，布尔，V2）：仅对**已自动发现**的 `.lfz` 用例有意义；`true` 表示只附加期望、**不增加** `total`。指向未自动发现文件时 → 环境错误。省略时保持旧行为：命中已发现路径即就地附加，否则新增清单用例。
 - `name`（可选，字符串）：报告中显示的用例名（默认 = `path`）。
+- 同一清单内同一 `path` 出现多次 → 环境错误（退出码 `2`），避免期望歧义。
 
 > 清单**只声明**（`expect` / `name`），不发明脚本内容；用例正文仍由 test-engineer 以 `.lfz`（或夹具）编写。
 
@@ -261,3 +265,28 @@ B阶段tests/cli_t16b.rs最后一条“模块执行尚未启用”过渡断言�
 CLI保留原Command及unlimited流水线；新run_limited使用原始CliLimits和Result<CaseEval,String>区分usage与LFZ错误。加载/lex/parse/静态图成功后才通过Instant::now().checked_add(Duration::from_millis(N))建立EvalLimits，失败输出精确usage，绝不当模块HostFailure。旧eval_case/runner默认unlimited。ExecutionLimitError注册为第13类，保留原12类；资源错误仍exit2及原JSON字段顺序/真实来源，程序输出--json时仍stderr。
 
 截止时间是节点poll协作窗口，不含前端，不保证阻塞IO/native内部硬中断，不安装Ctrl-C handler或新增依赖。新tests/cli_t17.rs与作者证据见T17-tooling报告；runtime四项补验与最终十release程序624结果不代表独立性能通过。全部Temp项目内，仅release复用target。
+
+## 16. V2 `expect.stdout`（方案 A，2026-12-04）
+
+新增可选字段 `expect.stdout`（UTF-8 字符串）与 `attach`（布尔）。契约与 test-engineer `V2-TEST-MIGRATION-PLAN.md` §5.6 对齐。
+
+### 16.1 语义
+
+- 捕获对象是解释器**正常程序 stdout**：`print` 与 `;` 调试日志；不含 runner 报告/JSON。
+- 逐字节比较：UTF-8 编码；不 trim、不归一 `\n`/`\r\n`、不处理 BOM；空串 = 0 字节；不跨用例累积。
+- `attach: true` 只给**已自动发现**的 `.lfz` 附加期望，不增加 `total`、不重复执行；同一清单重复 `path` → exit 2。
+- `expect.stdout` 可与 `expect.error` 同时出现；先按既有规则判错误类，再做 stdout 比较（§5.6.3）。
+- stdout 不等 → `FAIL`（计入 `failed`，不是 `errored`）；捕获/宿主失败 → `ERROR`（exit 2）。
+- 无 `expect.stdout` 的旧用例：不捕获、不比较，计数与 verdict 完全不变。
+
+### 16.2 捕获实现
+
+runner 对带 `expect.stdout` 的用例执行子进程 `lfz test --json <case>`：`--json` 把程序输出重定向到 stderr，故子进程 **stderr = 逻辑 stdout**，子进程 stdout 仍是唯一一行 runner JSON（父进程解析后不转发）。父进程因此保持 `--json` 单行输出，程序输出不回显。子进程由 `current_exe()` 定位；单元测试不直接自执行。
+
+### 16.3 失败输出
+
+人类可读块固定含：用例名、path、期望/实际字节数、首差字节偏移、期望/实际该字节（或 EOF）、UTF-8 行列、首差前后各 ≤2048 字节转义上下文（`\n`/`\r`/`\t`，不可打印 `\xNN`）。`--json` 的失败用例可附 `stdout_diff:{offset,expected_bytes,actual_bytes}`，必需字段与顺序不变。
+
+### 16.4 回归
+
+旧 157 条清单无 `expect.stdout` → 零行为变化；`lfz test --json` 旧 229 条 path/verdict 与 V2 基线逐条一致。新增用例数由 test-engineer 在迁移完成后填入（attach 不增计数）。

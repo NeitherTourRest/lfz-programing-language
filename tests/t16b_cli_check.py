@@ -61,15 +61,16 @@ def main():
   aa=file('cycle/a.lfz','import b from "./b.lfz"\n');bb=file('cycle/b.lfz','import a from "./a.lfz"\n');ck('cycle',aa,code=2,cls='SyntaxError',where=bb.resolve(),line=2,col=1)
   old=w/'sentinel.bin';old.write_bytes(b'ORIGINAL\x00\xff');new=w/'never.bin'
   if new.exists():new.unlink()
-  for name,side in [('output','print("NO")\neprint("NO")\n;;\ninput("NO")'),('io','writeFile('+q(old.as_posix())+',"NO")\nappendFile('+q(old.as_posix())+',"NO")\nwriteFile('+q(new.as_posix())+',"NO")'),('loop','while true {}')]:
+  for name,side in [('output','print("NO")\neprint("NO")\n;\nlet z = 1\n;\ninput("NO")'),('io','writeFile('+q(old.as_posix())+',"NO")\nappendFile('+q(old.as_posix())+',"NO")\nwriteFile('+q(new.as_posix())+',"NO")'),('loop','while true {}')]:
    file('lib/side.lfz',side+'\nlet x=1\nexport x\n');entry=file('side-entry.lfz','import s from "./lib/side.lfz"\n')
    ck('no_eval_'+name,entry,watch=[old,new])
-  for name,src in [('late_export','writeFile('+q(old.as_posix())+',"NO")\nprint("NO")\nlet x=1\nexport x'),('early_import','import d from "./lib/dep.lfz"\nwriteFile('+q(old.as_posix())+',"NO")')]:
-   p=file('run-guard.lfz',src);run('run_guard_'+name,['run','--json',str(p)],code=2,normal=True,watch=[old,new])
-   # Execution JSON retains its original protocol, unlike check. Verify error explicitly.
+  # V2：run 已启用模块执行，原“run 必须拒绝模块”的保护改为“执行成功且有真实副作用”。
+  for name,src in [('late_export','writeFile('+q(old.as_posix())+',"NO")\nlet x=1\nexport x'),('early_import','import d from "./lib/dep.lfz"\nwriteFile('+q(old.as_posix())+',"NO")')]:
+   p=file('run-module.lfz',src);run('run_module_'+name,['run','--json',str(p)],code=0,normal=True,stdout='{"ok":true}\n')
    row=rows[-1]
-   if row.get('stdout'):
-    result=json.loads(row['stdout']);row['checks']['execution_error']=result.get('ok') is False and result.get('error')=='SyntaxError' and result.get('message')=='模块执行尚未启用' and 'mode' not in result;row['checks']['streams']=not row['stderr'];row['passed']=all(row['checks'].values())
+   row['checks']['executed_side_effect']=old.read_bytes()==b'NO' and not new.exists()
+   row['passed']=all(row['checks'].values())
+   old.write_bytes(b'ORIGINAL\x00\xff')
   # Large comments preserve low AST size and do not alter legacy acceptance.
   limit=2*1024*1024
   p=file('large-legacy.lfz','',raw=b'#42\n//'+b'x'*limit+b'\n');ck('legacy_large_root',p);p.unlink()

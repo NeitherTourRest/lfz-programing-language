@@ -114,8 +114,8 @@ mod tests {
 
     #[test]
     fn preserves_raw_protected_regions_and_mixed_line_endings() {
-        let raw = "\u{feff}#42\r\n\tlet x = 0xff \t\r\t \n\tlet y = \"中文 ${\t\"内 ${x:>4}\" \t} \t\" \t\r\n\t/* hi \t\r\tinside \t\nend */ \t\r\n\t// keep \t\n\t x |> str() \t\n\t;; \t";
-        let expected = "\u{feff}#42\r\n let x = 0xff\r\t \n let y = \"中文 ${\t\"内 ${x:>4}\" \t} \t\"\r\n /* hi \t\r\tinside \t\nend */\r\n // keep \t\n  x |> str()\n ;;";
+        let raw = "\u{feff}#42\r\n\tlet x = 0xff \t\r\t \n\tlet y = \"中文 ${\t\"内 ${x:>4}\" \t} \t\" \t\r\n\t/* hi \t\r\tinside \t\nend */ \t\r\n\t// keep \t\n\t x |> str() \t\n\t; \t\n\t; \t";
+        let expected = "\u{feff}#42\r\n let x = 0xff\r\t \n let y = \"中文 ${\t\"内 ${x:>4}\" \t} \t\"\r\n /* hi \t\r\tinside \t\nend */\r\n // keep \t\n  x |> str()\n ;\n ;";
         let formatted = format_source("x.lfz", raw.as_bytes()).unwrap();
         assert_eq!(formatted, expected.as_bytes());
         assert_eq!(format_source("x.lfz", &formatted).unwrap(), formatted);

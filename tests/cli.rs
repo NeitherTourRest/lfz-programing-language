@@ -499,39 +499,49 @@ fn bare_two_files_is_usage_error_exit_2() {
 }
 
 // ---------------------------------------------------------------------------
-// bug-B-20260927-01：`;;`（dump）必须与 `print` 同通道
-// 规范：semantics.md §3.6 #7（`;;` 通道 = stdout，与 `print` 同通道）
+// V2 调试范围（`;` 独占行）与 print 同通道
+// 规范：`docs/spec/V2-contract.md` §31（格式 `文件.(作用域).变量: 值`）
 //       + §8.3/§8.4（`--json` 下 stdout 恒为单个 JSON）
 // ---------------------------------------------------------------------------
 
-/// 成功路径：程序 `let z = 5` + `;;` + `run --json` → stdout **恰为** `{"ok":true}\n`，
-/// `z ： 5`（dump 行）出现在 **stderr**、不在 stdout。
+/// 临时 `.lfz` 的 basename（V2 调试日志的 `file` 字段）。
+fn base_name(path: &str) -> String {
+    PathBuf::from(path)
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .expect("临时文件应有 basename")
+}
+
+/// 成功路径：程序 `let z = 5` 位于 `;` 范围内 + `run --json` → stdout **恰为** `{"ok":true}\n`，
+/// `z` 调试行出现在 **stderr**、不在 stdout。
 #[test]
 fn json_run_dump_success_redirects_to_stderr() {
-    let f = TempLfz::new("#42\nlet z = 5\n;;\n");
+    let f = TempLfz::new("#42\n;\nlet z = 5\n;\n");
+    let expected = format!("{}.(top).z: 5", base_name(&f.path()));
     let r = run_lfz(&["run", "--json", &f.path()]);
 
     assert_eq!(r.code, 0, "stderr={}", r.stderr);
-    // stdout 恰为一个合法 JSON 对象（逐字符），证明 `;;` 未污染 stdout。
+    // stdout 恰为一个合法 JSON 对象（逐字符），证明调试日志未污染 stdout。
     assert_eq!(r.stdout, "{\"ok\":true}\n", "stdout={:?}", r.stdout);
     assert!(
-        !r.stdout.contains("z ： 5"),
-        "`;;` 不得写 stdout：stdout={:?}",
+        !r.stdout.contains(&expected),
+        "调试日志不得写 stdout：stdout={:?}",
         r.stdout
     );
-    // `;;` 与 `print` 同通道 → 在 `--json` 下落 stderr。
+    // 与 `print` 同通道 → 在 `--json` 下落 stderr。
     assert!(
-        r.stderr.contains("z ： 5"),
-        "`;;` 应随 `print` 一起重定向到 stderr：stderr={:?}",
+        r.stderr.contains(&expected),
+        "调试日志应随 `print` 一起重定向到 stderr：stderr={:?}",
         r.stderr
     );
 }
 
-/// 通道一致性（§3.6 #7）：`print` 与 `;;` 在 `--json` 下**同通道**（均 stderr），
-/// 且保持程序执行顺序（A → `z ： 5` → B）；stdout 仍恰为单个 JSON。
+/// 通道一致性：`print` 与调试日志在 `--json` 下**同通道**（均 stderr），
+/// 且保持程序执行顺序（A → z → B）；stdout 仍恰为单个 JSON。
 #[test]
 fn json_run_dump_and_print_share_channel_in_order() {
-    let f = TempLfz::new("#42\nprint(\"A\")\nlet z = 5\n;;\nprint(\"B\")\n");
+    let f = TempLfz::new("#42\nprint(\"A\")\n;\nlet z = 5\n;\nprint(\"B\")\n");
+    let expected = format!("{}.(top).z: 5", base_name(&f.path()));
     let r = run_lfz(&["run", "--json", &f.path()]);
 
     assert_eq!(r.code, 0, "stderr={}", r.stderr);
@@ -539,22 +549,23 @@ fn json_run_dump_and_print_share_channel_in_order() {
     // 三者均在 stderr，且按执行序交织（证明同通道）。
     let (a, d, b) = (
         r.stderr.find('A').expect("stderr 应含 print A"),
-        r.stderr.find("z ： 5").expect("stderr 应含 dump 行"),
+        r.stderr.find(&expected).expect("stderr 应含调试日志行"),
         r.stderr.find('B').expect("stderr 应含 print B"),
     );
-    assert!(a < d && d < b, "print/dump 应按执行序交织于 stderr：{:?}", r.stderr);
+    assert!(a < d && d < b, "print/调试日志应按执行序交织于 stderr：{:?}", r.stderr);
     assert!(
-        !r.stdout.contains('A') && !r.stdout.contains('B') && !r.stdout.contains("z ： 5"),
+        !r.stdout.contains('A') && !r.stdout.contains('B') && !r.stdout.contains(&expected),
         "stdout 不得含任何程序输出：stdout={:?}",
         r.stdout
     );
 }
 
-/// 失败路径：程序先 `;;` 再运行期报错 + `run --json` → stdout 仍是**唯一一行合法 JSON**
-/// （§8.3 示例 4 形状），`z ： 5` 只在 stderr。
+/// 失败路径：程序先关闭调试范围再运行期报错 + `run --json` → stdout 仍是**唯一一行合法 JSON**
+/// （§8.3 示例 4 形状），调试行只在 stderr。
 #[test]
 fn json_run_dump_before_error_redirects_to_stderr() {
-    let f = TempLfz::new("#42\nlet z = 5\n;;\n1 / 0\n");
+    let f = TempLfz::new("#42\n;\nlet z = 5\n;\n1 / 0\n");
+    let expected = format!("{}.(top).z: 5", base_name(&f.path()));
     let r = run_lfz(&["run", "--json", &f.path()]);
 
     assert_eq!(r.code, 2, "stderr={}", r.stderr);
@@ -566,30 +577,158 @@ fn json_run_dump_before_error_redirects_to_stderr() {
         r.stdout
     );
     assert!(
-        !r.stdout.contains("z ： 5"),
-        "`;;` 不得写 stdout：stdout={:?}",
+        !r.stdout.contains(&expected),
+        "调试日志不得写 stdout：stdout={:?}",
         r.stdout
     );
     assert!(
-        r.stderr.contains("z ： 5"),
-        "`;;` 应重定向到 stderr：stderr={:?}",
+        r.stderr.contains(&expected),
+        "调试日志应重定向到 stderr：stderr={:?}",
         r.stderr
     );
 }
 
-/// 回归保护：**非** `--json` 模式下 `;;` 仍写 **stdout**（§3.6 #7 默认通道），不属于重定向目标。
+/// 回归保护：**非** `--json` 模式下调试日志仍写 **stdout**（默认通道），不属于重定向目标。
 #[test]
 fn dump_without_json_still_writes_stdout() {
-    let f = TempLfz::new("#42\nlet z = 5\n;;\n");
+    let f = TempLfz::new("#42\n;\nlet z = 5\n;\n");
+    let expected = format!("{}.(top).z: 5", base_name(&f.path()));
     let r = run_lfz(&["run", &f.path()]);
 
     assert_eq!(r.code, 0, "stderr={}", r.stderr);
-    assert!(r.stdout.contains("z ： 5"), "stdout={:?}", r.stdout);
+    assert!(r.stdout.contains(&expected), "stdout={:?}", r.stdout);
     assert!(
-        !r.stderr.contains("z ： 5"),
-        "非 json 模式 `;;` 不应改写 stderr：stderr={:?}",
+        !r.stderr.contains(&expected),
+        "非 json 模式调试日志不应改写 stderr：stderr={:?}",
         r.stderr
     );
+}
+
+// ---------------------------------------------------------------------------
+// V2：`lfz test` 的 `expect.stdout`（attach 不增计数、逐字节比较、单行 JSON）
+// ---------------------------------------------------------------------------
+
+/// 临时目录夹具：`Drop` 时递归删除。
+struct TempTestDir(PathBuf);
+
+impl TempTestDir {
+    fn new() -> Self {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos());
+        let path = std::env::temp_dir().join(format!(
+            "lfz_test_stdout_{}_{}",
+            std::process::id(),
+            nanos
+        ));
+        std::fs::create_dir_all(&path).expect("建临时测试目录");
+        TempTestDir(path)
+    }
+
+    fn path(&self) -> String {
+        self.0.to_str().expect("临时路径应为 UTF-8").to_string()
+    }
+
+    fn file(&self, rel: &str, contents: &str) {
+        std::fs::write(self.0.join(rel), contents).expect("写临时测试文件");
+    }
+}
+
+impl Drop for TempTestDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn stdout_fixture(expected: &str) -> TempTestDir {
+    let d = TempTestDir::new();
+    d.file("a.lfz", "#42\n;\nlet z = 5\n;\n");
+    let manifest = format!(
+        r#"{{"cases":[{{"path":"a.lfz","attach":true,"expect":{{"stdout":"{expected}"}}}}]}}"#
+    );
+    d.file("cases.json", &manifest);
+    d
+}
+
+#[test]
+fn test_expect_stdout_match_passes_without_echo_or_count_change() {
+    let d = stdout_fixture(r"a.lfz.(top).z: 5\n");
+    let r = run_lfz(&["test", &d.path()]);
+    assert_eq!(r.code, 0, "stdout={:?} stderr={:?}", r.stdout, r.stderr);
+    assert!(r.stdout.contains("PASS"), "stdout={:?}", r.stdout);
+    assert!(r.stdout.contains("共 1 个用例，通过 1"), "stdout={:?}", r.stdout);
+    assert!(
+        !r.stdout.contains("a.lfz.(top).z: 5"),
+        "期望 stdout 已被捕获，不得回显：stdout={:?}",
+        r.stdout
+    );
+    assert!(r.stderr.is_empty(), "stderr={:?}", r.stderr);
+}
+
+#[test]
+fn test_expect_stdout_json_stays_single_line_and_counts() {
+    let d = stdout_fixture(r"a.lfz.(top).z: 5\n");
+    let r = run_lfz(&["test", "--json", &d.path()]);
+    assert_eq!(r.code, 0, "stdout={:?} stderr={:?}", r.stdout, r.stderr);
+    assert_eq!(r.stdout.lines().count(), 1, "stdout={:?}", r.stdout);
+    assert!(r.stdout.contains(r#""total":1"#), "stdout={:?}", r.stdout);
+    assert!(r.stdout.contains(r#""passed":1"#), "stdout={:?}", r.stdout);
+    assert!(r.stdout.contains(r#""verdict":"PASS""#), "stdout={:?}", r.stdout);
+    assert!(
+        !r.stdout.contains("a.lfz.(top).z"),
+        "程序输出不得混入 runner JSON：stdout={:?}",
+        r.stdout
+    );
+}
+
+#[test]
+fn test_expect_stdout_mismatch_is_fail_with_diff_and_offset() {
+    let d = stdout_fixture(r"a.lfz.(top).z: 6\n");
+    let r = run_lfz(&["test", &d.path()]);
+    assert_eq!(r.code, 1, "stdout={:?} stderr={:?}", r.stdout, r.stderr);
+    assert!(r.stdout.contains("FAIL"), "stdout={:?}", r.stdout);
+    assert!(r.stdout.contains("stdout 不匹配"), "stdout={:?}", r.stdout);
+    assert!(r.stdout.contains("首个差异：字节偏移 15"), "stdout={:?}", r.stdout);
+    assert!(r.stdout.contains("期望 17 字节"), "stdout={:?}", r.stdout);
+    assert!(r.stdout.contains("实际 17 字节"), "stdout={:?}", r.stdout);
+    assert!(
+        r.stdout.contains("通过 0，失败 1，错误 0"),
+        "stdout 失败必须计入 failed 而非 errored：{:?}",
+        r.stdout
+    );
+
+    let j = run_lfz(&["test", "--json", &d.path()]);
+    assert_eq!(j.code, 1, "stdout={:?}", j.stdout);
+    assert_eq!(j.stdout.lines().count(), 1, "stdout={:?}", j.stdout);
+    assert!(j.stdout.contains(r#""failed":1"#), "stdout={:?}", j.stdout);
+    assert!(j.stdout.contains(r#""errored":0"#), "stdout={:?}", j.stdout);
+    assert!(j.stdout.contains(r#""stdout_diff":{"offset":15"#), "stdout={:?}", j.stdout);
+}
+
+/// V2 REPL：`;` 独占行跨多行累积，闭合后打印 `<repl>.(top).变量: 值`。
+#[test]
+fn repl_semicolon_scope_prints_multiline_with_repl_name() {
+    use std::io::Write;
+    use std::process::Stdio;
+    let mut child = Command::new(LFZ_BIN)
+        .arg("repl")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap_or_else(|e| panic!("无法启动 {LFZ_BIN}: {e}"));
+    child
+        .stdin
+        .as_mut()
+        .expect("stdin 管道")
+        .write_all(b";\nlet q = 1\n;\n:quit\n")
+        .expect("写 REPL stdin");
+    let output = child.wait_with_output().expect("等待 REPL");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(0), "stdout={stdout:?} stderr={stderr:?}");
+    assert!(stdout.contains("<repl>.(top).q: 1\n"), "stdout={stdout:?}");
+    assert!(stderr.is_empty(), "stderr={stderr:?}");
 }
 
 /// `run` 后跟非 `.lfz` 文件仍按旧行为读取（不校验扩展名；非 `.lfz` 无 `#42` 要求）→ 正常执行。

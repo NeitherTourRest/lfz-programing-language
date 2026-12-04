@@ -132,7 +132,7 @@ fn check_does_not_claim_runtime_name_type_or_arity_validation() {
 }
 #[test]
 fn check_never_runs_program_output_input_dump_or_loops() {
-    for source in ["print(1)\neprint(2)\n;;\ninput(\"PROMPT\")", "while true {}", "fn f() => f()\nf()"] {
+    for source in ["print(1)\neprint(2)\n;\nlet z = 1\n;\ninput(\"PROMPT\")", "while true {}", "fn f() => f()\nf()"] {
         ok(&["check", "-e", source], b"", false);
         ok(&["check", "-e", source, "--json"], b"", true);
     }

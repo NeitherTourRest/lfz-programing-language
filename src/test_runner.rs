@@ -26,12 +26,22 @@
 //! 与 `run --json` / §8.4 同源）。字段与示例见 `docs/tooling/runner-contract.md` §9。
 //! 环境错误仍写 stderr、stdout 为空、退出码 `2`。
 //!
+//! # `expect.stdout`（V2，方案 A）
+//!
+//! 清单可选 `expect.stdout`（UTF-8 字符串）：程序正常 stdout（`print` / 调试日志）逐字节相等才
+//! PASS；不 trim、不归一换行、不处理 BOM，空串 = 0 字节。`attach: true` 只给已自动发现的
+//! `.lfz` 附加期望，不增加 `total`。比较在子进程 `lfz test --json <case>` 中完成：`--json`
+//! 把程序输出重定向到 stderr，故子进程 stderr 即逻辑 stdout，runner 自身 stdout 仍为单行 JSON。
+//! 失败归入 `failed`（不是 `errored`），并输出首差偏移/字节/行列与转义上下文。
+//!
 //! 本模块属 **bin crate**（`main.rs` 内 `mod test_runner;`），不进库 crate。
 
 use crate::cli::{self, CaseEval};
 use crate::json::{self, Json};
+use std::collections::HashSet;
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 
 /// 默认发现根目录（§11.2 T-R4）。
 const DEFAULT_ROOT: &str = "tests";
@@ -64,6 +74,8 @@ struct Case {
     display: String,
     /// 清单声明的期望错误类名（`None` = 期望正常结束）。
     expect: Option<String>,
+    /// 清单声明的期望程序 stdout（逐字节 UTF-8；`None` = 不捕获、不比较）。
+    stdout: Option<String>,
 }
 
 /// 单用例判定。
@@ -75,6 +87,33 @@ enum Verdict {
     Fail,
     /// 意外错误（非 `AssertionError` 的任一错误类）。
     Error,
+}
+
+/// `expect.stdout` 的首个差异信息（用于人类可读报告与 `--json.stdout_diff`）。
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct StdoutDiff {
+    offset: usize,
+    expected_bytes: usize,
+    actual_bytes: usize,
+    expected_byte: Option<u8>,
+    actual_byte: Option<u8>,
+    line: Option<usize>,
+    col: Option<usize>,
+}
+
+/// 一次带 `expect.stdout` 的用例执行结果。
+///
+/// 程序 stdout 在子进程中捕获：子进程以 `lfz test --json <case>` 运行同一用例，
+/// `--json` 将 `print` / 调试日志重定向到 stderr，stdout 只含 runner JSON。
+/// 因此子进程 **stderr = 该用例的逻辑 stdout**，父 runner 的 JSON 不受污染。
+struct CapturedRun {
+    verdict: Verdict,
+    /// 子进程 `--json` 用例对象的错误字段（不含 `name`/`path`/`verdict`）。
+    fields: Vec<(String, Json)>,
+    diff: Option<StdoutDiff>,
+    /// 子进程启动/解析/捕获失败的人类可读信息（此时 verdict=Error）。
+    detail: Option<String>,
+    actual: Vec<u8>,
 }
 
 /// runner 入口：发现 → 逐用例执行 → 打印报告 → 返回退出码。
@@ -109,6 +148,37 @@ pub fn run(args: &[String], json: bool, out: &mut dyn Write, err: &mut dyn Write
     let mut errored = 0usize;
     let mut docs: Vec<Json> = Vec::with_capacity(cases.len());
     for case in &cases {
+        // `expect.stdout` 用例：子进程执行并捕获逻辑 stdout；不与 runner JSON/报告混流。
+        if let Some(expected) = case.stdout.as_deref() {
+            let captured = capture_case(case, expected);
+            match captured.verdict {
+                Verdict::Pass => {
+                    passed += 1;
+                    if json {
+                        docs.push(captured_json(case, "PASS", &captured));
+                    } else {
+                        let _ = writeln!(out, "{:<5} {}", "PASS", case.display);
+                    }
+                }
+                Verdict::Fail => {
+                    failed += 1;
+                    if json {
+                        docs.push(captured_json(case, "FAIL", &captured));
+                    } else {
+                        report_captured(out, "FAIL", case, &captured);
+                    }
+                }
+                Verdict::Error => {
+                    errored += 1;
+                    if json {
+                        docs.push(captured_json(case, "ERROR", &captured));
+                    } else {
+                        report_captured(out, "ERROR", case, &captured);
+                    }
+                }
+            }
+            continue;
+        }
         let eval = cli::eval_case(&case.path);
         // 宿主回收故障与执行上下文失效属于 runner 错误，不能按清单期望伪装成负例通过。
         if eval.has_diagnostics(){
@@ -190,6 +260,345 @@ fn case_json(case: &Case, verdict: &str, eval: Option<&CaseEval>) -> Json {
     Json::Obj(fields)
 }
 
+/// 构造带 `expect.stdout` 的用例 JSON：必需字段顺序不变，附可选 `stdout_diff`。
+fn captured_json(case: &Case, verdict: &str, captured: &CapturedRun) -> Json {
+    let mut fields = vec![
+        ("name".to_string(), Json::Str(case.display.clone())),
+        ("path".to_string(), Json::Str(case.path.clone())),
+        ("verdict".to_string(), Json::Str(verdict.to_string())),
+    ];
+    if verdict != "PASS" {
+        for (key, value) in &captured.fields {
+            fields.push((key.clone(), value.clone()));
+        }
+        if captured.detail.is_some() && !captured.fields.iter().any(|(k, _)| k == "message") {
+            fields.push((
+                "message".to_string(),
+                Json::Str(captured.detail.clone().unwrap_or_default()),
+            ));
+        }
+        if let Some(diff) = &captured.diff {
+            fields.push((
+                "stdout_diff".to_string(),
+                Json::Obj(vec![
+                    ("offset".to_string(), Json::Int(diff.offset as i64)),
+                    (
+                        "expected_bytes".to_string(),
+                        Json::Int(diff.expected_bytes as i64),
+                    ),
+                    (
+                        "actual_bytes".to_string(),
+                        Json::Int(diff.actual_bytes as i64),
+                    ),
+                ]),
+            ));
+        }
+    }
+    Json::Obj(fields)
+}
+
+/// 子进程执行的稳定入口：生产为当前 `lfz`；单元测试可用 `LFZ_TEST_CAPTURE_EXE` 覆盖。
+fn capture_executable() -> Result<PathBuf, String> {
+    if let Ok(path) = std::env::var("LFZ_TEST_CAPTURE_EXE") {
+        if !path.is_empty() {
+            return Ok(PathBuf::from(path));
+        }
+    }
+    if cfg!(test) {
+        // cargo 单元测试的 `current_exe()` 是 test harness，不是 CLI；禁止误当作 `lfz` 自执行。
+        return Err("单元测试未配置 LFZ_TEST_CAPTURE_EXE，无法自执行捕获 stdout".to_string());
+    }
+    std::env::current_exe().map_err(|e| format!("无法定位 lfz 可执行文件：{e}"))
+}
+
+/// 在子进程中运行单个用例并捕获逻辑 stdout（见 [`CapturedRun`] 的流说明）。
+fn capture_case(case: &Case, expected: &str) -> CapturedRun {
+    let fail = |detail: String| CapturedRun {
+        verdict: Verdict::Error,
+        fields: Vec::new(),
+        diff: None,
+        detail: Some(detail),
+        actual: Vec::new(),
+    };
+    let exe = match capture_executable() {
+        Ok(exe) => exe,
+        Err(detail) => return fail(detail),
+    };
+    let output = match Command::new(&exe)
+        .arg("test")
+        .arg("--json")
+        .arg(&case.path)
+        .env("LFZ_TEST_CAPTURE_CHILD", "1")
+        .stdin(Stdio::null())
+        .output()
+    {
+        Ok(output) => output,
+        Err(e) => return fail(format!("无法启动子进程 {}：{e}", exe.display())),
+    };
+    let stdout_text = match std::str::from_utf8(&output.stdout) {
+        Ok(text) => text,
+        Err(_) => return fail("子进程 stdout 不是合法 UTF-8 JSON".to_string()),
+    };
+    let doc = match json::parse(stdout_text) {
+        Ok(doc) => doc,
+        Err(e) => {
+            return fail(format!(
+                "子进程未返回合法 runner JSON：{e}；stderr={}",
+                String::from_utf8_lossy(&output.stderr)
+            ))
+        }
+    };
+    let Some(items) = doc.get("cases").and_then(Json::as_array) else {
+        return fail("子进程 JSON 缺少 'cases' 数组".to_string());
+    };
+    let Some(case_doc) = items.first() else {
+        return fail("子进程 JSON 未包含用例结果".to_string());
+    };
+    if items.len() != 1 {
+        return fail(format!("子进程用例数异常：{}", items.len()));
+    }
+    let child_verdict = match case_doc.get("verdict").and_then(Json::as_str) {
+        Some("PASS") => Verdict::Pass,
+        Some("FAIL") => Verdict::Fail,
+        Some("ERROR") => Verdict::Error,
+        other => return fail(format!("子进程 verdict 非法：{other:?}")),
+    };
+    let mut fields = Vec::new();
+    if let Json::Obj(map) = case_doc {
+        for (key, value) in map {
+            if !matches!(key.as_str(), "name" | "path" | "verdict") {
+                fields.push((key.clone(), value.clone()));
+            }
+        }
+    }
+    let child_class = fields
+        .iter()
+        .find(|(key, _)| key == "error")
+        .and_then(|(_, value)| value.as_str());
+    // 先按既有规则判定加载/解析/运行错误与 expect.error（§5.6.3 第 1 步）。
+    let base = match case.expect.as_deref() {
+        Some(exp) => {
+            if child_class == Some(exp) {
+                Verdict::Pass
+            } else {
+                Verdict::Fail
+            }
+        }
+        None => match child_verdict {
+            // 子进程 ERROR 且没有错误类 → 宿主/上下文故障，保持 ERROR。
+            Verdict::Error if child_class.is_none() => Verdict::Error,
+            other => other,
+        },
+    };
+    let actual = output.stderr;
+    if base == Verdict::Error {
+        return CapturedRun {
+            verdict: Verdict::Error,
+            fields,
+            diff: None,
+            detail: None,
+            actual,
+        };
+    }
+    if std::str::from_utf8(&actual).is_err() {
+        return fail("程序 stdout 不是合法 UTF-8".to_string());
+    }
+    match first_diff(expected.as_bytes(), &actual) {
+        None => CapturedRun {
+            verdict: base,
+            fields,
+            diff: None,
+            detail: None,
+            actual,
+        },
+        Some(offset) => {
+            let diff = stdout_diff(expected.as_bytes(), &actual, offset);
+            CapturedRun {
+                verdict: Verdict::Fail,
+                fields,
+                diff: Some(diff),
+                detail: None,
+                actual,
+            }
+        }
+    }
+}
+
+/// 首个不一致字节偏移；长度不同且前缀相同 → 较短者长度。
+fn first_diff(expected: &[u8], actual: &[u8]) -> Option<usize> {
+    let common = expected.len().min(actual.len());
+    if let Some(index) = (0..common).find(|&index| expected[index] != actual[index]) {
+        return Some(index);
+    }
+    if expected.len() != actual.len() {
+        Some(common)
+    } else {
+        None
+    }
+}
+
+fn stdout_diff(expected: &[u8], actual: &[u8], offset: usize) -> StdoutDiff {
+    let byte = |bytes: &[u8]| bytes.get(offset).copied();
+    let (line, col) = line_col(actual, offset);
+    StdoutDiff {
+        offset,
+        expected_bytes: expected.len(),
+        actual_bytes: actual.len(),
+        expected_byte: byte(expected),
+        actual_byte: byte(actual),
+        line,
+        col,
+    }
+}
+
+/// 按 UTF-8 解码后的字符计算行列（无法定位 → `None`）。
+fn line_col(bytes: &[u8], offset: usize) -> (Option<usize>, Option<usize>) {
+    let Ok(text) = std::str::from_utf8(bytes) else {
+        return (None, None);
+    };
+    let mut boundary = 0usize;
+    for ch in text.chars() {
+        let next = boundary + ch.len_utf8();
+        if next > offset {
+            break;
+        }
+        boundary = next;
+    }
+    let prefix = &text[..boundary];
+    let line = prefix.matches('\n').count() + 1;
+    let col = prefix.rsplit('\n').next().map_or(1, |tail| tail.chars().count() + 1);
+    (Some(line), Some(col))
+}
+
+/// 人类可读的 stdout 失败块（§5.6.4）：字节数、首差偏移、期望/实际字节、行列、转义上下文。
+fn report_captured(out: &mut dyn Write, status: &str, case: &Case, captured: &CapturedRun) {
+    if let Some(diff) = &captured.diff {
+        let expected = case.stdout.as_deref().unwrap_or_default().as_bytes();
+        let _ = writeln!(out, "{status:<5} {}  ({}:stdout)", case.display, case.path);
+        let _ = writeln!(out, "  stdout 不匹配");
+        let _ = writeln!(out, "    期望 {} 字节：", diff.expected_bytes);
+        let _ = writeln!(out, "      {}", context_bytes(expected, diff.offset));
+        let _ = writeln!(out, "    实际 {} 字节：", diff.actual_bytes);
+        let _ = writeln!(out, "      {}", context_bytes(&captured.actual, diff.offset));
+        let expected_byte = diff
+            .expected_byte
+            .map_or_else(|| "EOF".to_string(), |b| format!("0x{b:02X}"));
+        let actual_byte = diff
+            .actual_byte
+            .map_or_else(|| "EOF".to_string(), |b| format!("0x{b:02X}"));
+        let position = match (diff.line, diff.col) {
+            (Some(line), Some(col)) => format!("；行 {line} 列 {col}"),
+            _ => String::new(),
+        };
+        let _ = writeln!(
+            out,
+            "    首个差异：字节偏移 {}（期望 {expected_byte}，实际 {actual_byte}）{position}",
+            diff.offset
+        );
+        return;
+    }
+    let mut line = format!("{status:<5} {}", case.display);
+    let line_no = captured
+        .fields
+        .iter()
+        .find(|(key, _)| key == "line")
+        .and_then(|(_, value)| match value {
+            Json::Int(n) => Some(*n),
+            _ => None,
+        });
+    let col_no = captured
+        .fields
+        .iter()
+        .find(|(key, _)| key == "col")
+        .and_then(|(_, value)| match value {
+            Json::Int(n) => Some(*n),
+            _ => None,
+        });
+    if let (Some(line_no), Some(col_no)) = (line_no, col_no) {
+        line.push_str(&format!("  ({}:{line_no}:{col_no})", case.path));
+    }
+    let _ = writeln!(out, "{line}");
+    if let Some(detail) = &captured.detail {
+        let _ = writeln!(out, "  {detail}");
+        return;
+    }
+    let class = captured
+        .fields
+        .iter()
+        .find(|(key, _)| key == "error")
+        .and_then(|(_, value)| value.as_str())
+        .unwrap_or(status);
+    let message = captured
+        .fields
+        .iter()
+        .find(|(key, _)| key == "message")
+        .and_then(|(_, value)| value.as_str())
+        .unwrap_or("");
+    let _ = writeln!(out, "  {class}: {message}");
+}
+
+/// 首个差异前后各最多 2048 字节的转义片段；截断处加 `...`。
+fn context_bytes(bytes: &[u8], offset: usize) -> String {
+    let start = offset.saturating_sub(2048);
+    let end = offset.saturating_add(2048).min(bytes.len());
+    let mut out = String::new();
+    if start > 0 {
+        out.push_str("...");
+    }
+    out.push_str(&escape_bytes(&bytes[start..end]));
+    if end < bytes.len() {
+        out.push_str("...");
+    }
+    out
+}
+
+/// `\n`/`\r`/`\t` 转义；不可打印字节 `\xNN`；正常 UTF-8 原样。
+fn escape_bytes(bytes: &[u8]) -> String {
+    fn push_char(out: &mut String, ch: char) {
+        match ch {
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c.is_control() => {
+                let mut buf = [0u8; 4];
+                for b in c.encode_utf8(&mut buf).bytes() {
+                    out.push_str(&format!("\\x{b:02X}"));
+                }
+            }
+            c => out.push(c),
+        }
+    }
+    let mut out = String::new();
+    let mut index = 0usize;
+    while index < bytes.len() {
+        match std::str::from_utf8(&bytes[index..]) {
+            Ok(text) => {
+                for ch in text.chars() {
+                    push_char(&mut out, ch);
+                }
+                break;
+            }
+            Err(error) => {
+                let valid = error.valid_up_to();
+                if valid > 0 {
+                    if let Ok(text) = std::str::from_utf8(&bytes[index..index + valid]) {
+                        for ch in text.chars() {
+                            push_char(&mut out, ch);
+                        }
+                    }
+                    index += valid;
+                }
+                let bad = error.error_len().unwrap_or(bytes.len() - index);
+                for byte in &bytes[index..(index + bad).min(bytes.len())] {
+                    out.push_str(&format!("\\x{byte:02X}"));
+                }
+                index += bad.max(1);
+            }
+        }
+    }
+    out
+}
+
 /// 判定单用例（契约见模块头表）。
 fn judge(eval: &CaseEval, expect: Option<&str>) -> Verdict {
     if eval.host_failure().is_some() || eval.has_diagnostics() { return Verdict::Error; }
@@ -247,7 +656,7 @@ fn discover(args: &[String], err: &mut dyn Write) -> Result<Vec<Case>, ()> {
             if p.is_dir() {
                 add_dir(&p, &mut cases, err)?;
             } else if p.is_file() {
-                push_case(&mut cases, &p, None, None);
+                push_case(&mut cases, &p, None, None, None);
             } else {
                 let _ = writeln!(err, "lfz test: 路径不存在：{arg}");
                 return Err(());
@@ -264,7 +673,7 @@ fn add_dir(root: &Path, cases: &mut Vec<Case>, err: &mut dyn Write) -> Result<()
     let mut files = Vec::new();
     collect_lfz(root, &mut files);
     for f in files {
-        push_case(cases, &f, None, None);
+        push_case(cases, &f, None, None, None);
     }
     let manifest = root.join(MANIFEST_NAME);
     if manifest.is_file() {
@@ -299,12 +708,19 @@ fn collect_lfz(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 /// 把一个路径推入用例集（路径统一规范化为 `/` 分隔，跨平台输出一致）。
-fn push_case(cases: &mut Vec<Case>, path: &Path, display: Option<String>, expect: Option<String>) {
+fn push_case(
+    cases: &mut Vec<Case>,
+    path: &Path,
+    display: Option<String>,
+    expect: Option<String>,
+    stdout: Option<String>,
+) {
     let p = norm(&path.to_string_lossy());
     cases.push(Case {
         display: display.unwrap_or_else(|| p.clone()),
         path: p,
         expect,
+        stdout,
     });
 }
 
@@ -337,6 +753,7 @@ fn apply_manifest(
         }
     };
 
+    let mut seen_paths: HashSet<String> = HashSet::new();
     for (i, item) in list.iter().enumerate() {
         let no = i + 1;
         let rel = match item.get("path").and_then(Json::as_str) {
@@ -368,18 +785,59 @@ fn apply_manifest(
             }
             None => None,
         };
+        let stdout = match item.get("expect").and_then(|e| e.get("stdout")) {
+            Some(Json::Str(text)) => Some(text.clone()),
+            Some(_) => {
+                let _ = writeln!(
+                    err,
+                    "lfz test: 清单 {} 第 {no} 项 'expect.stdout' 必须是 UTF-8 字符串",
+                    manifest.display()
+                );
+                return Err(());
+            }
+            None => None,
+        };
+        let attach = match item.get("attach") {
+            Some(Json::Bool(value)) => Some(*value),
+            Some(_) => {
+                let _ = writeln!(
+                    err,
+                    "lfz test: 清单 {} 第 {no} 项 'attach' 必须是布尔值",
+                    manifest.display()
+                );
+                return Err(());
+            }
+            None => None,
+        };
         let name = item.get("name").and_then(Json::as_str).map(str::to_string);
 
         // 清单路径相对清单所在目录（= root）。
         let full = root.join(rel);
         let full_str = norm(&full.to_string_lossy());
+        if !seen_paths.insert(full_str.clone()) {
+            let _ = writeln!(
+                err,
+                "lfz test: 清单 {} 中同一 path 出现多次：{rel}",
+                manifest.display()
+            );
+            return Err(());
+        }
         if let Some(existing) = cases.iter_mut().find(|c| c.path == full_str) {
+            // attach：只附加期望，不新增 case、不重复执行（§5.6.1）。
             existing.expect = expect;
+            existing.stdout = stdout;
             if let Some(n) = name {
                 existing.display = n;
             }
+        } else if attach == Some(true) {
+            let _ = writeln!(
+                err,
+                "lfz test: 清单 {} 第 {no} 项 attach:true 指向未自动发现的文件：{rel}",
+                manifest.display()
+            );
+            return Err(());
         } else {
-            push_case(cases, &full, name, expect);
+            push_case(cases, &full, name, expect, stdout);
         }
     }
     Ok(())
@@ -684,6 +1142,119 @@ mod tests {
         assert_eq!(code, cli::EXIT_ERROR);
         assert!(out.is_empty(), "环境错误时 stdout 应为空：out={out}");
         assert!(err.contains("未发现任何测试用例"), "err={err}");
+    }
+
+    // ---- V2：`expect.stdout` 纯比较 / attach / schema 校验 -----------------
+
+    #[test]
+    fn v2_stdout_compare_is_byte_exact() {
+        assert_eq!(first_diff(b"", b""), None);
+        assert_eq!(first_diff(b"abc\n", b"abc\n"), None);
+        assert_eq!(first_diff(b"abc\n", b"abc"), Some(3), "尾换行必须参与比较");
+        assert_eq!(first_diff(b"abc", b"abc\r\n"), Some(3));
+        assert_eq!(first_diff(b"a b", b"a  b"), Some(2), "空格不归一");
+        assert_eq!(first_diff(b"", b"x"), Some(0), "空串 = 0 字节");
+        assert_eq!(first_diff("中".as_bytes(), "中".as_bytes()), None);
+        assert_eq!(first_diff("中".as_bytes(), "串".as_bytes()), Some(2));
+    }
+
+    #[test]
+    fn v2_stdout_diff_reports_offset_bytes_and_line_col() {
+        let expected = b"a\nb";
+        let actual = b"a\nc";
+        let offset = first_diff(expected, actual).expect("应存在差异");
+        assert_eq!(offset, 2);
+        let diff = stdout_diff(expected, actual, offset);
+        assert_eq!(diff.expected_bytes, 3);
+        assert_eq!(diff.actual_bytes, 3);
+        assert_eq!(diff.expected_byte, Some(b'b'));
+        assert_eq!(diff.actual_byte, Some(b'c'));
+        assert_eq!(diff.offset, 2);
+        assert_eq!((diff.line, diff.col), (Some(2), Some(1)));
+        // 期望一侧先结束 → EOF。
+        let diff = stdout_diff(b"ab", b"abc", 2);
+        assert_eq!(diff.expected_byte, None);
+        assert_eq!(diff.actual_byte, Some(b'c'));
+        // CRLF 不被归一：`\r` 与 `\n` 在偏移 1 处已不同。
+        let diff = stdout_diff(b"a\r\n", b"a\n", 1);
+        assert_eq!(diff.expected_byte, Some(b'\r'));
+        assert_eq!(diff.actual_byte, Some(b'\n'));
+    }
+
+    #[test]
+    fn v2_stdout_escape_and_context() {
+        assert_eq!(escape_bytes(b"a\n\r\tb"), "a\\n\\r\\tb");
+        assert_eq!(escape_bytes(b"\x00\x1f"), "\\x00\\x1F");
+        assert_eq!(escape_bytes("中文".as_bytes()), "中文");
+        assert!(context_bytes(&vec![b'x'; 5000], 2500).starts_with("...x"));
+        assert!(context_bytes(&vec![b'x'; 5000], 2500).ends_with("x..."));
+    }
+
+    #[test]
+    fn v2_manifest_attach_stdout_does_not_increase_total() {
+        let d = TempDir::new();
+        d.file("a.lfz", "#42\n;\nlet z = 1\n;\n");
+        d.file(
+            "cases.json",
+            r#"{ "cases": [ { "path": "a.lfz", "attach": true, "expect": { "stdout": "a.lfz.(top).z: 1\n" } } ] }"#,
+        );
+        let mut err = Vec::new();
+        let args = vec![d.str()];
+        let cases = discover(&args, &mut err).expect("清单合法");
+        assert_eq!(cases.len(), 1, "attach 不得增加用例数");
+        assert_eq!(cases[0].stdout.as_deref(), Some("a.lfz.(top).z: 1\n"));
+    }
+
+    #[test]
+    fn v2_manifest_stdout_non_string_is_env_error() {
+        let d = TempDir::new();
+        d.file("a.lfz", "#42\nprint(1)\n");
+        d.file(
+            "cases.json",
+            r#"{ "cases": [ { "path": "a.lfz", "expect": { "stdout": 1 } } ] }"#,
+        );
+        let (code, _out, err) = run(&[&d.str()]);
+        assert_eq!(code, cli::EXIT_ERROR);
+        assert!(err.contains("'expect.stdout' 必须是 UTF-8 字符串"), "err={err}");
+    }
+
+    #[test]
+    fn v2_manifest_duplicate_path_is_env_error() {
+        let d = TempDir::new();
+        d.file("a.lfz", "#42\nprint(1)\n");
+        d.file(
+            "cases.json",
+            r#"{ "cases": [ { "path": "a.lfz" }, { "path": "a.lfz" } ] }"#,
+        );
+        let (code, _out, err) = run(&[&d.str()]);
+        assert_eq!(code, cli::EXIT_ERROR);
+        assert!(err.contains("同一 path 出现多次"), "err={err}");
+    }
+
+    #[test]
+    fn v2_manifest_attach_missing_file_is_env_error() {
+        let d = TempDir::new();
+        d.file("a.lfz", "#42\nprint(1)\n");
+        d.file(
+            "cases.json",
+            r#"{ "cases": [ { "path": "missing.lfz", "attach": true } ] }"#,
+        );
+        let (code, _out, err) = run(&[&d.str()]);
+        assert_eq!(code, cli::EXIT_ERROR);
+        assert!(err.contains("attach:true 指向未自动发现的文件"), "err={err}");
+    }
+
+    #[test]
+    fn v2_old_manifest_without_stdout_has_none() {
+        let d = TempDir::new();
+        d.file("fixtures/neg.lfz", "print(\"x\")\n");
+        d.file(
+            "cases.json",
+            r#"{ "cases": [ { "path": "fixtures/neg.lfz", "expect": { "error": "CosmosAnswerError" } } ] }"#,
+        );
+        let (code, out, _err) = run(&[&d.str()]);
+        assert_eq!(code, cli::EXIT_OK, "out={out}");
+        assert_eq!(out.matches("PASS").count(), 1);
     }
 }
 
