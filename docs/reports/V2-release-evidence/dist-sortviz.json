@@ -1,0 +1,120 @@
+{
+  "schema": "LFZ-V2-sortviz-check-v1",
+  "language": "LFZ v2.0.0",
+  "date": "2026-12-04",
+  "lfz_path": "dist\\lfz.exe",
+  "lfz_sha256_before": "7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39",
+  "lfz_sha256_after": "7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39",
+  "source_sha256": "235cd338361ef3bd12a9cb55a43e3b4f67406bc021a38480c3febb85f7031f1a",
+  "golden_v2_manifest_sha256": "d2a2c80dd66e6d64c7750035e3d7641e4f02ec62f342fd1e90ad1dc958c95935",
+  "passed": 16,
+  "checks": [
+    {
+      "name": "default_matches_v2_golden",
+      "pass": true,
+      "golden_sha256": "098c6f8904a8c33318a653aa17766d2dfbe98c6dd96fdf2dc359bfa6d4681a79",
+      "stdout_sha256": "098c6f8904a8c33318a653aa17766d2dfbe98c6dd96fdf2dc359bfa6d4681a79",
+      "stdout_bytes": 4152
+    },
+    {
+      "name": "default_150_selfchecks_zero_failures",
+      "pass": true,
+      "assertion": "自测 150 次排序，失败 0 次"
+    },
+    {
+      "name": "default_structure_5_algorithms_3_stages",
+      "pass": true,
+      "algorithms_verified": 10,
+      "markers": 4
+    },
+    {
+      "name": "custom_matches_v2_golden_and_reproducible",
+      "pass": true,
+      "golden_sha256": "88b11430b17b3e2fd214589dfcdb7c0bed201774dd26f70ef27568f168f65531",
+      "stdout_sha256": "88b11430b17b3e2fd214589dfcdb7c0bed201774dd26f70ef27568f168f65531",
+      "stdout_bytes": 1654
+    },
+    {
+      "name": "custom_flags_effective_no_frames_150_selfchecks",
+      "pass": true,
+      "command": [
+        "dist\\lfz.exe",
+        "run",
+        "app/sortviz.lfz",
+        "--",
+        "--small",
+        "4",
+        "--big",
+        "30",
+        "--seed",
+        "7",
+        "--no-frames"
+      ]
+    },
+    {
+      "name": "machine_channels",
+      "pass": true,
+      "stdout": "{\"ok\":true}\n"
+    },
+    {
+      "name": "reject_--small",
+      "pass": true,
+      "exit": 2,
+      "stderr_tail": "AssertionError: 断言失败：sortviz: --small 缺少整数值"
+    },
+    {
+      "name": "reject_--small_0",
+      "pass": true,
+      "exit": 2,
+      "stderr_tail": "AssertionError: 断言失败：sortviz: --small 范围 1..100"
+    },
+    {
+      "name": "reject_--small_101",
+      "pass": true,
+      "exit": 2,
+      "stderr_tail": "AssertionError: 断言失败：sortviz: --small 范围 1..100"
+    },
+    {
+      "name": "reject_--big_0",
+      "pass": true,
+      "exit": 2,
+      "stderr_tail": "AssertionError: 断言失败：sortviz: --big 范围 1..2000"
+    },
+    {
+      "name": "reject_--big_2001",
+      "pass": true,
+      "exit": 2,
+      "stderr_tail": "AssertionError: 断言失败：sortviz: --big 范围 1..2000"
+    },
+    {
+      "name": "reject_--seed_bad",
+      "pass": true,
+      "exit": 2,
+      "stderr_tail": "ValueError: 无法把 string 转换为 int（'bad'）"
+    },
+    {
+      "name": "reject_--unknown",
+      "pass": true,
+      "exit": 2,
+      "stderr_tail": "AssertionError: sortviz: 未知选项 --unknown"
+    },
+    {
+      "name": "reject_--no-frames_--no-frames",
+      "pass": true,
+      "exit": 2,
+      "stderr_tail": "AssertionError: sortviz: 重复选项 --no-frames"
+    },
+    {
+      "name": "v1_history_golden_reproduced",
+      "pass": true,
+      "note": "historical only; V2 output is intentionally different",
+      "legacy_exe_sha256": "e7c2cd40cfb721113cc5e33d4956ef2c46e31beab70fbcc2b3c3d2264cea8194",
+      "stdout_sha256": "12e40cbd5d6f46f2cc70d729beaa6e55d5e1a41d614b9e98b5fe961aaef31358"
+    },
+    {
+      "name": "candidate_sha_unchanged_before_after",
+      "pass": true,
+      "sha256": "7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39"
+    }
+  ]
+}

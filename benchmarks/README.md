@@ -3,6 +3,15 @@
 本目录是**交付物 4**（LFZ vs Python 性能基准与报告）的基准程序与一键运行器。
 正式报告见 [`../docs/reports/performance.md`](../docs/reports/performance.md)。
 
+## 当前性能结论（2026-12-04，V2 候选 02）
+
+> 2026-12-04 追加；下列 T29 段保留为历史，旧 `results/raw.json` 未改。完整数据见 [V2 LFZ vs Python 六对基准](../docs/reports/V2-python-comparison.md)。
+
+- 候选 02 `lfz 2.0.0`（`7088DB02…BD39`）；六对 18/18 单元 stdout 一致。
+- 启动 LFZ **11.62 ms** vs Python **52.80 ms**（4.54×）；总耗时 LFZ 更快 14/18；net-of-startup 纯计算多数更慢（`recursion_fib 28` 9.21×、`function_calls 1M` 2.70×、`numeric_loop 1M` 1.56×）。
+- 原生 `array_builtins` 三档总耗时均更快（0.217–0.618）；`struct_ops`/`string_ops` 相对 P6 约 32× 改善，O(N²) 灾难已消除。
+- R304 最终结论见 [V2 候选 02 R304 最终复验](../docs/reports/V2-performance-final.md)（OPEN，两窗 16/19，无稳定 FAIL）。
+
 ## 当前性能结论（2026-12-01，T29）
 
 > 本目录仍是 2026-09-27 P6 的 6 对基准（`lfz/` 与 `python/` 一一对应），文件名与运行方式未变；下列结论描述当前解释器状态，完整数据见[报告顶部「2026-12-01 当前性能结论（T29）」](../docs/reports/performance.md)。

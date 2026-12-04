@@ -8,6 +8,19 @@
 
 ---
 
+## 2026-12-04 V2 复核（候选 02，lfz 2.0.0）
+
+> 本节由 perf-engineer 于 2026-12-04 追加，仅描述 V2 候选 02 的六对通用基准与 Python 对照；**不替换 T29/T30 历史结论，R304 门槛仍以独立报告为准**。
+
+- 候选 `Temp/V2/candidate-02/lfz.exe`（1,488,384 B，`7088DB02…BD39`，`lfz 2.0.0`）。
+- 六对 18/18 单元 stdout 一致；LFZ/Python 启动 **11.62 vs 52.80 ms（LFZ 快 4.54×）**。
+- 总耗时 LFZ 更快 14/18；net-of-startup 纯计算多数更慢：`recursion_fib 28` 9.21×、`function_calls 1M` 2.70×、`numeric_loop 1M` 1.56×；原生 `array_builtins` 三档总耗时均更快（0.217–0.618）。
+- 相对 P6：`struct_ops 40k` 1753.092→54.842 ms、`string_ops 30k` 1684.116→52.383 ms（约 32×），O(N²) 灾难已消除；function/fib 未改善。
+- 完整数据、逐项表与历史口径差异见 [V2 LFZ vs Python 六对基准（候选 02）](V2-python-comparison.md)。
+- R304 结论另见 [V2 候选 02 R304 最终复验](V2-performance-final.md)（OPEN，两窗 16/19，无稳定 FAIL）。
+
+---
+
 ## 2026-12-01 当前性能结论（T29）
 
 > 本节由 perf-engineer 于 2026-12-01 追加，反映 T28→T29 优化后的当前状态；数据取自已归档的 T28/T29 验收产物。
