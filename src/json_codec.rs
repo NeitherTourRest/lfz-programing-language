@@ -228,7 +228,7 @@ impl Encoder {
                 self.out.push('}');
                 self.active.remove(&id);
             }
-            Value::Func(_) | Value::StructDef(_) => return Err(self.error("不支持函数或结构体定义")),
+            Value::Func(_) | Value::StructDef(_) | Value::EnumNs(_) => return Err(self.error("不支持函数或结构体定义")),
         }
         Ok(())
     }

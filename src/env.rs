@@ -1,22 +1,23 @@
-//! 作用域 / cell 捕获（A2）+ 逐作用域 `ScopeDebug` 可见链（§10.5）。
+//! 作用域 / cell 捕获（A2）+ V2 调试标签 / 绑定种类；旧 `ScopeDebug` 可见链表仅保留为测试辅助。
 //!
 //! 依据（只读消费）：
-//! - `docs/spec/semantics.md` §3.6（`;;` 可见链：内→外、同层 slot 升序、遮蔽去重）、
+//! - `docs/spec/semantics.md` §3.6（`; … ;` 调试范围：写入日志、静态范围、Region/Barrier）、
 //!   §4.5.2（A1 引用语义）、§4.5.3（A2 闭包**按 cell 引用**捕获）。
-//! - `docs/spec/interface-contract.md` §10.5（per-scope `ScopeDebug` / `ScopeId` / `Dump { scope }`）。
+//! - `docs/spec/interface-contract.md` §10.5 / §31（作用域标签、`BindingKind`、写入日志）。
 //!
 //! 本模块分两块，职责分离、互不干扰：
 //!
-//! 1. **运行时** [`Env`]：作用域链 + 变量槽位 + A2 cell 升级。
-//!    热路径（`get` / `set` / `capture`）**只**在槽位上操作，**不**触碰任何调试信息。
-//! 2. **调试** [`ScopeDebugTable`] / [`ScopeDebug`] / [`ScopeChain`] / [`NameInterner`]：
-//!    编译期一次性构造、构造后只读、`Rc` 共享；**仅在执行 `;;`（DUMP）时被读取**
-//!    （零热路径开销），供内→外遍历 / 遮蔽去重。
+//! 1. **运行时** [`Env`]：作用域链 + 变量槽位 + A2 cell 升级 + 只读 `label` / `BindingKind`。
+//!    热路径（`get` / `set` / `capture`）**只**在槽位上操作，**不**触碰写入日志。
+//! 2. **旧调试可见链** [`ScopeDebugTable`] / [`ScopeDebug`] / [`ScopeChain`] / [`NameInterner`]：
+//!    编译期一次性构造、构造后只读；V2 已由 `; … ;` 的 Region/Barrier 写入日志取代，
+//!    这些类型仅供遗留单测与 `Closure.def_scope` 占位，**不**作为调试打印来源。
 
 use crate::value::Value;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::{Arc, OnceLock};
 
 // ===========================================================================
 // 运行时：作用域链 + 槽位 + A2 cell
@@ -26,6 +27,43 @@ use std::rc::Rc;
 ///
 /// 外部后续修改对闭包可见，闭包内修改对外部亦可见（§4.5.3）。
 pub type Cell = Rc<RefCell<Value>>;
+
+/// 绑定的声明种类（v2.0.1，`V2-contract.md` §4.1 / interface §10.5）。
+///
+/// `Self` 保留在枚举中以满足契约九种；`self` 是方法帧隐式绑定，**不占 Env 槽**。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum BindingKind {
+    Let,
+    Var,
+    Param,
+    For,
+    Fn,
+    Struct,
+    Enum,
+    Import,
+    /// `self`（方法帧隐式绑定；**不占 Env 槽**；Rust 关键字不能作变体名）。
+    SelfBinding,
+}
+
+impl BindingKind {
+    /// 该 kind 是否可重绑定（Let/Enum/Import 不可变；其余可变）。
+    #[must_use]
+    pub fn is_mutable(self) -> bool {
+        !matches!(self, Self::Let | Self::Enum | Self::Import | Self::SelfBinding)
+    }
+
+    /// 写日志是否记录该 kind 的**显式写入**（只记 Let/Var/Param/For）。
+    #[must_use]
+    pub fn is_logged(self) -> bool {
+        matches!(self, Self::Let | Self::Var | Self::Param | Self::For)
+    }
+}
+
+/// 静态 `top` 标签（`Arc<str>` 可 `static`，且 clone 为原子计数）。
+fn top_label() -> Arc<str> {
+    static TOP: OnceLock<Arc<str>> = OnceLock::new();
+    Arc::clone(TOP.get_or_init(|| Arc::from("top")))
+}
 
 /// 变量槽位。
 ///
@@ -39,8 +77,9 @@ enum Slot {
 
 /// 运行时词法作用域：作用域链 + 变量槽位 + `名字 → 槽位` 表（P3.7 运行时查名）。
 ///
-/// 槽位下标为**绝对下标** = `first_slot + 本作用域内偏移`，与 [`ScopeDebug::first_slot`]
-/// 同一编号空间，便于 `;;` 由槽位读回值。读写沿作用域链**内→外**查找（内层遮蔽外层）。
+/// 槽位下标为**绝对下标** = `first_slot + 本作用域内偏移`，与旧 [`ScopeDebug::first_slot`]
+/// 同一编号空间（测试辅助）。V2 调试日志按 `Env.label` + `BindingKind` 记录写入，
+/// 不再由 `; … ;` 读取可见槽位。读写沿作用域链**内→外**查找（内层遮蔽外层）。
 ///
 /// `names` 为 P3.7 求值器新增的 **per-scope 名字表**（`(名字, 绝对槽位, 是否可变)`，
 /// 按声明序）。它支撑 **运行时查名**：求值器沿链查找名字 → 得本作用域槽位下标 →
@@ -49,10 +88,13 @@ enum Slot {
 /// 未使用 `define_named` 的作用域（既有测试）`names` 为空，行为与旧版一致。
 #[derive(Debug)]
 pub struct Env {
+    /// 作用域标签（v2.0.0）：`top` / `fn <名>` / `fn <anonymous>` / `block L:C`。
+    /// `None` 仅用于整程序无 `;` 的 no-debug 快速路径，此时日志永不读取标签。
+    label: Option<Arc<str>>,
     first_slot: u32,
     slots: Vec<Slot>,
-    /// `(名字, 绝对槽位, 是否可变)`，按声明序。
-    names: Vec<(String, u32, bool)>,
+    /// `(名字, 绝对槽位, 绑定种类)`，按声明序。
+    names: Vec<(String, u32, BindingKind)>,
     parent: Option<Rc<RefCell<Env>>>,
 }
 
@@ -61,6 +103,7 @@ impl Env {
     #[must_use]
     pub fn root() -> Rc<RefCell<Env>> {
         Rc::new(RefCell::new(Env {
+            label: Some(top_label()),
             first_slot: 0,
             slots: Vec::new(),
             names: Vec::new(),
@@ -71,7 +114,30 @@ impl Env {
     /// 新建子作用域，`first_slot` 显式给定（块 / 循环体 / 函数调用帧）。
     #[must_use]
     pub fn child(parent: &Rc<RefCell<Env>>, first_slot: u32) -> Rc<RefCell<Env>> {
+        Self::child_labeled(parent, first_slot, top_label())
+    }
+
+    /// 新建带标签的子作用域（标签由 parser/Closure 预计算，运行期只 clone）。
+    #[must_use]
+    pub fn child_labeled(
+        parent: &Rc<RefCell<Env>>,
+        first_slot: u32,
+        label: Arc<str>,
+    ) -> Rc<RefCell<Env>> {
         Rc::new(RefCell::new(Env {
+            label: Some(label),
+            first_slot,
+            slots: Vec::new(),
+            names: Vec::new(),
+            parent: Some(Rc::clone(parent)),
+        }))
+    }
+
+    /// 新建**无标签**子作用域（整程序无 `;` 的 no-debug 快速路径；不 clone `Arc`）。
+    #[must_use]
+    pub fn child_unlabeled(parent: &Rc<RefCell<Env>>, first_slot: u32) -> Rc<RefCell<Env>> {
+        Rc::new(RefCell::new(Env {
+            label: None,
             first_slot,
             slots: Vec::new(),
             names: Vec::new(),
@@ -85,17 +151,42 @@ impl Env {
     /// （§4.5.3），已捕获的 cell 由闭包独立持有，互不影响。
     #[must_use]
     pub fn child_after(parent: &Rc<RefCell<Env>>) -> Rc<RefCell<Env>> {
+        Self::child_after_labeled(parent, top_label())
+    }
+
+    /// 在 `parent` 之后新建**带标签**的子作用域（块 / 循环体 / 函数调用帧）。
+    #[must_use]
+    pub fn child_after_labeled(
+        parent: &Rc<RefCell<Env>>,
+        label: Arc<str>,
+    ) -> Rc<RefCell<Env>> {
         let first_slot = {
             let p = parent.borrow();
             p.first_slot + p.slots.len() as u32
         };
-        Env::child(parent, first_slot)
+        Self::child_labeled(parent, first_slot, label)
+    }
+
+    /// 在 `parent` 之后新建**无标签**子作用域（no-debug 快速路径）。
+    #[must_use]
+    pub fn child_after_unlabeled(parent: &Rc<RefCell<Env>>) -> Rc<RefCell<Env>> {
+        let first_slot = {
+            let p = parent.borrow();
+            p.first_slot + p.slots.len() as u32
+        };
+        Self::child_unlabeled(parent, first_slot)
     }
 
     /// Start a fresh callback binding set while retaining compatible parameter names.
     // 每次回调重新建立 Direct 参数槽，旧捕获 cell 独立存活，参数名相同才保留名称存储。
-    pub(crate) fn prepare_call(&mut self, parent: &Rc<RefCell<Env>>, params: &[String]) {
+    pub(crate) fn prepare_call(
+        &mut self,
+        parent: &Rc<RefCell<Env>>,
+        params: &[String],
+        label: impl Into<Option<Arc<str>>>,
+    ) {
         self.slots.clear();
+        self.label = label.into();
         self.first_slot = { let parent = parent.borrow(); parent.first_slot + parent.slots.len() as u32 };
         self.parent = Some(Rc::clone(parent));
         let same_names = self.names.len() == params.len()
@@ -103,11 +194,11 @@ impl Env {
         if !same_names {
             self.names.clear();
             self.names.extend(params.iter().enumerate().map(|(index, name)|
-                (name.clone(), self.first_slot + index as u32, true)));
+                (name.clone(), self.first_slot + index as u32, BindingKind::Param)));
         } else {
-            for (index, (_, slot, mutable)) in self.names.iter_mut().enumerate() {
+            for (index, (_, slot, kind)) in self.names.iter_mut().enumerate() {
                 *slot = self.first_slot + index as u32;
-                *mutable = true;
+                *kind = BindingKind::Param;
             }
         }
     }
@@ -136,15 +227,21 @@ impl Env {
     ///
     /// 同名可重复定义（同作用域内**后者遮蔽前者**，见 [`Env::local_index`]）。
     pub fn define_named(&mut self, name: &str, value: Value, mutable: bool) -> u32 {
+        let kind = if mutable { BindingKind::Var } else { BindingKind::Let };
+        self.define_named_kind(name, value, kind)
+    }
+
+    /// 在**当前作用域**定义具名绑定并记录 `BindingKind`（v2.0.1）。
+    pub fn define_named_kind(&mut self, name: &str, value: Value, kind: BindingKind) -> u32 {
         let slot = self.define(value);
-        self.names.push((name.to_string(), slot, mutable));
+        self.names.push((name.to_string(), slot, kind));
         slot
     }
 
     /// Commit prevalidated, distinct bindings to this scope in declaration order.
     pub(crate) fn define_immutable_batch(&mut self, bindings: Vec<(String, Value)>) {
         for (name, value) in bindings {
-            self.define_named(&name, value, false);
+            self.define_named_kind(&name, value, BindingKind::Let);
         }
     }
 
@@ -159,20 +256,32 @@ impl Env {
     /// Resolve the latest named binding and its mutability in one search.
     // 同一次反向查找同时得到槽位和可写性，匿名槽及重复声明仍按原槽号处理。
     pub(crate) fn local_binding(&self, name: &str) -> Option<(usize, bool)> {
+        self.local_binding_kind(name)
+            .map(|(index, kind)| (index, kind.is_mutable()))
+    }
+
+    /// Resolve the latest named binding and its kind in one search (v2.0.1).
+    pub(crate) fn local_binding_kind(&self, name: &str) -> Option<(usize, BindingKind)> {
         self.names
             .iter()
             .rev()
             .find(|(binding, _, _)| binding == name)
-            .map(|(_, slot, mutable)| ((slot - self.first_slot) as usize, *mutable))
+            .map(|(_, slot, kind)| ((slot - self.first_slot) as usize, *kind))
     }
 
     /// 槽位 `idx` 的绑定是否可变（`var` = `true`）；不存在 → `None`。
     #[must_use]
     pub fn local_mutable(&self, idx: usize) -> Option<bool> {
+        self.local_kind(idx).map(BindingKind::is_mutable)
+    }
+
+    /// 槽位 `idx` 的绑定种类；不存在 → `None`。
+    #[must_use]
+    pub fn local_kind(&self, idx: usize) -> Option<BindingKind> {
         self.names
             .iter()
             .find(|(_, slot, _)| (slot - self.first_slot) as usize == idx)
-            .map(|(_, _, m)| *m)
+            .map(|(_, _, kind)| *kind)
     }
 
     /// 按**下标**读本作用域槽位（不做链式回落；调用方自行沿链查找）。
@@ -215,8 +324,8 @@ impl Env {
 
     /// 本作用域具名绑定的**声明序**（= slot 升序）快照：`(名字, 作用域内下标)`。
     ///
-    /// 供 `;;` 可见链遍历（§3.6 第 3 条：**同一作用域内按 slot 下标升序**）。与
-    /// [`Env::named_indices`]（**后定义者在前**，供闭包捕获）方向相反——`;;` 要的是声明序。
+    /// 仅供旧可见链测试辅助按声明序遍历；V2 `; … ;` 日志使用“首次写入序”，
+    /// 不读取本快照。与 [`Env::named_indices`]（**后定义者在前**，供闭包捕获）方向相反。
     #[must_use]
     pub fn bindings(&self) -> Vec<(String, usize)> {
         self.names
@@ -233,6 +342,22 @@ impl Env {
             .rev()
             .map(|(n, slot, _)| (n.clone(), (slot - self.first_slot) as usize))
             .collect()
+    }
+
+    /// 本作用域**具名绑定 + kind**（后定义者在前），供闭包捕获 kind/home_label。
+    #[must_use]
+    pub fn named_bindings(&self) -> Vec<(String, usize, BindingKind)> {
+        self.names
+            .iter()
+            .rev()
+            .map(|(n, slot, kind)| (n.clone(), (slot - self.first_slot) as usize, *kind))
+            .collect()
+    }
+
+    /// 本作用域只读标签（v2.0.0）。
+    #[must_use]
+    pub fn label(&self) -> Arc<str> {
+        self.label.clone().unwrap_or_else(top_label)
     }
 
     /// 读取槽位（沿链内→外；已升级为 cell 的槽位读其当前值）。
@@ -307,13 +432,13 @@ impl Env {
 }
 
 // ===========================================================================
-// 调试：per-scope ScopeDebug 可见链（§10.5）
+// 旧调试：per-scope ScopeDebug 可见链（测试辅助；V2 打印使用写入日志）
 // ===========================================================================
 
-/// 名字在 interned 表中的下标（§10.5：名字 interned，**仅在** `;;` / 报错时解析）。
+/// 名字在 interned 表中的下标（旧可见链表；仅供测试/报错辅助，不服务 V2 写入日志）。
 pub type FuncNameId = u32;
 
-/// 作用域在 [`ScopeDebugTable`] 中的下标（§10.5 `Dump { scope: ScopeId }`）。
+/// 作用域在旧 [`ScopeDebugTable`] 中的下标（测试辅助；V2 `DebugScope` 不使用 ScopeId）。
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct ScopeId(pub u32);
 
@@ -356,7 +481,7 @@ impl ScopeDebug {
     }
 }
 
-/// 名字 interner（§10.5）：标识符只在解析期哈希一次，`;;` / 报错时反查。
+/// 名字 interner（旧可见链表测试辅助）：标识符只在解析期哈希一次，供测试/报错辅助反查。
 #[derive(Clone, Debug, Default)]
 pub struct NameInterner {
     names: Vec<Rc<str>>,
@@ -382,7 +507,7 @@ impl NameInterner {
         id
     }
 
-    /// 反查名字（**仅** `;;` / 报错时调用）。
+    /// 反查名字（仅供旧可见链测试辅助/报错辅助调用）。
     #[must_use]
     pub fn resolve(&self, id: FuncNameId) -> Option<Rc<str>> {
         self.names.get(id as usize).map(Rc::clone)
@@ -439,11 +564,11 @@ impl ScopeDebugTable {
         self.scopes.is_empty()
     }
 
-    /// 可见链枚举器（供 `;;`，§3.6 / §10.5）。
+    /// 旧可见链枚举器（测试辅助；V2 调试打印不使用）。
     ///
     /// 从 `from` 沿 `parent` 链**内→外**遍历；各作用域内按 `first_slot` + 声明序（slot 升序）；
-    /// **遮蔽去重**（同名只取最内层，每名字恰好一项）。返回 `(绝对槽位, 名字)`——调用方据槽位
-    /// 从 [`Env`] 读回值，按 §3.6 行格式 `<name> ： <value>` 输出。
+    /// **遮蔽去重**（同名只取最内层，每名字恰好一项）。返回 `(绝对槽位, 名字)`，供旧测试辅助；
+    /// V2 的 `; … ;` 输出行是 `<file>.(<scope>).<name>: <value>`，由写入日志渲染。
     #[must_use]
     pub fn visible_slots(&self, from: ScopeId, names: &NameInterner) -> Vec<(u32, Rc<str>)> {
         let mut seen: HashSet<Rc<str>> = HashSet::new();
@@ -465,9 +590,10 @@ impl ScopeDebugTable {
     }
 }
 
-/// 闭包携带的**词法定义处可见链**（§10.5）：`Rc` 共享的只读 [`ScopeDebugTable`] + 定义处的 [`ScopeId`]。
+/// 闭包携带的**旧词法可见链**（测试辅助/`Closure.def_scope` 占位）：
+/// `Rc` 共享的只读 [`ScopeDebugTable`] + 定义处的 [`ScopeId`]。
 ///
-/// 使函数体内 `;;` 能看到闭包捕获到的外层名字（§3.6 第 2 条）。
+/// V2 的调试标签取自 `CapturedVar.home_label` 与 `Env.label`；本链不服务 `; … ;` 打印。
 #[derive(Clone, Debug)]
 pub struct ScopeChain {
     /// 只读调试表（`Rc` 共享）。

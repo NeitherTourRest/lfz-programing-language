@@ -509,6 +509,7 @@ fn b_len(args: &[Value], span: Span) -> R<Value> {
         Value::Array(a) => Ok(Value::Int(a.borrow().len() as i64)),
         Value::Struct(s) => Ok(Value::Int(s.borrow().data_len() as i64)),
         Value::Str(s) => Ok(Value::Int(s.chars().count() as i64)),
+        Value::EnumNs(d) => Ok(Value::Int(d.members.len() as i64)),
         _ => Err(bad_operands("len", v, "array / struct / string", span)),
     }
 }
@@ -994,9 +995,15 @@ fn b_entries(args: &[Value], span: Span) -> R<Value> {
 /// `has(k, s) -> bool`：仅**数据字段**；方法 → `false`（A5）。
 fn b_has(args: &[Value], span: Span) -> R<Value> {
     let k = need_str("has", args, 0, span)?;
-    let s = need_struct("has", args, 1, span)?;
-    let present = s.borrow().raw_fields().iter().any(|(key, v)| key == k && is_data_field(v));
-    Ok(Value::Bool(present))
+    let container = at("has", args, 1, span)?;
+    match container {
+        Value::EnumNs(d) => Ok(Value::Bool(d.members.iter().any(|(name, _)| name.as_ref() == k))),
+        Value::Struct(s) => {
+            let present = s.borrow().raw_fields().iter().any(|(key, v)| key == k && is_data_field(v));
+            Ok(Value::Bool(present))
+        }
+        other => Err(bad_operands("has", other, "struct", span)),
+    }
 }
 
 /// `del(k, s) -> struct`：去掉 `k`（**仅数据字段**）的**新** struct；缺失 → `FieldError`。
@@ -1350,13 +1357,14 @@ fn write_line<T: Write>(mut target: T, text: &str, span: Span) -> R<Value> {
     Ok(Value::Nil)
 }
 
-/// `;;`（dump）输出通道（`docs/spec/semantics.md` §3.6 第 7 条）：**与 `print` 同通道** ——
+/// V2 `; … ;` 调试日志输出通道（`docs/spec/semantics.md` §3.6 第 8 条）：**与 `print` 同通道** ——
 /// 默认 stdout；CLI 在 `--json` 下置 [`set_stdout_to_stderr`]`(true)` 后，与 `print` 一起改写
 /// **stderr**，使 stdout 恒为**单个 JSON**（`bug-B-20260927-01` 修复点）。
+/// 行内容由 `Journal`/`render_debug` 生成：`<file>.(<scope>).<name>: <value>`。
 ///
 /// `text` 由 [`crate::evaluator::render_dump`] 生成（行尾已含 `\n`，此处原样写出、不附加换行）。
 /// 写入失败 → `IOError`（带调用点 `span`）。
-pub fn write_dump(text: &str, span: Span) -> R<()> {
+pub fn write_debug(text: &str, span: Span) -> R<()> {
     let res = if stdout_to_stderr() {
         std::io::stderr().write_all(text.as_bytes())
     } else {

@@ -22,12 +22,13 @@
 //! **唯一**允许的隐式转换 `int → float` 集中入口是 [`Value::as_f64`]（§4.5.7）——禁止在别处散落。
 
 use crate::ast::{Body, Expr};
-use crate::env::{Cell, ScopeChain};
+use crate::env::{BindingKind, Cell, ScopeChain};
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::fmt;
 use std::rc::Rc;
+use std::sync::{Arc, OnceLock};
 
 // ===========================================================================
 // 值
@@ -58,6 +59,8 @@ pub enum Value {
     StructDef(Rc<StructDef>),
     /// 函数 / 闭包 —— 可调用值；相等仅按同一性（§4.2，由 P3.8 求值器实现）。
     Func(Rc<Closure>),
+    /// `enum` 命名空间（v2.0.0）：不可变、成员值为 string、相等按同一性。
+    EnumNs(Rc<EnumDef>),
 }
 
 impl Value {
@@ -131,6 +134,14 @@ impl Value {
         Value::StructDef(Rc::new(StructDef { name:name.into(), fields, methods, default_context:Some(context) }))
     }
 
+    /// 构造 `enum` 命名空间（v2.0.0；成员按声明序）。
+    pub fn enum_namespace(
+        name: impl Into<Rc<str>>,
+        members: Vec<(Rc<str>, Rc<str>)>,
+    ) -> Self {
+        Value::EnumNs(Rc::new(EnumDef { name: name.into(), members }))
+    }
+
     // ----- 类型名（§10.7 `type`） -------------------------------------------
 
     /// 返回 `type(x)` 的字符串（§10.7）：`"int"` / `"float"` / `"string"` / `"bool"` /
@@ -146,6 +157,7 @@ impl Value {
             Value::Array(_) => "array",
             Value::Struct(_) | Value::StructDef(_) => "struct",
             Value::Func(_) => "function",
+            Value::EnumNs(_) => "enum",
         }
     }
 
@@ -377,12 +389,13 @@ impl Value {
                 Some(n) => write!(f, "<fn {n}>"),
                 None => f.write_str("<fn>"),
             },
+            Value::EnumNs(d) => write!(f, "<enum {}>", d.name),
         }
     }
 }
 
 impl fmt::Display for Value {
-    /// §3.7 显示形式（供 `print` / `str` / `;;` 复用）；**环安全**（已在本路径上的容器 → `<cycle>`）。
+    /// §3.7 显示形式（供 `print` / `str` / V2 `; … ;` 调试日志复用）；**环安全**（已在本路径上的容器 → `<cycle>`）。
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.fmt_value(f, true, &mut Vec::new())
     }
@@ -449,6 +462,7 @@ fn same_identity(a: &Value, b: &Value) -> bool {
         (Value::Struct(x), Value::Struct(y)) => Rc::ptr_eq(x, y),
         (Value::StructDef(x), Value::StructDef(y)) => Rc::ptr_eq(x, y),
         (Value::Func(x), Value::Func(y)) => Rc::ptr_eq(x, y),
+        (Value::EnumNs(x), Value::EnumNs(y)) => Rc::ptr_eq(x, y),
         _ => false,
     }
 }
@@ -742,7 +756,7 @@ impl StructObj {
 pub struct StructDef {
     // Some 保存定义处上下文；None 的普通脚本模板沿实例化调用位置的作用域求默认值。
     pub default_context: Option<TemplateContext>,
-    /// 模板名（`;;` 可见绑定，§3.6）。
+    /// 模板名（模块/顶层绑定；V2 调试日志不记录 `struct` 声明名）。
     pub name: Rc<str>,
     /// `(字段名, 默认值表达式)`，按声明序（实例化时求值）。
     pub fields: Vec<(Rc<str>, Expr)>,
@@ -750,11 +764,24 @@ pub struct StructDef {
     pub methods: Vec<(Rc<str>, Rc<Closure>)>,
 }
 
-/// 闭包捕获的一个自由变量：`(名字, 共享 cell, 是否可变)`（ADR P3.11 裁定 1 #2）。
+/// `enum` 命名空间定义（v2.0.0）：成员按声明序，值是不可变字符串。
+#[derive(Clone, Debug)]
+pub struct EnumDef {
+    pub name: Rc<str>,
+    pub members: Vec<(Rc<str>, Rc<str>)>,
+}
+
+/// 闭包捕获的一个自由变量（v2.0.1）：名字、共享 cell、绑定种类、home 作用域标签。
 ///
-/// 携带 `mutable` 标志以支持**闭包内**判定 `let` 重绑定（`semantics.md` §4.5.2）：
-/// 捕获自显式 `let` → `false`，捕获自 `var` / 形参等 → `true`。
-pub type CapturedVar = (Rc<str>, Cell, bool);
+/// `kind` 支持闭包内的重绑定/写入过滤；`home_label` 是绑定所在作用域的标签，
+/// 写日志时必须用它而不是闭包自身标签（`V2-contract.md` §4.1）。
+#[derive(Clone, Debug)]
+pub struct CapturedVar {
+    pub name: Rc<str>,
+    pub cell: Cell,
+    pub kind: BindingKind,
+    pub home_label: Arc<str>,
+}
 
 #[derive(Clone, Debug)]
 // 图与 REPL 模板在创建实例时，使用定义处环境求默认值，并保留捕获、自引用和诊断函数编号。
@@ -787,13 +814,16 @@ pub struct UserFn {
 
 /// 函数 / 闭包值（可调用）。
 ///
-/// - `name` / `def_scope`：显示名与词法定义处的 [`ScopeChain`]（§10.5，供 `;;` 看到捕获名）。
+/// - `name` / `label`：显示名与 V2 调试作用域标签（`fn <名>` / `fn <anonymous>`）。
+/// - `def_scope`：旧可见链占位（测试辅助；V2 写日志用 `CapturedVar.home_label`）。
 /// - `user`：用户函数载荷；`None` 表示**无函数体的函数值**（仅作显示占位，P3.7 起测试用）。
 #[derive(Clone, Debug)]
 pub struct Closure {
     /// 显示名：命名函数 `Some("inc")` → `<fn inc>`；匿名 `None` → `<fn>`（§3.7）。
     pub name: Option<Rc<str>>,
-    /// 词法定义处的 `ScopeDebug` 可见链（`Rc` 共享，§10.5）：供函数体内 `;;` 看到闭包捕获到的外层名字。
+    /// 作用域标签（v2.0.1）：`fn <名>` / `fn <anonymous>`，创建时预计算，调用帧只 clone。
+    pub label: Arc<str>,
+    /// 旧 `ScopeDebug` 可见链（测试辅助/占位）；V2 `; … ;` 打印不读它，捕获标签用 `home_label`。
     pub def_scope: Rc<ScopeChain>,
     /// 用户函数载荷（形参 / 体 / 捕获 cell）；占位闭包为 `None`。
     pub user: Option<Rc<UserFn>>,
@@ -801,11 +831,23 @@ pub struct Closure {
     pub builtin: Option<&'static str>,
 }
 
+fn closure_label(name: Option<&str>) -> Arc<str> {
+    match name {
+        Some(name) => Arc::from(format!("fn {name}")),
+        None => {
+            static ANON: OnceLock<Arc<str>> = OnceLock::new();
+            Arc::clone(ANON.get_or_init(|| Arc::from("fn <anonymous>")))
+        }
+    }
+}
+
 impl Closure {
     /// 命名函数 / 闭包（无函数体占位）。
     pub fn named(name: impl Into<Rc<str>>, def_scope: Rc<ScopeChain>) -> Self {
+        let name: Rc<str> = name.into();
         Self {
-            name: Some(name.into()),
+            label: closure_label(Some(name.as_ref())),
+            name: Some(name),
             def_scope,
             user: None,
             builtin: None,
@@ -815,6 +857,7 @@ impl Closure {
     /// 匿名函数 / λ / 闭包（无函数体占位）。
     pub fn anonymous(def_scope: Rc<ScopeChain>) -> Self {
         Self {
+            label: closure_label(None),
             name: None,
             def_scope,
             user: None,
@@ -824,7 +867,9 @@ impl Closure {
 
     /// 带**用户函数载荷**的函数值（P3.7 求值器创建）。
     pub fn user(name: Option<Rc<str>>, def_scope: Rc<ScopeChain>, user: Rc<UserFn>) -> Self {
+        let label = closure_label(name.as_deref());
         Self {
+            label,
             name,
             def_scope,
             user: Some(user),

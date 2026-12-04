@@ -1,13 +1,14 @@
 //! 树遍历求值器（P3.7 核心）：表达式 / 语句 / 控制流 / 函数与闭包 / 调用。
 //!
 //! 单一事实源（只读消费，不偏离）：
-//! - `docs/spec/semantics.md` §4（求值语义总纲）、§3.6（`;;` 可见链）、§3.7（显示）、
+//! - `docs/spec/semantics.md` §4（求值语义总纲）、§3.6（`; … ;` 调试范围/写入日志）、§3.7（显示）、
 //!   §4.2（类型化运算符 / 无隐式转换）、§4.5.1（求值序 B1）、§4.5.2（A1 引用语义）、
 //!   §4.5.3（A2 cell 捕获）、§4.5.4（`for` 快照 / 键序 B2/B3）、§4.5.5（调用帧）、
 //!   §4.5.6（IEEE 比较）、§4.5.7（`int`/`float` 精确比较）、§4.5.8（struct 平拷贝）、
 //!   §4.5.9（A5/A6）、§4.5.10（`assert`/`check`/`fail`）、§4.5.11（字符串不可变）。
 //! - `docs/spec/interface-contract.md` §10.2（`Span`）、§10.3（帧 / 调用点 span）、
-//!   §10.5（`ScopeDebug` 可见链）、§10.6（管道脱糖为 `Call`）、§10.7（内置 ABI）、§10.8（`R<T>`）。
+//!   §10.5 / §31（作用域标签、`BindingKind`、写入日志）、§10.6（管道脱糖为 `Call`）、
+//!   §10.7（内置 ABI）、§10.8（`R<T>`）。
 //!
 //! # 名字解析策略：**运行时查名**（本实现的显式选择与理由）
 //!
@@ -42,8 +43,9 @@
 //! - A4：`check` 非致命（stderr 一行 + 返回 `false` + 继续）；`assert` / `fail` 致命。
 //! - A5 / A6：struct 数据面排除方法字段；`==` / `!=` 复用 [`Value::deep_eq_bounded`]（环安全 + 精确比较）。
 //! - `RecursionError`（[`RECURSION_LIMIT`] = 10000；调用帧与深结构两条路径）。
-//! - `;;`（[`StmtKind::Dump`]）：沿可见链内→外 / 同层 slot 升序 / 遮蔽去重，渲染为纯函数
-//!   [`render_dump`]，写 **stdout**。
+//! - `; … ;`（[`StmtKind::DebugScope`]）：Region/Barrier 追踪；写入按
+//!   `<file>.(<scope>).<name>: <value>` 渲染，闭合时写 **stdout**（`--json` 下 stderr）。
+//!   旧可见链 [`render_dump`] 仅保留为测试辅助，不是生产打印路径。
 //! - traceback：[`eval_module_traced`] 按 §10.3 N1 组装帧栈（自最外层→最内层）。
 //!
 //! # 求值线程（栈深）
@@ -57,23 +59,25 @@
 //! 节点）。故求值器不存在管道分支——它只看到 `Call`，data-last 注入已由 parser 完成。
 
 use crate::ast::{
-    AssignOp, BinaryOp, Block, Body, ElseBranch, Expr, ExprKind, FnDecl, IfExpr, InterpString, RecordBinding, RecordType,
-    LogicalOp, Lvalue, LvalueBase, LvalueSeg, LvalueSegKind, Program, Stmt, StmtKind, StrPart,
-    StructDecl, StructLit, StructMember, UnaryOp,
+    AssignOp, BinaryOp, Block, Body, CaseValueKind, ElseBranch, Expr, ExprKind, FnDecl, IfExpr, InterpString,
+    NamedArg, PipeInjection, RecordBinding, RecordType, LogicalOp, Lvalue, LvalueBase, LvalueSeg, LvalueSegKind,
+    Program, Stmt, StmtKind, StrPart, StructDecl, StructLit, StructMember, SwitchArm, UnaryOp,
 };
 use crate::builtins;
-use crate::env::{Env, ScopeChain};
+use crate::env::{BindingKind, Env, ScopeChain};
 use crate::error::{
-    div_zero, field as field_error, index as index_error, name as name_error,
+    div_zero, field as field_error, field_enum, index as index_error, name as name_error,
     overflow, recursion, type_error, value as value_error, LzError, OverflowMsg, R, TraceFrame,
     TypeMsg, ValueMsg,
 };
+use crate::source::{ModuleId, SourceMap};
 use crate::span::Span;
 use crate::value::{CapturedVar, Closure, StructObj, UserFn, Value};
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
+use std::sync::Arc;
 
 // ===========================================================================
 // 公开常量 / 结果
@@ -185,6 +189,45 @@ impl std::fmt::Display for GraphExecutionError {
 }
 impl std::error::Error for GraphExecutionError {}
 fn invalid_graph(reason:&str)->GraphExecutionError{GraphExecutionError::InvalidGraph{reason:reason.into()}}
+
+/// 顶层声明收集（DebugScope.body 透明；普通块不递归）；与 modules.local 成对。
+fn collect_decls<'a>(stmts: &'a [Stmt], out: &mut HashSet<&'a str>) {
+    for stmt in stmts {
+        match &stmt.node {
+            StmtKind::Decl { name, .. } => { out.insert(name.as_str()); }
+            StmtKind::RecordDecl { bindings, .. } => {
+                for binding in bindings { out.insert(binding.name.as_str()); }
+            }
+            StmtKind::FnDecl(f) => { out.insert(f.name.as_str()); }
+            StmtKind::StructDecl(s) => { out.insert(s.name.as_str()); }
+            StmtKind::EnumDecl(e) => { out.insert(e.name.as_str()); }
+            StmtKind::ImportDecl(i) => { out.insert(i.alias.as_str()); }
+            StmtKind::DebugScope { body, .. } => collect_decls(body, out),
+            _ => {}
+        }
+    }
+}
+
+/// import 别名与任意（含顶层 DebugScope）声明的冲突扫描。
+fn has_import_conflict<'a>(stmts: &'a [Stmt], aliases: &HashSet<&str>) -> bool {
+    for stmt in stmts {
+        let names: Vec<&'a str> = match &stmt.node {
+            StmtKind::Decl { name, .. } => vec![name.as_str()],
+            StmtKind::RecordDecl { bindings, .. } => bindings.iter().map(|b| b.name.as_str()).collect(),
+            StmtKind::FnDecl(f) => vec![f.name.as_str()],
+            StmtKind::StructDecl(s) => vec![s.name.as_str()],
+            StmtKind::EnumDecl(e) => vec![e.name.as_str()],
+            StmtKind::DebugScope { body, .. } => {
+                if has_import_conflict(body, aliases) { return true; }
+                vec![]
+            }
+            _ => vec![],
+        };
+        if names.iter().any(|name| aliases.contains(name)) { return true; }
+    }
+    false
+}
+
 // 执行前验证宿主提供的整张图，避免初始化产生副作用后才发现元数据不一致。
 fn validate_execution_graph(g:&crate::modules::ModuleGraph)->Result<(),GraphExecutionError>{
  use std::collections::HashSet;
@@ -210,23 +253,19 @@ fn validate_execution_graph(g:&crate::modules::ModuleGraph)->Result<(),GraphExec
      }
     },
    StmtKind::FnDecl(d)=>{other=true;bindings.insert(d.name.as_str());},
-   StmtKind::StructDecl(d)=>{other=true;bindings.insert(d.name.as_str());},_=>{other=true;}
+   StmtKind::StructDecl(d)=>{other=true;bindings.insert(d.name.as_str());},
+   StmtKind::EnumDecl(d)=>{other=true;bindings.insert(d.name.as_str());},
+   StmtKind::DebugScope{..}=>{other=true;},
+   _=>{other=true;}
   }}
+  collect_decls(&u.program.stmts,&mut bindings);
   if imports.len()!=u.imports.len()||exports.len()!=u.exports.len(){return Err(invalid_graph("声明元数据数量不一致"));}
   let mut aliases=HashSet::new();
   for ((d,span),r) in imports.iter().zip(&u.imports){
    let target=r.target.0 as usize;
    if target>=n||position[target]>=position[index]||d.alias!=r.alias||d.alias_span!=r.alias_span||d.path_span!=r.path_span||*span!=r.span||!aliases.insert(d.alias.as_str()){return Err(invalid_graph("导入元数据无效"));}
   }
-   for s in &u.program.stmts{
-    let names:Vec<&str>=match &s.node {
-     StmtKind::Decl{name,..}=>vec![name],StmtKind::FnDecl(d)=>vec![&d.name],
-     StmtKind::StructDecl(d)=>vec![&d.name],
-     StmtKind::RecordDecl{bindings,..}=>bindings.iter().map(|b|b.name.as_str()).collect(),
-     _=>vec![],
-    };
-    if names.iter().any(|name|aliases.contains(name)){return Err(invalid_graph("导入绑定冲突"));}
-   }
+   if has_import_conflict(&u.program.stmts,&aliases){return Err(invalid_graph("导入绑定冲突"));}
   let mut seen=HashSet::new();for (d,r) in exports.iter().zip(&u.exports){if d.name!=r.name||d.span!=r.span||!bindings.contains(d.name.as_str())||!seen.insert(d.name.as_str()){return Err(invalid_graph("导出元数据无效"));}}
  }
  Ok(())
@@ -255,17 +294,22 @@ pub fn eval_graph_traced_on_thread_with_args_and_limits(g:&crate::modules::Modul
 pub fn eval_graph_traced_on_thread_with_args_and_context(g:&crate::modules::ModuleGraph,args:&[String],context:EvalContext)->Result<TracedRun,GraphExecutionError> {
  validate_execution_graph(g)?;
  let mut i=Interp::new();i.limits=context.limits;i.capabilities=context.capabilities;i.script_args=args.iter().map(|s|Value::string(s.clone())).collect();
+ i.debug_capable=g.units.iter().any(|u|program_has_debug_scope(&u.program));
+ i.sources=Some(Rc::clone(&g.sources));
+ i.module_files=g.units.iter().map(|u|g.sources.get(u.source_id)
+     .map(|record|debug_file(&record.display_path)).unwrap_or_else(||Rc::from("<command>"))).collect();
  i.modules=Some(g.units.iter().map(|u|ModuleInstance{env:Env::root(),namespace:None,state:ModuleState::Uninitialized,source:u.source_id}).collect());
  let mut result=Ok(Value::Nil);
  for id in &g.initialization_order{
   let unit=&g.units[id.0 as usize];
-  i.active_module=*id;i.globals=Rc::clone(&i.modules.as_ref().unwrap()[id.0 as usize].env);
+  i.set_active_module(*id);
+  i.globals=Rc::clone(&i.modules.as_ref().unwrap()[id.0 as usize].env);
   i.modules.as_mut().unwrap()[id.0 as usize].state=ModuleState::Initializing;
   for import in &unit.imports{
    let target=&i.modules.as_ref().unwrap()[import.target.0 as usize];
    if target.state!=ModuleState::Ready{return Err(invalid_graph("依赖尚未初始化"));}
    let ns=target.namespace.as_ref().ok_or_else(||invalid_graph("缺少模块命名空间"))?.clone();
-   i.globals.borrow_mut().define_named(&import.alias,ns,false);
+   i.globals.borrow_mut().define_named_kind(&import.alias,ns,BindingKind::Import);
   }
   let scope=Scope{env:Rc::clone(&i.globals),captured:Rc::new(vec![]),self_val:None};
   let at=unit.program.stmts.first().map_or(unit.program.span,|s|s.span);
@@ -314,6 +358,7 @@ impl ReplSession {
   self.interp.modules=Some(vec![]);self.interp.repl_func_limit=Some(65536);
   self.interp.capabilities=self.config.context.capabilities.clone();
   self.interp.script_args=self.config.args.iter().map(|s|Value::string(s.clone())).collect();
+  self.interp.sources=Some(Rc::clone(&self.sources));
  }
  pub fn reset(&mut self){
   self.interp=Interp::new();self.sources=Rc::new(crate::source::SourceMap::new());self.raw_bytes=0;self.cells=0;self.poisoned=false;self.configure();
@@ -326,6 +371,7 @@ impl ReplSession {
   if text.len()>1048576{return Err(capacity("cell bytes",1048576));}
   let loaded=crate::loader::load_source(text);
   let parsed=match &loaded {Ok(l)=>crate::lexer::lex(&l.text,l.line_base).and_then(|t|crate::parser::parse(&t)),Err(e)=>Err(e.clone())};
+  if let Ok(program)=&parsed { self.interp.debug_capable |= program_has_debug_scope(program); }
   if parsed.as_ref().is_ok_and(|p|p.stmts.is_empty()){return Ok(None);}
   if self.cells>=4096{return Err(capacity("cells",4096));}
   if self.raw_bytes.checked_add(text.len()).is_none_or(|n|n>16777216){return Err(capacity("source bytes",16777216));}
@@ -336,10 +382,13 @@ impl ReplSession {
    limits.deadline=Some(limits.deadline.map_or(deadline,|host|host.min(deadline)));
   }
   let source=Rc::make_mut(&mut self.sources).insert(SourceRecord{identity:None,display_path:format!("<repl:{}>",self.cells+1),loaded:loaded.ok()}).map_err(ReplHostError::Origins)?;
+  self.interp.sources=Some(Rc::clone(&self.sources));
   let home=ModuleId(self.interp.modules.as_ref().unwrap().len() as u32);
   self.interp.modules.as_mut().unwrap().push(ModuleInstance{env:Rc::clone(&self.interp.globals),namespace:None,state:ModuleState::Ready,source});
+  self.interp.module_files.push(Rc::from("<repl>"));
   self.cells+=1;self.raw_bytes+=text.len();
-  self.interp.limits=limits;self.interp.active_module=home;
+  self.interp.limits=limits;
+  self.interp.set_active_module(home);
   let idle_globals=Rc::clone(&self.interp.globals);
   let scope=Scope{env:Rc::clone(&idle_globals),captured:Rc::new(vec![]),self_val:None};
   let mut result=match parsed {
@@ -360,7 +409,7 @@ impl ReplSession {
   let mut outcome=TracedRun{result:std::mem::replace(&mut result,Ok(Value::Nil)),frames:std::mem::take(&mut self.interp.trace),func_names:self.interp.func_names.clone(),
    origins:None,host_diagnostics:self.interp.host_diagnostics.clone(),http_diagnostics:self.interp.http_diagnostics.clone()};
   let frame_sources=std::mem::take(&mut self.interp.trace_sources);
-  self.interp.depth=0;self.interp.fault_source=None;self.interp.active_module=ModuleId::ENTRY;self.interp.globals=idle_globals;
+  self.interp.depth=0;self.interp.fault_source=None;self.interp.active_module=ModuleId::ENTRY;self.interp.active_file=Rc::from("<repl>");self.interp.globals=idle_globals;
   outcome.attach_origins(Rc::clone(&self.sources),frame_sources,error_source).map_err(ReplHostError::Origins)?;
   Ok(Some(outcome))
  }
@@ -414,9 +463,11 @@ fn validate_exec(args:&[Value],span:Span)->R<crate::process_control::ProcessRequ
  Ok(crate::process_control::ProcessRequest{argv,timeout_ms:timeout as u64,max_output_bytes:max as usize})
 }
 
-/// 渲染 `;;` 的可见变量（**纯函数**，便于单测；§3.6）。
+/// 旧双分号 dump 的可见变量渲染（**仅供遗留测试辅助**，不是 V2 生产打印路径）。
 ///
-/// - `entries` 须**已按 §3.6 排序**（作用域内→外、同层 slot 升序、遮蔽去重）；
+/// V2 `; … ;` 使用 `Journal`/`render_debug`，按 `<file>.(<scope>).<name>: <value>` 输出；
+/// 本函数仍保留旧行格式供迁移测试：
+/// - `entries` 须**已按旧可见链排序**（作用域内→外、同层 slot 升序、遮蔽去重）；
 /// - 行格式（逐字符精确）：`<name>` + `U+0020` + `U+FF1A`（全角冒号）+ `U+0020` + `<value>` + `\n`；
 /// - 值渲染复用 §3.7 显示形式（`Value::to_string()`）；
 /// - 空链 ⇒ **空串**（零行，不报错）。
@@ -585,6 +636,7 @@ pub fn eval_module_traced_on_thread_with_args_and_context(program:&Program,args:
     }
     let mut interp = Interp::new();
     interp.limits=context.limits;interp.capabilities=context.capabilities;
+    interp.debug_capable=program_has_debug_scope(program);
     interp.script_args = args.iter().map(|s| Value::string(s.clone())).collect();
     let top = Scope {
         env: Rc::clone(&interp.globals),
@@ -655,14 +707,242 @@ struct Scope {
 }
 
 impl Scope {
-    /// 新建**子块作用域**（继承捕获链与 `self`）。
-    fn child(&self) -> Scope {
+    /// 新建**子块作用域**（继承捕获链与 `self`）；标签由调用方传入（预计算）。
+    fn child_labeled(&self, label: Arc<str>) -> Scope {
         Scope {
-            env: Env::child_after(&self.env),
+            env: Env::child_after_labeled(&self.env, label),
             captured: Rc::clone(&self.captured),
             self_val: self.self_val.clone(),
         }
     }
+
+    fn child_unlabeled(&self) -> Scope {
+        Scope {
+            env: Env::child_after_unlabeled(&self.env),
+            captured: Rc::clone(&self.captured),
+            self_val: self.self_val.clone(),
+        }
+    }
+
+    #[cfg(test)]
+    fn child(&self) -> Scope {
+        self.child_labeled(Arc::from("block 1:1"))
+    }
+}
+
+// ===========================================================================
+// 调试范围：Region / Barrier / Journal（v2.0.0 / v2.0.2）
+// ===========================================================================
+
+/// 调试追踪项：可打印 Region 或函数/默认值屏障。
+enum DebugEntry {
+    Region(Rc<RefCell<Journal>>),
+    Barrier,
+}
+
+/// 排序键（用于 order）；map 用 (label,name) 两级，避免每次写入分配 name。
+type DebugOrderKey = (Arc<str>, Rc<str>);
+
+/// 单个调试范围的日志；`file` 在 Region 创建时固定，渲染时复用。
+struct Journal {
+    file: Rc<str>,
+    order: Vec<DebugOrderKey>,
+    map: HashMap<Arc<str>, HashMap<Rc<str>, Value>>,
+}
+
+impl Journal {
+    fn new(file: Rc<str>) -> Self {
+        Self { file, order: Vec::new(), map: HashMap::new() }
+    }
+
+    fn write(&mut self, name: &str, value: &Value, label: &Arc<str>) {
+        let inner = self.map.entry(Arc::clone(label)).or_default();
+        if let Some(slot) = inner.get_mut(name) {
+            *slot = value.clone();
+            return;
+        }
+        let name: Rc<str> = Rc::from(name);
+        inner.insert(Rc::clone(&name), value.clone());
+        self.order.push((Arc::clone(label), name));
+    }
+
+    fn entries(&self) -> Vec<(Rc<str>, Arc<str>, Rc<str>, Value)> {
+        let mut out = Vec::with_capacity(self.order.len());
+        for (label, name) in &self.order {
+            if let Some(value) = self.map.get(label).and_then(|m| m.get(name.as_ref())) {
+                out.push((Rc::clone(&self.file), Arc::clone(label), Rc::clone(name), value.clone()));
+            }
+        }
+        out
+    }
+}
+
+/// 纯函数渲染：`<file>.(<label>).<name>: <value>\n`；空表 → 空串。
+pub fn render_debug(entries: &[(Rc<str>, Arc<str>, Rc<str>, Value)]) -> String {
+    let mut out = String::new();
+    for (file, label, name, value) in entries {
+        out.push_str(file.as_ref());
+        out.push_str(".(");
+        out.push_str(label.as_ref());
+        out.push_str(").");
+        out.push_str(name.as_ref());
+        out.push_str(": ");
+        out.push_str(&value.to_string());
+        out.push('\n');
+    }
+    out
+}
+
+/// legacy（非模块）CLI 求值没有 SourceMap；从进程参数恢复文件伪名/基名。
+/// `-e` → `<command>`，stdin `-` → `<stdin>`，文件 → basename。
+fn legacy_debug_file() -> Rc<str> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|arg| arg == "-e" || arg == "--eval") {
+        return Rc::from("<command>");
+    }
+    if args.iter().any(|arg| arg == "-") {
+        return Rc::from("<stdin>");
+    }
+    // `run` / `script` 后的首个非选项参数（允许非 .lfz 扩展名）。
+    for (index, arg) in args.iter().enumerate() {
+        if arg == "run" || arg == "script" {
+            if let Some(path) = args.get(index + 1) {
+                if !path.starts_with('-') && path != "-" {
+                    return debug_file(path);
+                }
+            }
+        }
+    }
+    // 裸调用 `lfz file`；`test`/`repl`/`check` 不是被求值文件。
+    if let Some(path) = args.first() {
+        if !path.starts_with('-')
+            && !matches!(path.as_str(), "run" | "script" | "test" | "repl" | "check" | "fmt")
+        {
+            return debug_file(path);
+        }
+    }
+    if let Some(path) = args.iter().find(|arg| {
+        !arg.starts_with('-') && arg.to_ascii_lowercase().ends_with(".lfz")
+    }) {
+        return debug_file(path);
+    }
+    if let Some(path) = args.iter().rev().find(|arg| {
+        !arg.starts_with('-') && std::path::Path::new(arg).is_file()
+    }) {
+        return debug_file(path);
+    }
+    Rc::from("<command>")
+}
+
+/// 整程序是否含任意 `DebugScope`（含嵌套 block / fn / lambda / switch / if）。
+/// false 时运行期可走 no-debug 快速路径：不保存/不 clone 作用域标签，日志路径永不触发。
+fn program_has_debug_scope(program: &Program) -> bool {
+    program.stmts.iter().any(stmt_has_debug_scope)
+}
+
+fn block_has_debug_scope(block: &Block) -> bool {
+    block.stmts.iter().any(stmt_has_debug_scope)
+}
+
+fn body_has_debug_scope(body: &Body) -> bool {
+    match body {
+        Body::Block(block) => block_has_debug_scope(block),
+        Body::Expr(expr) => expr_has_debug_scope(expr),
+    }
+}
+
+fn stmt_has_debug_scope(stmt: &Stmt) -> bool {
+    match &stmt.node {
+        StmtKind::DebugScope { .. } => true,
+        StmtKind::Decl { init, .. } => expr_has_debug_scope(init),
+        StmtKind::RecordDecl { init, .. } => expr_has_debug_scope(init),
+        StmtKind::Assign { target, value, .. } => {
+            expr_has_debug_scope(value)
+                || target.path.iter().any(|seg| match &seg.kind {
+                    LvalueSegKind::Index(expr) => expr_has_debug_scope(expr),
+                    LvalueSegKind::Field(_) => false,
+                })
+        }
+        StmtKind::FnDecl(f) => body_has_debug_scope(&f.body),
+        StmtKind::StructDecl(s) => s.members.iter().any(|m| match m {
+            StructMember::Field(f) => expr_has_debug_scope(&f.value),
+            StructMember::Method(f) => body_has_debug_scope(&f.body),
+        }),
+        StmtKind::If(e) | StmtKind::Expr(e) => expr_has_debug_scope(e),
+        StmtKind::While { cond, body } => {
+            expr_has_debug_scope(cond) || block_has_debug_scope(body)
+        }
+        StmtKind::For { iter, body, .. } => {
+            expr_has_debug_scope(iter) || block_has_debug_scope(body)
+        }
+        StmtKind::Return(Some(e)) => expr_has_debug_scope(e),
+        StmtKind::Return(None)
+        | StmtKind::Break
+        | StmtKind::Continue
+        | StmtKind::ImportDecl(_)
+        | StmtKind::ExportDecl(_)
+        | StmtKind::EnumDecl(_) => false,
+    }
+}
+
+fn expr_has_debug_scope(expr: &Expr) -> bool {
+    match &expr.node {
+        ExprKind::Int(_) | ExprKind::Float(_) | ExprKind::Str(_) | ExprKind::Bool(_)
+        | ExprKind::Nil | ExprKind::Ident(_) | ExprKind::SelfRef => false,
+        ExprKind::Interp(interp) => interp.parts.iter().any(|part| match part {
+            StrPart::Text(_) => false,
+            StrPart::Expr { expr, .. } => expr_has_debug_scope(expr),
+        }),
+        ExprKind::Array(items) => items.iter().any(expr_has_debug_scope),
+        ExprKind::StructLit(lit) => lit.fields.iter().any(|f| expr_has_debug_scope(&f.value)),
+        ExprKind::Field { object, .. } => expr_has_debug_scope(object),
+        ExprKind::Index { object, index } => {
+            expr_has_debug_scope(object) || expr_has_debug_scope(index)
+        }
+        ExprKind::Call { callee, args } => {
+            expr_has_debug_scope(callee) || args.iter().any(expr_has_debug_scope)
+        }
+        ExprKind::CallNamed { callee, args, named, pipe } => {
+            expr_has_debug_scope(callee)
+                || args.iter().any(expr_has_debug_scope)
+                || named.iter().any(|arg| expr_has_debug_scope(&arg.value))
+                || match pipe {
+                    Some(PipeInjection::LastParam(expr)) => expr_has_debug_scope(expr),
+                    None => false,
+                }
+        }
+        ExprKind::Unary { operand, .. } => expr_has_debug_scope(operand),
+        ExprKind::Binary { left, right, .. } | ExprKind::Logical { left, right, .. } => {
+            expr_has_debug_scope(left) || expr_has_debug_scope(right)
+        }
+        ExprKind::If(ifx) => {
+            expr_has_debug_scope(&ifx.cond)
+                || block_has_debug_scope(&ifx.then_block)
+                || match &ifx.else_branch {
+                    None => false,
+                    Some(ElseBranch::Block(block)) => block_has_debug_scope(block),
+                    Some(ElseBranch::If(expr)) => expr_has_debug_scope(expr),
+                }
+        }
+        ExprKind::Switch { scrutinee, arms, default } => {
+            expr_has_debug_scope(scrutinee)
+                || arms.iter().any(|arm| block_has_debug_scope(&arm.body))
+                || default.as_ref().is_some_and(block_has_debug_scope)
+        }
+        ExprKind::Lambda(lambda) => body_has_debug_scope(&lambda.body),
+    }
+}
+
+/// 文件 basename；REPL 内部 `<repl:N>` 一律归一为 `<repl>`（syntax §31.5）。
+fn debug_file(display: &str) -> Rc<str> {
+    if display.starts_with("<repl:") {
+        return Rc::from("<repl>");
+    }
+    if display.starts_with('<') {
+        return Rc::from(display);
+    }
+    let base = display.rsplit(['/', '\\']).next().unwrap_or(display);
+    Rc::from(base)
 }
 
 /// 变量重绑定（`exec_assign` 无后缀路径）的三态结果 —— [`Interp::assign_name`] 返回值
@@ -670,8 +950,8 @@ impl Scope {
 enum AssignOutcome {
     /// 命中**可变**绑定并写入成功（`var` / 形参 / `for` 变量 / `fn` / `struct` 名等）。
     Assigned,
-    /// 命中**不可变** `let` 绑定，拒绝重绑定 → 报 `TypeError::ImmutableRebind`（§4.5.2）。
-    Immutable,
+    /// 命中不可变绑定；携带 kind 以区分 Enum/Import/Let 错误。
+    Immutable(BindingKind),
     /// 沿词法可见链**未找到**该名字。
     NotFound,
 }
@@ -751,6 +1031,16 @@ struct Interp {
     trace: Vec<TraceFrame>,
     /// `func_id → 函数名`；索引 0 = 模块（`None` 占位）。
     func_names: Vec<Option<Rc<str>>>,
+    /// 调试 Region/Barrier 栈（v2.0.0）；空栈时写入零成本。
+    debug: Vec<DebugEntry>,
+    /// 整个待执行程序是否含任意 `DebugScope`；false 时走 no-debug 快速路径。
+    debug_capable: bool,
+    /// 当前活动来源 map（v2.0.2）；模块/REPL/legacy 路径不同。
+    sources: Option<Rc<SourceMap>>,
+    /// 当前活动模块 basename（调试日志 `file`）；切换模块时更新。
+    active_file: Rc<str>,
+    /// `ModuleId → basename` 缓存（模块/REPL 创建时一次计算，切换只 clone）。
+    module_files: Vec<Rc<str>>,
 }
 
 impl Interp {
@@ -770,7 +1060,67 @@ impl Interp {
             depth: 0,
             trace: Vec::new(),
             func_names: vec![None], // [0] = 模块帧（`<module>`）
+            debug: Vec::new(),
+            debug_capable: false,
+            sources: None,
+            active_file: legacy_debug_file(),
+            module_files: Vec::new(),
         }
+    }
+
+    /// 切换活动模块，同时更新调试 `file`（不分配；只 clone 预计算 basename）。
+    fn set_active_module(&mut self, id: ModuleId) {
+        self.active_module = id;
+        self.active_file = self
+            .module_files
+            .get(id.0 as usize)
+            .cloned()
+            .unwrap_or_else(|| self.file_for_module(id));
+    }
+
+    fn file_for_module(&self, id: ModuleId) -> Rc<str> {
+        let Some(modules) = self.modules.as_ref() else { return Rc::from("<command>"); };
+        let Some(module) = modules.get(id.0 as usize) else { return Rc::from("<command>"); };
+        let Some(sources) = self.sources.as_ref() else { return Rc::from("<command>"); };
+        sources
+            .get(module.source)
+            .map(|record| debug_file(&record.display_path))
+            .unwrap_or_else(|| Rc::from("<command>"))
+    }
+
+    #[inline(always)]
+    fn debug_is_active(&self) -> bool {
+        self.debug_capable && matches!(self.debug.last(), Some(DebugEntry::Region(_)))
+    }
+
+    /// 写入最近 Region（栈顶必须是 Region；Barrier/空栈不记）。热路径只做一次判定。
+    fn debug_write(&mut self, name: &str, value: &Value, label: &Arc<str>) {
+        let Some(DebugEntry::Region(journal)) = self.debug.last() else { return; };
+        journal.borrow_mut().write(name, value, label);
+    }
+
+    /// 找绑定的 kind/home 标签（env 链 → 捕获 → globals；与 lookup 同序）。
+    fn resolve_binding(&self, scope: &Scope, name: &str) -> Option<(BindingKind, Arc<str>)> {
+        let mut cur: Option<Rc<RefCell<Env>>> = Some(Rc::clone(&scope.env));
+        while let Some(e) = cur {
+            if Rc::ptr_eq(&e, &self.globals) {
+                break;
+            }
+            if let Some((_, kind)) = e.borrow().local_binding_kind(name) {
+                let label = e.borrow().label();
+                return Some((kind, label));
+            }
+            cur = e.borrow().parent();
+        }
+        for captured in scope.captured.iter() {
+            if captured.name.as_ref() == name {
+                return Some((captured.kind, Arc::clone(&captured.home_label)));
+            }
+        }
+        let globals = self.globals.borrow();
+        globals
+            .local_binding_kind(name)
+            .map(|(_, kind)| (kind, globals.label()))
     }
 
     // 每个实际 AST 节点入口检查取消、截止和剩余步数，按此优先级锁定终止原因。
@@ -811,7 +1161,7 @@ impl Interp {
 
     /// 读名字：`env` 链（不含 globals）→ 捕获 cell → globals。均内→外。
     fn lookup(&self, scope: &Scope, name: &str) -> Option<Value> {
-        let mut cur = Some(Rc::clone(&scope.env));
+        let mut cur: Option<Rc<RefCell<Env>>> = Some(Rc::clone(&scope.env));
         while let Some(e) = cur {
             if Rc::ptr_eq(&e, &self.globals) {
                 break;
@@ -821,9 +1171,9 @@ impl Interp {
             }
             cur = e.borrow().parent();
         }
-        for (n, c, _) in scope.captured.iter() {
-            if n.as_ref() == name {
-                return Some(c.borrow().clone());
+        for captured in scope.captured.iter() {
+            if captured.name.as_ref() == name {
+                return Some(captured.cell.borrow().clone());
             }
         }
         let gi = self.globals.borrow().local_index(name);
@@ -841,35 +1191,35 @@ impl Interp {
     /// `let` 只锁重绑定、不锁内容（`semantics.md` §4.5.2）：`a = v` 非法，但 `a[i] = v` /
     /// `s.k = v` 走容器原地修改路径（A1），不经本方法。
     fn assign_name(&self, scope: &Scope, name: &str, value: PendingAssignment) -> AssignOutcome {
-        let mut cur = Some(Rc::clone(&scope.env));
+        let mut cur: Option<Rc<RefCell<Env>>> = Some(Rc::clone(&scope.env));
         while let Some(e) = cur {
             if Rc::ptr_eq(&e, &self.globals) {
                 break;
             }
             // RefCell 陷阱：先取 `idx` 结束借用，再做可变性查询 / 写入。
-            let binding = e.borrow().local_binding(name);
-            if let Some((i, mutable)) = binding {
-                if !mutable {
-                    return AssignOutcome::Immutable;
+            let binding = e.borrow().local_binding_kind(name);
+            if let Some((i, kind)) = binding {
+                if !kind.is_mutable() {
+                    return AssignOutcome::Immutable(kind);
                 }
                 value.store(|| e.borrow().get_local(i), |v| { e.borrow_mut().set_local(i, v); });
                 return AssignOutcome::Assigned;
             }
             cur = e.borrow().parent();
         }
-        for (n, c, mutable) in scope.captured.iter() {
-            if n.as_ref() == name {
-                if !*mutable {
-                    return AssignOutcome::Immutable;
+        for captured in scope.captured.iter() {
+            if captured.name.as_ref() == name {
+                if !captured.kind.is_mutable() {
+                    return AssignOutcome::Immutable(captured.kind);
                 }
-                value.store(|| Some(c.borrow().clone()), |v| *c.borrow_mut() = v);
+                value.store(|| Some(captured.cell.borrow().clone()), |v| *captured.cell.borrow_mut() = v);
                 return AssignOutcome::Assigned;
             }
         }
-        let binding = self.globals.borrow().local_binding(name);
-        if let Some((i, mutable)) = binding {
-            if !mutable {
-                return AssignOutcome::Immutable;
+        let binding = self.globals.borrow().local_binding_kind(name);
+        if let Some((i, kind)) = binding {
+            if !kind.is_mutable() {
+                return AssignOutcome::Immutable(kind);
             }
             value.store(|| self.globals.borrow().get_local(i), |v| { self.globals.borrow_mut().set_local(i, v); });
             return AssignOutcome::Assigned;
@@ -878,7 +1228,7 @@ impl Interp {
     }
 
     // -----------------------------------------------------------------------
-    // `;;` 可见链（§3.6）
+    // 旧可见链（测试辅助；V2 `; … ;` 使用写入日志）
     // -----------------------------------------------------------------------
 
     /// 收集当前**可见名字链**（§3.6）：作用域链**内→外**、同层按**声明序 = slot 升序**、
@@ -888,12 +1238,13 @@ impl Interp {
     /// 与 [`crate::env::ScopeDebugTable::visible_slots`]（契约 §10.5 的 `ScopeDebug` 链遍历）
     /// 语义一致：运行时 `Env` 的 per-scope 名字表以**声明序**组织（即 slot 升序），本方法沿
     /// 词法链内→外行走并去重，等价于沿 `ScopeDebug` 的 `parent` 链内→外遍历。
+    #[cfg(test)]
     fn visible_entries(&self, scope: &Scope) -> Vec<(Rc<str>, Value)> {
         let mut seen: Vec<String> = Vec::new();
         let mut out: Vec<(Rc<str>, Value)> = Vec::new();
 
         // 1) 块 / 函数帧链（内→外），不含 globals。
-        let mut cur = Some(Rc::clone(&scope.env));
+        let mut cur: Option<Rc<RefCell<Env>>> = Some(Rc::clone(&scope.env));
         while let Some(e) = cur {
             if Rc::ptr_eq(&e, &self.globals) {
                 break;
@@ -913,10 +1264,10 @@ impl Interp {
         }
 
         // 2) 闭包捕获 cell（定义作用域的外层自由变量）。
-        for (n, c, _) in scope.captured.iter() {
-            if !seen.iter().any(|s| s == n.as_ref()) {
-                seen.push(n.to_string());
-                out.push((Rc::clone(n), c.borrow().clone()));
+        for captured in scope.captured.iter() {
+            if !seen.iter().any(|s| s == captured.name.as_ref()) {
+                seen.push(captured.name.to_string());
+                out.push((Rc::clone(&captured.name), captured.cell.borrow().clone()));
             }
         }
 
@@ -952,30 +1303,39 @@ impl Interp {
             self.note_error_span(&error);return Err(error);
         }
         let mut captured: Vec<CapturedVar> = Vec::new();
-        let mut cur = Some(Rc::clone(&scope.env));
+        let mut cur: Option<Rc<RefCell<Env>>> = Some(Rc::clone(&scope.env));
         while let Some(e) = cur {
             if Rc::ptr_eq(&e, &self.globals) {
                 break;
             }
-            let entries = e.borrow().named_indices();
-            for (n, idx) in entries {
-                if captured.iter().any(|(k, _, _)| k.as_ref() == n.as_str()) {
+            let entries = e.borrow().named_bindings();
+            let home_label = e.borrow().label();
+            for (n, idx, kind) in entries {
+                if captured.iter().any(|c| c.name.as_ref() == n.as_str()) {
                     continue;
                 }
-                // 捕获时同步记录该绑定的可变性（`let` → `false`），供闭包内重绑定判定。
-                let mutable = e.borrow().local_mutable(idx).unwrap_or(true);
                 if let Some(cell) = e.borrow_mut().capture_local(idx) {
-                    captured.push((Rc::from(n.as_str()), cell, mutable));
+                    captured.push(CapturedVar {
+                        name: Rc::from(n.as_str()),
+                        cell,
+                        kind,
+                        home_label: Arc::clone(&home_label),
+                    });
                 }
             }
             cur = e.borrow().parent();
         }
         // 继承父闭包的捕获（内层 env 名字已优先占位）。
-        for (n, c, mutable) in scope.captured.iter() {
-            if captured.iter().any(|(k, _, _)| k.as_ref() == n.as_ref()) {
+        for parent in scope.captured.iter() {
+            if captured.iter().any(|c| c.name.as_ref() == parent.name.as_ref()) {
                 continue;
             }
-            captured.push((Rc::clone(n), Rc::clone(c), *mutable));
+            captured.push(CapturedVar {
+                name: Rc::clone(&parent.name),
+                cell: Rc::clone(&parent.cell),
+                kind: parent.kind,
+                home_label: Arc::clone(&parent.home_label),
+            });
         }
         let func_id = self.next_func_id;
         self.next_func_id += 1;
@@ -989,7 +1349,7 @@ impl Interp {
             func_id,
             self_val: scope.self_val.clone(),
         };
-        // `def_scope`（`;;` 可见链）留 P3.8；本批用空链占位。
+        // `def_scope` 为旧可见链占位（测试辅助）；V2 调试标签用 `Closure.label` 与 `home_label`。
         Ok(Value::function(Closure::user(
             name.map(Rc::from),
             Rc::new(ScopeChain::empty()),
@@ -1014,7 +1374,10 @@ impl Interp {
     }
 
     fn exec_stmt(&mut self, stmt: &Stmt, scope: &Scope) -> R<Flow> {
-        self.poll(stmt.span)?;
+        // A1：DebugScope 本身不计步；体内节点照常 poll（V2 §3.3 / semantics §3.6 #12）。
+        if !matches!(stmt.node, StmtKind::DebugScope { .. }) {
+            self.poll(stmt.span)?;
+        }
         match self.exec_stmt_inner(stmt, scope) {
             Ok(flow) => Ok(flow),
             Err(e) => {
@@ -1054,7 +1417,13 @@ impl Interp {
                     Flow::Value(v) => v,
                     f => return Ok(f),
                 };
-                scope.env.borrow_mut().define_named(name, v, *mutable);
+                let kind = if *mutable { BindingKind::Var } else { BindingKind::Let };
+                let logged = self.debug_is_active().then(|| v.clone());
+                scope.env.borrow_mut().define_named_kind(name, v, kind);
+                if let Some(value) = logged {
+                    let label = scope.env.borrow().label();
+                    self.debug_write(name, &value, &label);
+                }
                 Ok(Flow::Value(Value::Nil))
             }
             StmtKind::RecordDecl { bindings, init } => {
@@ -1094,7 +1463,14 @@ impl Interp {
                     }
                 }
                 self.line_native_poll(stmt.span)?;
+                let logged = self.debug_is_active().then(|| prepared.clone());
                 scope.env.borrow_mut().define_immutable_batch(prepared);
+                if let Some(entries) = logged {
+                    let label = scope.env.borrow().label();
+                    for (name, value) in entries {
+                        self.debug_write(&name, &value, &label);
+                    }
+                }
                 Ok(Flow::Value(Value::Nil))
             }
             StmtKind::Assign { target, op, value } => {
@@ -1124,15 +1500,40 @@ impl Interp {
             }
             StmtKind::Break => Ok(Flow::Break),
             StmtKind::Continue => Ok(Flow::Continue),
-            // `;;`：输出当前**可见名字链**（§3.6：内→外、同层 slot 升序、遮蔽去重）。
-            // 渲染逻辑为纯函数 [`render_dump`]；写通道由 [`builtins::write_dump`] 决定，
-            // **与 `print` 同通道**（`--json` 下二者一起转 stderr，§3.6 #7）。
-            StmtKind::Dump { .. } => {
-                let entries = self.visible_entries(scope);
-                let text = render_dump(&entries);
-                if !text.is_empty() {
-                    builtins::write_dump(&text, stmt.span)?;
+            // 调试范围：进入 Region；无条件弹出；仅正常 Flow::Value 打印（V2 §3.3/§4.2）。
+            StmtKind::DebugScope { body, close_span } => {
+                let journal = Rc::new(RefCell::new(Journal::new(Rc::clone(&self.active_file))));
+                self.debug.push(DebugEntry::Region(Rc::clone(&journal)));
+                let flow = self.exec_stmts(body, scope);
+                let popped = self.debug.pop();
+                debug_assert!(matches!(popped, Some(DebugEntry::Region(_))));
+                match flow {
+                    Ok(Flow::Value(value)) => {
+                        let entries = journal.borrow().entries();
+                        let text = render_debug(&entries);
+                        if !text.is_empty() {
+                            if let Err(e) = builtins::write_debug(&text, *close_span) {
+                                self.note_error_span(&e);
+                                return Err(e);
+                            }
+                        }
+                        Ok(Flow::Value(value))
+                    }
+                    other => other,
                 }
+            }
+            // `enum` 声明：不可变模块级绑定（parser 已保证顶层）。
+            StmtKind::EnumDecl(decl) => {
+                let members = decl
+                    .members
+                    .iter()
+                    .map(|m| (Rc::from(m.name.as_str()), Rc::from(m.value.as_str())))
+                    .collect();
+                let value = Value::enum_namespace(Rc::from(decl.name.as_str()), members);
+                scope
+                    .env
+                    .borrow_mut()
+                    .define_named_kind(&decl.name, value, BindingKind::Enum);
                 Ok(Flow::Value(Value::Nil))
             }
             StmtKind::ImportDecl(_) | StmtKind::ExportDecl(_) => if self.modules.is_some() { Ok(Flow::Value(Value::Nil)) } else { Err(Box::new(LzError::Syntax {
@@ -1144,15 +1545,30 @@ impl Interp {
 
     /// 执行块：新建**子作用域**并顺序执行，返回最后语句的 `Flow`（其 `Value` 即块值）。
     fn exec_block(&mut self, block: &Block, scope: &Scope) -> R<Flow> {
-        let child = scope.child();
+        let child = if self.debug_capable {
+            scope.child_labeled(Arc::clone(&block.label))
+        } else {
+            scope.child_unlabeled()
+        };
         self.exec_stmts(&block.stmts, &child)
+    }
+
+    /// 块内是否直接（含经 DebugScope 透明）产生局部绑定；普通嵌套块不递归。
+    fn stmt_binds_locals(stmt: &Stmt) -> bool {
+        match &stmt.node {
+            StmtKind::Decl { .. }
+            | StmtKind::RecordDecl { .. }
+            | StmtKind::FnDecl(_)
+            | StmtKind::StructDecl(_) => true,
+            StmtKind::DebugScope { body, .. } => body.iter().any(Self::stmt_binds_locals),
+            _ => false,
+        }
     }
 
     /// `while cond body`：每轮求值条件；每轮**新块作用域**（§4.5.3）。
     fn exec_while(&mut self, cond: &Expr, body: &Block, scope: &Scope) -> R<Flow> {
-        // 仅直接声明在此块创建绑定；嵌套块自行管理其作用域。
-        let binds_locals = body.stmts.iter().any(|s| matches!(s.node,
-            StmtKind::Decl { .. } | StmtKind::RecordDecl { .. } | StmtKind::FnDecl(_) | StmtKind::StructDecl(_)));
+        // 仅直接声明在此块创建绑定；DebugScope 透明，必须递归其 body；嵌套块自行管理。
+        let binds_locals = body.stmts.iter().any(Self::stmt_binds_locals);
         loop {
             let c = match self.eval_expr(cond, scope)? {
                 Flow::Value(v) => v,
@@ -1200,8 +1616,12 @@ impl Interp {
             }
         };
         for item in items {
-            let child = scope.child();
-            child.env.borrow_mut().define_named(var, item, true);
+            let child = if self.debug_capable {
+                scope.child_labeled(Arc::clone(&body.label))
+            } else {
+                scope.child_unlabeled()
+            };
+            child.env.borrow_mut().define_named_kind(var, item, BindingKind::For);
             match self.exec_stmts(&body.stmts, &child)? {
                 Flow::Value(_) => {}
                 Flow::Break => break,
@@ -1217,7 +1637,7 @@ impl Interp {
         scope
             .env
             .borrow_mut()
-            .define_named(&fd.name, Value::Nil, true);
+            .define_named_kind(&fd.name, Value::Nil, BindingKind::Fn);
         let cl = self.make_closure(Some(&fd.name), fd.params.clone(), fd.body.clone(), scope, span)?;
         let idx = scope.env.borrow().local_index(&fd.name);
         if let Some(i) = idx {
@@ -1231,7 +1651,7 @@ impl Interp {
         scope
             .env
             .borrow_mut()
-            .define_named(&sd.name, Value::Nil, true);
+            .define_named_kind(&sd.name, Value::Nil, BindingKind::Struct);
         let mut fields = Vec::new();
         let mut methods = Vec::new();
         for m in &sd.members {
@@ -1254,7 +1674,7 @@ impl Interp {
             }
         }
         let def = if self.modules.is_some() {
-            let dummy=self.make_closure(Some(&format!("{}::<defaults>",sd.name)),vec![],Body::Block(Block{span:Span::START,stmts:vec![]}),scope,span)?;
+            let dummy=self.make_closure(Some(&format!("{}::<defaults>",sd.name)),vec![],Body::Block(Block::new(Span::START,vec![])),scope,span)?;
             let Value::Func(cl)=dummy else {unreachable!()};let u=cl.user.as_ref().unwrap();
             Value::struct_template_in_context(sd.name.as_str(),fields,methods,crate::value::TemplateContext{home_module:u.home_module,captured:Rc::clone(&u.captured),self_val:u.self_val.clone(),defaults_func_id:u.func_id})
         } else { Value::struct_template(sd.name.as_str(), fields, methods) };
@@ -1309,16 +1729,29 @@ impl Interp {
                 LvalueBase::SelfValue => AssignOutcome::NotFound,
             };
             match outcome {
-                AssignOutcome::Assigned => {}
-                AssignOutcome::Immutable => {
+                AssignOutcome::Assigned => {
+                    if let LvalueBase::Name(n) = &target.base {
+                        if self.debug_is_active() {
+                            if let Some((kind, label)) = self.resolve_binding(scope, n) {
+                                if kind.is_logged() {
+                                    let value = self.lookup(scope, n).unwrap_or(Value::Nil);
+                                    self.debug_write(n, &value, &label);
+                                }
+                            }
+                        }
+                    }
+                }
+                AssignOutcome::Immutable(kind) => {
                     let nm = match &target.base {
                         LvalueBase::Name(n) => n.clone(),
                         LvalueBase::SelfValue => "self".to_string(),
                     };
-                    return Err(type_error(
-                        TypeMsg::ImmutableRebind { name: nm },
-                        target.span,
-                    ));
+                    let msg = match kind {
+                        BindingKind::Enum => TypeMsg::EnumRebind { name: nm },
+                        BindingKind::Import => TypeMsg::ImportRebind { name: nm },
+                        _ => TypeMsg::ImmutableRebind { name: nm },
+                    };
+                    return Err(type_error(msg, target.span));
                 }
                 AssignOutcome::NotFound => {
                     let nm = match &target.base {
@@ -1332,6 +1765,10 @@ impl Interp {
         }
 
         // ---- 有后缀：容器原地修改（A1） ----
+        let root_name = match &target.base {
+            LvalueBase::Name(n) => Some(n.clone()),
+            LvalueBase::SelfValue => None,
+        };
         let mut current = match &target.base {
             LvalueBase::Name(n) => self
                 .lookup(scope, n)
@@ -1374,6 +1811,16 @@ impl Interp {
             Step::Flow(f) => return Ok(f),
         };
         self.write_final(&current, &key, newv, err_span)?;
+        if let Some(root) = root_name {
+            if self.debug_is_active() {
+                if let Some((kind, label)) = self.resolve_binding(scope, &root) {
+                    if kind.is_logged() {
+                        let value = self.lookup(scope, &root).unwrap_or(Value::Nil);
+                        self.debug_write(&root, &value, &label);
+                    }
+                }
+            }
+        }
         Ok(Flow::Value(Value::Nil))
     }
 
@@ -1523,6 +1970,12 @@ impl Interp {
                 Ok(Flow::Value(self.index_read(&obj, &iv, span)?))
             }
             ExprKind::Call { callee, args } => self.eval_call(expr, callee, args, scope),
+            ExprKind::CallNamed { callee, args, named, pipe } => {
+                self.eval_call_named(expr, callee, args, named, pipe.as_ref(), scope)
+            }
+            ExprKind::Switch { scrutinee, arms, default } => {
+                self.eval_switch(scrutinee, arms, default.as_ref(), span, scope)
+            }
             ExprKind::Unary { op, operand } => {
                 let v = match self.eval_expr(operand, scope)? {
                     Flow::Value(v) => v,
@@ -1604,6 +2057,87 @@ impl Interp {
         }
     }
 
+    /// `switch`：scrutinee 一次 → 全部标签求值 → typed HashSet 重复检查 → 首匹配。
+    fn eval_switch(
+        &mut self,
+        scrutinee: &Expr,
+        arms: &[SwitchArm],
+        default: Option<&Block>,
+        span: Span,
+        scope: &Scope,
+    ) -> R<Flow> {
+        #[derive(Hash, PartialEq, Eq)]
+        enum CaseKey { Int(i64), Str(String), Bool(bool), Nil }
+        fn key(value: &Value) -> Option<CaseKey> {
+            match value {
+                Value::Int(i) => Some(CaseKey::Int(*i)),
+                Value::Str(s) => Some(CaseKey::Str(s.as_str().to_string())),
+                Value::Bool(b) => Some(CaseKey::Bool(*b)),
+                Value::Nil => Some(CaseKey::Nil),
+                _ => None,
+            }
+        }
+        let scrutinee_value = match self.eval_expr(scrutinee, scope)? {
+            Flow::Value(value) => value,
+            flow => return Ok(flow),
+        };
+        if !matches!(scrutinee_value, Value::Int(_) | Value::Str(_) | Value::Bool(_) | Value::Nil) {
+            return Err(type_error(
+                TypeMsg::SwitchScrutineeNotScalar { t: scrutinee_value.type_name().to_string() },
+                span,
+            ));
+        }
+        // 先求全部标签（任何失败都不执行分支）；不 poll、不执行用户代码。
+        let mut labels = Vec::with_capacity(arms.len());
+        for arm in arms {
+            let value = match &arm.value.kind {
+                CaseValueKind::Int(i) => Value::Int(*i),
+                CaseValueKind::Str(s) => Value::string(s.clone()),
+                CaseValueKind::Bool(b) => Value::Bool(*b),
+                CaseValueKind::Nil => Value::Nil,
+                CaseValueKind::EnumMember { enum_name, member } => {
+                    let base = self.lookup(scope, enum_name).ok_or_else(|| {
+                        name_error(enum_name.clone(), arm.value.span)
+                    })?;
+                    let Value::EnumNs(def) = base else {
+                        return Err(type_error(
+                            TypeMsg::CaseBaseNotEnum { name: enum_name.clone() },
+                            arm.value.span,
+                        ));
+                    };
+                    let Some((_, value)) = def.members.iter().find(|(name, _)| name.as_ref() == member) else {
+                        return Err(field_enum(enum_name.clone(), member.clone(), arm.value.span));
+                    };
+                    Value::string(value.as_ref())
+                }
+            };
+            labels.push(value);
+        }
+        // 重复检查：typed key（int/bool/str/nil 不混键）；后出现者 span。
+        let mut seen = HashSet::with_capacity(labels.len());
+        for (arm, value) in arms.iter().zip(labels.iter()) {
+            let duplicate = key(value).is_some_and(|key| !seen.insert(key));
+            if duplicate {
+                return Err(value_error(
+                    ValueMsg::DuplicateCaseValue { value: value.to_string() },
+                    arm.value.span,
+                ));
+            }
+        }
+        for (arm, value) in arms.iter().zip(labels.iter()) {
+            if value.deep_eq(&scrutinee_value) {
+                return self.exec_block(&arm.body, scope);
+            }
+        }
+        if let Some(default) = default {
+            return self.exec_block(default, scope);
+        }
+        Err(value_error(
+            ValueMsg::SwitchNoMatch { value: scrutinee_value.to_string() },
+            span,
+        ))
+    }
+
     /// 富字符串插值：各段从左到右；`${expr[:spec]}` 按格式说明符渲染（§2.8）。
     fn eval_interp(&mut self, is: &InterpString, span: Span, scope: &Scope) -> R<Flow> {
         let mut out = String::new();
@@ -1635,18 +2169,22 @@ impl Interp {
             };
             // 模板字段默认值：按声明序**重新求值**（可变默认每实例各一份，§4.5.8）。
             let context=def.default_context.as_ref().filter(|_|!def.fields.is_empty());
-            let saved=(self.active_module,Rc::clone(&self.globals));
+            let saved=(self.active_module,Rc::clone(&self.globals),Rc::clone(&self.active_file));
             let defaults_scope;
             let use_scope=if let Some(c)=context {
                 if self.depth>=RECURSION_LIMIT{return Err(recursion(self.depth+1,RECURSION_LIMIT,span));}
                 if let Some(top)=self.trace.last_mut(){top.span=span;}
-                self.depth+=1;self.active_module=c.home_module;
+                self.depth+=1;
+                self.set_active_module(c.home_module);
                 self.globals=Rc::clone(&self.modules.as_ref().unwrap()[c.home_module.0 as usize].env);
                 defaults_scope=Scope{env:Rc::clone(&self.globals),captured:Rc::clone(&c.captured),self_val:c.self_val.clone()};
                 self.trace.push(TraceFrame{func_id:c.defaults_func_id,span:def.fields[0].1.span});
                 self.trace_sources.push(self.modules.as_ref().unwrap()[c.home_module.0 as usize].source);
                 &defaults_scope
             } else {scope};
+            // 默认值词法上在声明处、不属于实例化点范围：压 Barrier；自开 Region 仍照常记账。
+            let barrier = self.debug_capable && !self.debug.is_empty();
+            if barrier { self.debug.push(DebugEntry::Barrier); }
             let outcome=(|| -> R<Flow> {
                 for (fname,expr) in &def.fields {
                     if context.is_some(){if let Some(top)=self.trace.last_mut(){top.span=expr.span;}}
@@ -1655,7 +2193,10 @@ impl Interp {
                 }
                 Ok(Flow::Value(Value::Nil))
             })();
-            if context.is_some(){self.active_module=saved.0;self.globals=saved.1;}
+            if barrier { let popped=self.debug.pop(); debug_assert!(matches!(popped, Some(DebugEntry::Barrier))); }
+            if context.is_some(){
+                self.active_module=saved.0;self.globals=saved.1;self.active_file=saved.2;
+            }
             match outcome {Err(e)=>return Err(e),Ok(f)=>{
                 if context.is_some(){self.trace.pop();self.trace_sources.pop();self.depth-=1;}
                 if !matches!(f,Flow::Value(_)){return Ok(f);}
@@ -1810,6 +2351,319 @@ impl Interp {
                 self.call_func(cv, argv, span, None, piped)
             }
         }
+    }
+
+    /// 带命名实参 / 管道注入的调用（V2 §33）。
+    fn eval_call_named(
+        &mut self,
+        expr: &Expr,
+        callee: &Expr,
+        args: &[Expr],
+        named: &[NamedArg],
+        pipe: Option<&PipeInjection>,
+        scope: &Scope,
+    ) -> R<Flow> {
+        let span = expr.span;
+        let piped = pipe.is_some() || is_pipe_desugared(expr.span, callee);
+        match &callee.node {
+            ExprKind::Ident(name) => {
+                if let Some(value) = self.lookup(scope, name) {
+                    let argv = match self.eval_args(args, scope)? {
+                        Step::Done(v) => v,
+                        Step::Flow(f) => return Ok(f),
+                    };
+                    let pipe = match self.eval_pipe(pipe, scope)? {
+                        Step::Done(v) => v,
+                        Step::Flow(f) => return Ok(f),
+                    };
+                    let named = match self.eval_named(named, scope)? {
+                        Step::Done(v) => v,
+                        Step::Flow(f) => return Ok(f),
+                    };
+                    return self.call_named_value(value, argv, pipe, named, span, None, piped);
+                }
+                if name == "argv" {
+                    let argv = match self.eval_args(args, scope)? {
+                        Step::Done(v) => v,
+                        Step::Flow(f) => return Ok(f),
+                    };
+                    let pipe = match self.eval_pipe(pipe, scope)? {
+                        Step::Done(v) => v,
+                        Step::Flow(f) => return Ok(f),
+                    };
+                    let named = match self.eval_named(named, scope)? {
+                        Step::Done(v) => v,
+                        Step::Flow(f) => return Ok(f),
+                    };
+                    return self.call_named_value(
+                        self.argv_function.clone(), argv, pipe, named, span, None, piped,
+                    );
+                }
+                if builtins::is_builtin(name) {
+                    let argv = match self.eval_args(args, scope)? {
+                        Step::Done(v) => v,
+                        Step::Flow(f) => return Ok(f),
+                    };
+                    let pipe = match self.eval_pipe(pipe, scope)? {
+                        Step::Done(v) => v,
+                        Step::Flow(f) => return Ok(f),
+                    };
+                    let named = match self.eval_named(named, scope)? {
+                        Step::Done(v) => v,
+                        Step::Flow(f) => return Ok(f),
+                    };
+                    if !named.is_empty() {
+                        return Err(type_error(
+                            TypeMsg::BuiltinNoNamedArgs { name: name.clone() },
+                            span,
+                        ));
+                    }
+                    let mut argv = argv;
+                    if let Some(value) = pipe {
+                        argv.push(value);
+                    }
+                    return self.call_builtin_values(name, argv, span);
+                }
+                Err(name_error(name.clone(), callee.span))
+            }
+            ExprKind::Field { object, name } => {
+                let recv = match self.eval_expr(object, scope)? {
+                    Flow::Value(v) => v,
+                    f => return Ok(f),
+                };
+                let func = self.get_field(&recv, name, callee.span)?;
+                let argv = match self.eval_args(args, scope)? {
+                    Step::Done(v) => v,
+                    Step::Flow(f) => return Ok(f),
+                };
+                let pipe = match self.eval_pipe(pipe, scope)? {
+                    Step::Done(v) => v,
+                    Step::Flow(f) => return Ok(f),
+                };
+                let named = match self.eval_named(named, scope)? {
+                    Step::Done(v) => v,
+                    Step::Flow(f) => return Ok(f),
+                };
+                self.call_named_value(func, argv, pipe, named, span, Some(recv), piped)
+            }
+            ExprKind::Index { object, index } => {
+                let recv = match self.eval_expr(object, scope)? {
+                    Flow::Value(v) => v,
+                    f => return Ok(f),
+                };
+                let iv = match self.eval_expr(index, scope)? {
+                    Flow::Value(v) => v,
+                    f => return Ok(f),
+                };
+                let method = matches!(recv, Value::Struct(_)) && iv.as_str().is_some();
+                let func = self.index_read(&recv, &iv, callee.span)?;
+                let argv = match self.eval_args(args, scope)? {
+                    Step::Done(v) => v,
+                    Step::Flow(f) => return Ok(f),
+                };
+                let pipe = match self.eval_pipe(pipe, scope)? {
+                    Step::Done(v) => v,
+                    Step::Flow(f) => return Ok(f),
+                };
+                let named = match self.eval_named(named, scope)? {
+                    Step::Done(v) => v,
+                    Step::Flow(f) => return Ok(f),
+                };
+                let self_override = if method { Some(recv) } else { None };
+                self.call_named_value(func, argv, pipe, named, span, self_override, piped)
+            }
+            _ => {
+                let func = match self.eval_expr(callee, scope)? {
+                    Flow::Value(v) => v,
+                    f => return Ok(f),
+                };
+                let argv = match self.eval_args(args, scope)? {
+                    Step::Done(v) => v,
+                    Step::Flow(f) => return Ok(f),
+                };
+                let pipe = match self.eval_pipe(pipe, scope)? {
+                    Step::Done(v) => v,
+                    Step::Flow(f) => return Ok(f),
+                };
+                let named = match self.eval_named(named, scope)? {
+                    Step::Done(v) => v,
+                    Step::Flow(f) => return Ok(f),
+                };
+                self.call_named_value(func, argv, pipe, named, span, None, piped)
+            }
+        }
+    }
+
+    fn eval_pipe(
+        &mut self,
+        pipe: Option<&PipeInjection>,
+        scope: &Scope,
+    ) -> R<Step<Option<Value>>> {
+        match pipe {
+            None => Ok(Step::Done(None)),
+            Some(PipeInjection::LastParam(expr)) => match self.eval_expr(expr, scope)? {
+                Flow::Value(value) => Ok(Step::Done(Some(value))),
+                flow => Ok(Step::Flow(flow)),
+            },
+        }
+    }
+
+    fn eval_named(
+        &mut self,
+        named: &[NamedArg],
+        scope: &Scope,
+    ) -> R<Step<Vec<(String, Span, Value)>>> {
+        let mut out = Vec::with_capacity(named.len());
+        for arg in named {
+            match self.eval_expr(&arg.value, scope)? {
+                Flow::Value(value) => out.push((arg.name.clone(), arg.name_span, value)),
+                flow => return Ok(Step::Flow(flow)),
+            }
+        }
+        Ok(Step::Done(out))
+    }
+
+    /// 命名/管道绑定：位置 → 命名 → 管道（与求值顺序相反，V2 §33.2）。
+    fn call_named_value(
+        &mut self,
+        callee: Value,
+        argv: Vec<Value>,
+        pipe: Option<Value>,
+        named: Vec<(String, Span, Value)>,
+        span: Span,
+        self_override: Option<Value>,
+        piped: bool,
+    ) -> R<Flow> {
+        match callee {
+            Value::Func(closure) => {
+                if closure.builtin.is_some() {
+                    if !named.is_empty() {
+                        let name = closure
+                            .name
+                            .as_deref()
+                            .or(closure.builtin)
+                            .unwrap_or("function")
+                            .to_string();
+                        return Err(type_error(TypeMsg::BuiltinNoNamedArgs { name }, span));
+                    }
+                    let mut argv = argv;
+                    if let Some(value) = pipe {
+                        argv.push(value);
+                    }
+                    return Ok(Flow::Value(self.call_user(
+                        &closure,
+                        UserCallArgs::Owned(argv),
+                        span,
+                        self_override,
+                        None,
+                    )?));
+                }
+                let Some(user) = closure.user.as_ref() else {
+                    return Err(type_error(TypeMsg::NotCallable { t: "function".into() }, span));
+                };
+                let name = closure.name.as_deref().unwrap_or("<fn>").to_string();
+                let n = user.params.len();
+                if argv.len() > n {
+                    return Err(type_error(
+                        TypeMsg::ArgCount { name, n, m: argv.len() },
+                        span,
+                    ));
+                }
+                let positional = argv.len();
+                let named_len = named.len();
+                let pipe_len = pipe.is_some() as usize;
+                let mut binding: Vec<Option<Value>> = (0..n).map(|_| None).collect();
+                for (index, value) in argv.into_iter().enumerate() {
+                    binding[index] = Some(value);
+                }
+                for (arg_name, arg_span, value) in named {
+                    let Some(index) = user.params.iter().position(|param| param == &arg_name) else {
+                        return Err(type_error(
+                            TypeMsg::UnknownNamedArg { func: name, name: arg_name },
+                            arg_span,
+                        ));
+                    };
+                    if binding[index].is_some() {
+                        return Err(type_error(
+                            TypeMsg::DuplicateParam { name: arg_name },
+                            arg_span,
+                        ));
+                    }
+                    binding[index] = Some(value);
+                }
+                if let Some(value) = pipe {
+                    if n == 0 {
+                        return Err(type_error(TypeMsg::ArgCount { name, n: 0, m: 1 }, span));
+                    }
+                    let target = n - 1;
+                    if binding[target].is_some() {
+                        return Err(type_error(
+                            TypeMsg::PipeArgConflict { name: user.params[target].clone() },
+                            span,
+                        ));
+                    }
+                    binding[target] = Some(value);
+                }
+                let missing: Vec<String> = user
+                    .params
+                    .iter()
+                    .zip(binding.iter())
+                    .filter(|(_, value)| value.is_none())
+                    .map(|(param, _)| param.clone())
+                    .collect();
+                if !missing.is_empty() {
+                    return Err(type_error(
+                        TypeMsg::NamedArgArity {
+                            name,
+                            n,
+                            m: positional + pipe_len + named_len,
+                            missing,
+                        },
+                        span,
+                    ));
+                }
+                let argv = binding.into_iter().map(|value| value.unwrap()).collect();
+                self.call_user(&closure, UserCallArgs::Owned(argv), span, self_override, None)
+                    .map(Flow::Value)
+            }
+            other => Err(type_error(non_function_call_msg(&other, piped), span)),
+        }
+    }
+
+    /// 已求值的特殊/内置名字调用（用于 `CallNamed` 无命名的防御路径）。
+    fn call_builtin_values(&mut self, name: &str, argv: Vec<Value>, span: Span) -> R<Flow> {
+        if name == "forEachLine" {
+            return Ok(Flow::Value(self.for_each_line(&argv, span)?));
+        }
+        if name == "csvRead" {
+            return Ok(Flow::Value(self.csv_read(&argv, span)?));
+        }
+        if name == "csvGroupSum" {
+            return Ok(Flow::Value(self.csv_group_sum(&argv, span)?));
+        }
+        if name == "httpRequest" {
+            return Ok(Flow::Value(self.http_request(&argv, span)?));
+        }
+        if name == "exec" {
+            return Ok(Flow::Value(self.exec_process(&argv, span)?));
+        }
+        if name == "attempt" {
+            return Ok(Flow::Value(self.attempt_call(&argv, span)?));
+        }
+        let mut reusable_frame = None;
+        let mut invoke = |f: &Value, a: &[Value], s: Span| -> R<Value> {
+            match f {
+                Value::Func(cl) => self.call_user(
+                    cl,
+                    UserCallArgs::Borrowed(a),
+                    s,
+                    None,
+                    Some(&mut reusable_frame),
+                ),
+                _ => self.call_value(f, a, s),
+            }
+        };
+        Ok(Flow::Value(builtins::call_with(name, &argv, span, &mut invoke)?))
     }
 
     /// 求实参（左→右）；任一步产生控制流则短路。
@@ -2151,7 +3005,7 @@ impl Interp {
 
     fn attempt_recoverable(error: &LzError) -> bool {
         matches!(error, LzError::Name { .. } | LzError::Type { .. } | LzError::Index { .. }
-            | LzError::Field { .. } | LzError::DivZero { .. } | LzError::Value { .. }
+            | LzError::Field { .. } | LzError::FieldEnum { .. } | LzError::DivZero { .. } | LzError::Value { .. }
             | LzError::Io { .. } | LzError::Assert { .. }
             | LzError::Overflow { msg: OverflowMsg::IntegerOutOfRange | OverflowMsg::CsvSum{..}, .. })
     }
@@ -2197,16 +3051,28 @@ impl Interp {
             return Err(recursion(self.depth + 1, RECURSION_LIMIT, span));
         }
         self.depth += 1;
-        let caller_module=self.active_module;let caller_globals=Rc::clone(&self.globals);
-        if let Some(modules)=&self.modules { self.active_module=user.home_module;self.globals=Rc::clone(&modules[user.home_module.0 as usize].env); }
+        let caller_module=self.active_module;
+        let caller_globals=Rc::clone(&self.globals);
+        let caller_file = self.debug_capable.then(|| Rc::clone(&self.active_file));
+        if self.modules.is_some() {
+            self.set_active_module(user.home_module);
+            self.globals=Rc::clone(&self.modules.as_ref().unwrap()[user.home_module.0 as usize].env);
+        }
         // 调用帧直接挂在 globals 之下；自由局部经捕获 cell 解析（§4.5.3）。
+        let frame_label = if self.debug_capable {
+            Some(Arc::clone(&cl.label))
+        } else {
+            None
+        };
         let frame = if let Some(frame) = reusable_frame.as_mut().and_then(|cache| cache.take()) {
             frame
+        } else if let Some(label) = frame_label.as_ref().cloned() {
+            Env::child_after_labeled(&self.globals, label)
         } else {
-            Env::child_after(&self.globals)
+            Env::child_after_unlabeled(&self.globals)
         };
         if reusable_frame.is_some() {
-            frame.borrow_mut().prepare_call(&self.globals, &user.params);
+            frame.borrow_mut().prepare_call(&self.globals, &user.params, frame_label);
             match argv {
                 UserCallArgs::Owned(args) => {
                     for arg in args { frame.borrow_mut().define(arg); }
@@ -2219,12 +3085,12 @@ impl Interp {
             match argv {
                 UserCallArgs::Owned(args) => {
                     for (param, arg) in user.params.iter().zip(args) {
-                        frame.borrow_mut().define_named(param, arg, true);
+                        frame.borrow_mut().define_named_kind(param, arg, BindingKind::Param);
                     }
                 }
                 UserCallArgs::Borrowed(args) => {
                     for (param, arg) in user.params.iter().zip(args.iter().cloned()) {
-                        frame.borrow_mut().define_named(param, arg, true);
+                        frame.borrow_mut().define_named_kind(param, arg, BindingKind::Param);
                     }
                 }
             }
@@ -2244,8 +3110,14 @@ impl Interp {
             span: body_first_span(&user.body),
         });
         if let Some(modules)=&self.modules { self.trace_sources.push(modules[self.active_module.0 as usize].source); }
+        // 函数体是追踪边界：仅当 debug 栈非空时压 Barrier；空栈跳过保热路径。
+        let barrier = self.debug_capable && !self.debug.is_empty();
+        if barrier { self.debug.push(DebugEntry::Barrier); }
         let body_result = match &user.body { Body::Block(b)=>self.exec_stmts(&b.stmts,&scope),Body::Expr(e)=>self.eval_expr(e,&scope) };
-        self.active_module=caller_module;self.globals=caller_globals;
+        if barrier { let popped=self.debug.pop(); debug_assert!(matches!(popped, Some(DebugEntry::Barrier))); }
+        self.active_module=caller_module;
+        self.globals=caller_globals;
+        if let Some(file) = caller_file { self.active_file = file; }
         let outcome = match body_result {
             Ok(Flow::Value(v))|Ok(Flow::Return(v))=>Ok(v),Ok(_)=>Ok(Value::Nil),Err(e)=>return Err(e),
         };
@@ -2275,6 +3147,14 @@ impl Interp {
                 .get(name)
                 .cloned()
                 .ok_or_else(|| field_error(name.to_string(), span)),
+            Value::EnumNs(def) => def
+                .members
+                .iter()
+                .find(|(member, _)| member.as_ref() == name)
+                .map(|(_, value)| Value::string(value.as_ref()))
+                .ok_or_else(|| {
+                    field_enum(def.name.to_string(), name.to_string(), span)
+                }),
             other => Err(bad_operands(".", other.type_name(), "struct", span)),
         }
     }
@@ -2298,6 +3178,16 @@ impl Interp {
                     .get(k)
                     .cloned()
                     .ok_or_else(|| field_error(k.to_string(), span))
+            }
+            Value::EnumNs(def) => {
+                let k = idx
+                    .as_str()
+                    .ok_or_else(|| bad_operands("[]", idx.type_name(), "string", span))?;
+                def.members
+                    .iter()
+                    .find(|(member, _)| member.as_ref() == k)
+                    .map(|(_, value)| Value::string(value.as_ref()))
+                    .ok_or_else(|| field_enum(def.name.to_string(), k.to_string(), span))
             }
             other => Err(bad_operands("[]", other.type_name(), "array / struct", span)),
         }
@@ -2336,6 +3226,23 @@ impl Interp {
             }
             (Value::Array(_), Key::Field(_)) => {
                 Err(bad_operands(".", container.type_name(), "struct", span))
+            }
+            (Value::EnumNs(def), Key::Field(member)) => Err(type_error(
+                TypeMsg::EnumMemberImmutable {
+                    enum_name: def.name.to_string(),
+                    member: member.to_string(),
+                },
+                span,
+            )),
+            (Value::EnumNs(def), Key::Index(Value::Str(member))) => Err(type_error(
+                TypeMsg::EnumMemberImmutable {
+                    enum_name: def.name.to_string(),
+                    member: member.as_str().to_string(),
+                },
+                span,
+            )),
+            (Value::EnumNs(_), Key::Index(v)) => {
+                Err(bad_operands("[]", v.type_name(), "string", span))
             }
             (other, _) => Err(bad_operands("[]", other.type_name(), "array / struct", span)),
         }
@@ -2852,7 +3759,6 @@ mod tests {
     use super::*;
     use crate::env::Cell;
     use crate::ast::{FieldInit, Lambda, Spanned};
-    use crate::env::ScopeId;
 
     /// 端到端：`lex` → `parse` → `eval_module`（parser 当前最小子集）。
     fn eval_src(src: &str) -> R<Value> {
@@ -2944,7 +3850,7 @@ mod tests {
         })))
     }
     fn block(stmts: Vec<Stmt>) -> Block {
-        Block { span: sp(), stmts }
+        Block::new(sp(), stmts)
     }
     fn if_expr(c: Expr, then: Vec<Stmt>, els: Option<Block>) -> Expr {
         e(ExprKind::If(IfExpr {
@@ -3876,7 +4782,7 @@ mod tests {
     }
 
     // =======================================================================
-    // P3.8 — §4.5 确定性八项 / A4 / A5 / A6 / Recursion / `;;` / traceback
+    // P3.8 — §4.5 确定性八项 / A4 / A5 / A6 / Recursion / 旧可见链测试辅助 / traceback
     // =======================================================================
 
     /// §4.5.1（B1）：二元运算先左后右；赋值先求下标表达式、再求 rhs。用带副作用的 `mark` 观测。
@@ -4308,7 +5214,12 @@ mod tests {
         let cell: Cell = Rc::new(RefCell::new(Value::Int(7)));
         let scope = Scope {
             env: Rc::clone(&child),
-            captured: Rc::new(vec![(Rc::from("z"), cell, true)]),
+            captured: Rc::new(vec![CapturedVar {
+                name: Rc::from("z"),
+                cell,
+                kind: BindingKind::Var,
+                home_label: Arc::from("block 1:1"),
+            }]),
             self_val: None,
         };
         let entries = interp.visible_entries(&scope);
@@ -4329,12 +5240,15 @@ mod tests {
         assert_eq!(render_dump(&entries), "x ： 2\ny ： 3\nz ： 7\ng ： 9\n");
     }
 
-    /// `;;`（Dump）语句可执行、返回 `nil`（输出到 stdout；内容由纯函数测试覆盖）。
+    /// `DebugScope` 可执行、返回体块值；日志渲染由 render_debug 测试覆盖。
     #[test]
-    fn dump_statement_runs_and_returns_nil() {
+    fn debug_scope_runs_and_returns_block_value() {
         let stmts = vec![
             decl("x", int(1)),
-            st(StmtKind::Dump { scope: ScopeId(0) }),
+            st(StmtKind::DebugScope {
+                body: vec![assign_var("x", int(2))],
+                close_span: sp(),
+            }),
         ];
         assert_eq!(run_str(stmts), "nil");
     }
@@ -5597,17 +6511,17 @@ mod t29_frame_tests {
     fn empty_cached_frames_drop_values_and_detach_captured_cells() {
         let parent=Env::root();
         let frame=Env::child_after(&parent);
-        frame.borrow_mut().prepare_call(&parent,&["x".into()]);
+        frame.borrow_mut().prepare_call(&parent,&["x".into()],Arc::from("fn f"));
         let array=Value::array(vec![Value::Int(1)]);
         let weak=Rc::downgrade(array.as_array().unwrap());
         frame.borrow_mut().define(array);
         assert!(frame.borrow_mut().release_call(1));
         assert!(weak.upgrade().is_none());
-        frame.borrow_mut().prepare_call(&parent,&["x".into()]);
+        frame.borrow_mut().prepare_call(&parent,&["x".into()],Arc::from("fn f"));
         frame.borrow_mut().define(Value::Int(10));
         let captured=frame.borrow_mut().capture_local(0).unwrap();
         assert!(frame.borrow_mut().release_call(1));
-        frame.borrow_mut().prepare_call(&parent,&["x".into()]);
+        frame.borrow_mut().prepare_call(&parent,&["x".into()],Arc::from("fn f"));
         frame.borrow_mut().define(Value::Int(20));
         assert_eq!(captured.borrow().as_int(),Some(10));
         assert_eq!(frame.borrow().get_local(0).unwrap().as_int(),Some(20));
@@ -6132,7 +7046,7 @@ assert(f()==42)"#);
 #[cfg(test)]
 mod t30_record_tests {
     use super::*;
-    use crate::ast::{RecordBinding, RecordType, Spanned};
+    use crate::ast::{RecordBinding, RecordType};
     use std::sync::{Arc, atomic::{AtomicBool, Ordering as AtomicOrdering}};
 
     fn parsed(src: &str) -> Program {
@@ -6144,6 +7058,9 @@ mod t30_record_tests {
     fn binding(name: &str, expected: RecordType, line: u32, col: u32) -> RecordBinding {
         RecordBinding { name: name.into(), name_span: Span::new(line, col),
             type_span: Span::new(line, col + name.len() as u32 + 2), expected }
+    }
+    fn eval_src(src: &str) -> R<Value> {
+        eval_module(&parsed(src))
     }
     #[test]
     fn record_executes_four_types_and_preserves_global_and_local_capture() {
@@ -6408,5 +7325,257 @@ mod t30_record_tests {
             offset:0,line:1,column:1,record:1,field:1})));
         assert!(!Interp::attempt_recoverable(&crate::error::execution_limit(
             crate::error::ExecutionLimitReason::StepBudget,span)));
+    }
+
+    // =====================================================================
+    // V2 runtime：enum / switch / 命名实参 / 调试范围
+    // =====================================================================
+
+    fn eval_err(src: &str) -> Box<LzError> {
+        eval_src(src).expect_err("应报错")
+    }
+
+    fn parse_err(src: &str) -> Box<LzError> {
+        crate::parser::parse(&crate::lexer::lex(src, 0).unwrap()).expect_err("应报语法错")
+    }
+
+    #[test]
+    fn v2_enum_value_operations_and_errors() {
+        assert_eq!(eval_src("enum E { A = \"a\", B }\nE.A").unwrap().to_string(), "a");
+        assert_eq!(eval_src("enum E { A = \"a\", B }\nE[\"A\"]").unwrap().to_string(), "a");
+        assert_eq!(eval_src("enum E { A = \"a\", B }\nlen(E)").unwrap().to_string(), "2");
+        assert_eq!(eval_src("enum E { A = \"a\", B }\nhas(\"B\", E)").unwrap().to_string(), "true");
+        assert_eq!(eval_src("enum E { A = \"a\", B }\nE").unwrap().to_string(), "<enum E>");
+        assert_eq!(eval_src("enum E { A = \"a\", B }\nE == E").unwrap().to_string(), "true");
+        assert_eq!(eval_src("enum E { A = \"a\", B }\nE == \"a\"").unwrap().to_string(), "false");
+        assert_eq!(eval_src("enum E { A = \"a\", B }\njsonStringify(E.A)").unwrap().to_string(), "\"a\"");
+        assert_eq!(eval_src("enum E { A = \"a\", B }\nfor x in E { x }").unwrap_err().class_name(), "TypeError");
+        assert_eq!(eval_src("enum E { A = \"a\", B }\njsonStringify(E)").unwrap_err().class_name(), "ValueError");
+        assert_eq!(eval_src("enum E { A = \"a\", B }\nkeys(E)").unwrap_err().class_name(), "TypeError");
+        assert_eq!(eval_src("enum E { A = \"a\", B }\nE[0]").unwrap_err().class_name(), "TypeError");
+        assert!(eval_err("enum E { A = \"a\", B }\nE[0]").message().contains("与 string"));
+        assert_eq!(eval_src("enum E { A = \"a\", B }\nE.A = \"x\"").unwrap_err().message(), "枚举 'E' 的成员不可修改");
+        assert_eq!(eval_src("enum E { A = \"a\", B }\nE = 1").unwrap_err().message(), "不能重新赋值枚举 'E'");
+        assert_eq!(eval_src("enum E { A = \"a\", B }\nE.Nope").unwrap_err().message(), "枚举 'E' 没有成员 'Nope'");
+    }
+
+    #[test]
+    fn v2_switch_order_control_scope_and_errors() {
+        let base = "enum S { A = \"a\", B = \"b\" }\nfn f(x) {\nswitch x {\ncase S.A { 1 }\ncase S.B { 2 }\ndefault { 0 }\n}\n}\n";
+        assert_eq!(eval_src(&format!("{base}f(\"a\")")).unwrap().to_string(), "1");
+        assert_eq!(eval_src(&format!("{base}f(\"b\")")).unwrap().to_string(), "2");
+        assert_eq!(eval_src(&format!("{base}f(\"z\")")).unwrap().to_string(), "0");
+        assert_eq!(eval_src("switch \"z\" { case \"a\" { 1 } }").unwrap_err().class_name(), "ValueError");
+        assert_eq!(eval_src("switch [1] { case 1 { 1 } }").unwrap_err().class_name(), "TypeError");
+        assert_eq!(eval_src("switch \"a\" { }").unwrap_err().class_name(), "ValueError");
+        assert_eq!(eval_src("switch \"a\" { case Nope.X { 1 } }").unwrap_err().class_name(), "NameError");
+        assert_eq!(eval_src("let X = 1\nswitch \"a\" { case X.Y { 1 } }").unwrap_err().class_name(), "TypeError");
+        let dup = eval_src("switch \"a\" {\ncase \"a\" { 1 }\ncase \"a\" { 2 }\n}").unwrap_err();
+        assert_eq!(dup.class_name(), "ValueError");
+        assert!(dup.message().contains("case 值重复"));
+        assert_eq!(dup.span().map(|s| s.line), Some(3));
+        assert_eq!(
+            eval_src("switch 1 {\ncase 1 { 10 }\ncase true { 20 }\ndefault { 0 }\n}")
+                .unwrap().to_string(),
+            "10"
+        );
+        // 全部标签先求值：首匹配后仍有未定义枚举基名标签，必须报 NameError。
+        assert_eq!(
+            eval_src("enum S { A = \"a\" }\nswitch \"a\" {\ncase S.A { 1 }\ncase Nope.X { 2 }\n}")
+                .unwrap_err().class_name(),
+            "NameError"
+        );
+        assert_eq!(
+            eval_src("fn f(x) {\nswitch x {\ncase 1 { let y = 2\n y * 10 }\ndefault { 0 }\n}\n}\nf(1)")
+                .unwrap().to_string(),
+            "20"
+        );
+        assert_eq!(
+            eval_src("var s = 0\nfor i in range(3) {\nswitch i {\ncase 1 { continue }\ndefault { s += 1 }\n}\n}\ns")
+                .unwrap().to_string(),
+            "2"
+        );
+    }
+
+    #[test]
+    fn v2_named_args_and_pipe_binding() {
+        assert_eq!(eval_src("fn f(a, b) { a * 10 + b }\nf(b: 2, a: 1)").unwrap().to_string(), "12");
+        assert_eq!(eval_src("((a, b) => a * 10 + b)(b: 2, a: 1)").unwrap().to_string(), "12");
+        assert_eq!(eval_src("struct P { a: 1, fn add(x) { self.a + x } }\nP{}.add(x: 2)").unwrap().to_string(), "3");
+        let missing = eval_src("fn f(a, b) { a + b }\nf(a: 1)").unwrap_err();
+        assert_eq!(missing.class_name(), "TypeError");
+        assert!(missing.message().contains("缺少：b"));
+        assert_eq!(eval_src("fn f(a, b) { a + b }\nf(c: 1)").unwrap_err().class_name(), "TypeError");
+        assert_eq!(eval_src("fn f(a, b) { a + b }\nf(1, a: 2)").unwrap_err().class_name(), "TypeError");
+        assert_eq!(eval_src("len(x: 1)").unwrap_err().message(), "内置函数 len 不支持命名参数");
+        assert_eq!(eval_src("fn f(a, b) { a * 10 + b }\n1 |> f(a: 2)").unwrap().to_string(), "21");
+        assert_eq!(eval_src("fn f(a, b) { a * 10 + b }\n1 |> f(1)").unwrap().to_string(), "11");
+        assert_eq!(eval_src("fn g(a) { a }\n1 |> g()").unwrap().to_string(), "1");
+        assert_eq!(eval_src("fn h() { 0 }\n1 |> h()").unwrap_err().class_name(), "TypeError");
+        assert_eq!(
+            eval_src("fn f(a, b) { a * 10 + b }\n1 |> f(b: 2)").unwrap_err().message(),
+            "管道注入的参数 'b' 已被显式指定"
+        );
+        assert_eq!(
+            eval_src("fn f(a, b) { a * 10 + b }\n1 |> f(_, a: 2)").unwrap_err().class_name(),
+            "TypeError"
+        );
+        assert_eq!(eval_src("fn f(a) { a }\n\"${f(a: 1)}\"").unwrap().to_string(), "1");
+        assert_eq!(parse_err("struct P { a: 1, fn m() { self.a } }\nP{}.m(self: 1)").class_name(), "SyntaxError");
+    }
+
+    #[test]
+    fn v2_render_debug_order_dedup_and_repl_file() {
+        let mut journal = Journal::new(debug_file("<repl:3>"));
+        assert_eq!(journal.file.as_ref(), "<repl>");
+        let top = Arc::from("top");
+        journal.write("x", &Value::Int(1), &top);
+        journal.write("y", &Value::string("hi"), &top);
+        journal.write("x", &Value::Int(2), &top);
+        assert_eq!(
+            render_debug(&journal.entries()),
+            "<repl>.(top).x: 2\n<repl>.(top).y: hi\n"
+        );
+        assert_eq!(debug_file("/a/b/report.lfz").as_ref(), "report.lfz");
+    }
+
+    #[test]
+    fn v2_debug_capability_scan_covers_nested_scopes() {
+        assert!(!program_has_debug_scope(&parsed("var x = 1\nfn f() { x + 1 }\nf()")));
+        assert!(program_has_debug_scope(&parsed("fn f() {\n;\n1\n;\n}\nf()")));
+        assert!(program_has_debug_scope(&parsed("let f = () => {\n;\n1\n;\n}\nf()")));
+        assert!(program_has_debug_scope(&parsed("switch 1 {\ncase 1 {\n;\n1\n;\n}\ndefault { 0 }\n}")));
+        assert!(program_has_debug_scope(&parsed("struct S { x: if true {\n;\n1\n;\n} }")));
+    }
+
+    #[test]
+    fn v2_attempt_captures_enum_missing_member_as_field_error() {
+        let result = eval_src(
+            "enum Status { A = \"a\" }\nlet r = attempt(() => Status[\"Missing\"])\nr",
+        )
+        .expect("enum missing member must be captured by attempt");
+        let object = result.as_struct().expect("attempt result is struct").borrow();
+        assert_eq!(object.get("ok").and_then(Value::as_bool), Some(false));
+        assert!(matches!(object.get("value"), Some(Value::Nil)));
+        let error = object
+            .get("error")
+            .and_then(Value::as_struct)
+            .expect("error payload")
+            .borrow();
+        assert_eq!(error.get("class").and_then(Value::as_str), Some("FieldError"));
+        assert_eq!(error.get("message").and_then(Value::as_str), Some("枚举 'Status' 没有成员 'Missing'"));
+    }
+
+    #[test]
+    fn v2_attempt_classification_for_enum_and_import_rebinds() {
+        for body in ["E = 1", "E.A = \"x\""] {
+            let source = format!("enum E {{ A = \"a\" }}\nlet r = attempt(() => {{ {body} }})\nr");
+            let result = eval_src(&source).expect("TypeError from enum rebind is recoverable");
+            let object = result.as_struct().expect("attempt result").borrow();
+            assert_eq!(object.get("ok").and_then(Value::as_bool), Some(false));
+            let error = object.get("error").and_then(Value::as_struct).expect("error").borrow();
+            assert_eq!(error.get("class").and_then(Value::as_str), Some("TypeError"));
+        }
+        let span = Span::START;
+        assert!(Interp::attempt_recoverable(&type_error(
+            TypeMsg::ImportRebind { name: "m".into() }, span
+        )));
+        // 负控：全局终止/容量/递归仍不可吞。
+        assert!(!Interp::attempt_recoverable(&crate::error::execution_limit(
+            crate::error::ExecutionLimitReason::StepBudget, span
+        )));
+        assert!(!Interp::attempt_recoverable(&overflow(span, OverflowMsg::Capacity)));
+        assert!(!Interp::attempt_recoverable(&recursion(10001, RECURSION_LIMIT, span)));
+    }
+
+    #[test]
+    fn v2_named_arg_edge_counts_and_shadowing() {
+        let too_many = eval_src("fn f(a) { a }\nf(1, 2, a: 3)").unwrap_err();
+        assert_eq!(too_many.class_name(), "TypeError");
+        assert!(too_many.message().contains("得到 2"));
+        assert_eq!(eval_src("fn len(x) { x * 2 }\nlen(x: 3)").unwrap().to_string(), "6");
+        let pipe_missing = eval_src("fn f(a, b, c) { a + b + c }\n1 |> f(a: 2)").unwrap_err();
+        assert_eq!(pipe_missing.class_name(), "TypeError");
+        assert!(pipe_missing.message().contains("得到 2"));
+        assert_eq!(
+            eval_src("let x = 1\n1 |> x(a: 1)").unwrap_err().class_name(),
+            "TypeError"
+        );
+    }
+
+    #[test]
+    fn v2_named_args_evaluate_positional_then_pipe_then_named() {
+        assert_eq!(
+            eval_src("var log = []\nfn tag(t) { log = push(t, log)\n t }\nfn f(a, c) { 0 }\nf(tag(\"p\"), c: tag(\"n\"))\nlog")
+                .unwrap().to_string(),
+            "[\"p\", \"n\"]"
+        );
+        assert_eq!(
+            eval_src("var log = []\nfn tag(t) { log = push(t, log)\n t }\nfn f(c, b) { 0 }\ntag(\"p\") |> f(c: tag(\"n\"))\nlog")
+                .unwrap().to_string(),
+            "[\"p\", \"n\"]"
+        );
+    }
+
+    #[test]
+    fn v2_switch_scrutinee_once_and_pipe_rhs_error() {
+        assert_eq!(
+            eval_src("var n = 0\nfn next() { n += 1\n n }\nswitch next() {\ncase 1 { 10 }\ndefault { 0 }\n}\nn")
+                .unwrap().to_string(),
+            "1"
+        );
+        let err = eval_src("let x = 1\n1 |> x(a: 1)").unwrap_err();
+        assert_eq!(err.class_name(), "TypeError");
+        assert_eq!(err.message(), "管道右侧必须是函数，得到 int");
+    }
+
+    #[test]
+    fn v2_graph_defense_recurses_debug_scope_and_enum_export() {
+        on_eval_stack(|| {
+            let g = super::t16_c_tests::graph(&[";\nlet x = 1\n;\nexport x"]);
+            let out = eval_graph_traced_on_thread_with_args(&g, &[]).unwrap();
+            assert!(out.result.is_ok());
+            let g = super::t16_c_tests::graph(&["enum E { A = \"a\" }\nexport E"]);
+            let out = eval_graph_traced_on_thread_with_args(&g, &[]).unwrap();
+            assert!(out.result.is_ok());
+            let g = super::t16_c_tests::graph(&["enum E { A = \"a\" }\nE.A"]);
+            let out = eval_graph_traced_on_thread_with_args(&g, &[]).unwrap();
+            assert_eq!(out.result.unwrap().to_string(), "a");
+            let g = super::t16_c_tests::graph(&[
+                "import lib from \"./lib.lfz\"\n;\nlet lib = 1\n;\n1",
+                "let n = 1",
+            ]);
+            assert!(matches!(
+                eval_graph_traced_on_thread_with_args(&g, &[]),
+                Err(GraphExecutionError::InvalidGraph { .. })
+            ));
+        });
+    }
+
+    #[test]
+    fn v2_debug_scope_does_not_consume_extra_step() {
+        let program = parsed(";\n;");
+        let limits = EvalLimits { max_steps: Some(0), ..EvalLimits::default() };
+        let out = eval_module_traced_on_thread_with_args_and_limits(&program, &[], limits);
+        assert!(out.result.is_ok(), "{:?}", out.result);
+    }
+
+    #[test]
+    fn v2_debug_scope_value_a1_and_barrier_stack() {
+        assert_eq!(eval_src(";\n1\n;").unwrap().to_string(), "1");
+        assert_eq!(
+            eval_src("var seen = 0\nwhile seen < 1 {\n;\nlet t = 1\n;\nseen += 1\n}\nt")
+                .unwrap_err().class_name(),
+            "NameError"
+        );
+        let mut interp = Interp::new();
+        let journal = Rc::new(RefCell::new(Journal::new(Rc::from("x.lfz"))));
+        interp.debug.push(DebugEntry::Region(Rc::clone(&journal)));
+        interp.debug.push(DebugEntry::Barrier);
+        interp.debug_write("x", &Value::Int(1), &Arc::from("top"));
+        assert!(journal.borrow().order.is_empty());
+        interp.debug.pop();
+        interp.debug_write("x", &Value::Int(1), &Arc::from("top"));
+        assert_eq!(journal.borrow().order.len(), 1);
     }
 }
