@@ -47,3 +47,4 @@
 
 2026-12-04：删除 `JOURNAL.md` 末尾多余空行（保留单换行），`git -c core.whitespace=cr-at-eol diff --check -- .opencode/team/agents/docs-writer/JOURNAL.md` exit 0。
 2026-12-04：`records-csv.md` 页头已分开标注 V2 候选 02 与 T30 历史基线，明确 CSV 主示例未在候选 02 重跑；`git diff --check` 该文件 exit 0。
+2026-12-05：`README.md` 与 `docs/guide/README.md` 当前状态改为 V2.0.0 已发布（本地 tag `v2.0.0`、`dist/lfz.exe`=候选02、825/248、R304 OPEN 16/19），T30/T29/T14/T12 历史 dist 标历史；两文件 diff-check exit 0。

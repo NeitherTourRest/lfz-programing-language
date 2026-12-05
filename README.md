@@ -1,12 +1,12 @@
 # LFZ 语言与解释器 — 程序设计课程作业
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-> 最后更新: 2026-12-04（V2 人类向指南） by docs-writer
+> 最后更新: 2026-12-05（V2.0.0 本地发布状态） by docs-writer
 > 仓库地址: https://github.com/NeitherTourRest/lfz-programing-language
 
 LFZ 是一个解释型通用脚本语言及其解释器，配套黑盒测试、性能对比、人/AI 开发指南与 Agent 开发应用。项目由 14 名 opencode AI 开发团队协作完成。
 
-## V2 语言身份（候选 02，未发布）
+## V2.0.0 已发布（2026-12-04，本地 tag，未 push）
 
 V2 把 v1 的 `;;` 全量变量快照改为**调试范围** `; … ;`，并新增三项语言能力：
 
@@ -19,26 +19,28 @@ V2 把 v1 的 `;;` 全量变量快照改为**调试范围** `; … ;`，并新�
 
 权威规范见 [V2 契约](docs/spec/V2-contract.md) 与 `docs/spec/` 三份 spec 的 §31–§33；人类向讲解见 [开发者指南](docs/guide/README.md)、[语言参考](docs/guide/reference.md) 与 [单页教程](docs/guide/lfz-tutorial.html)。
 
-> 本节示例在 V2 最终候选 `Temp/V2/candidate-02/lfz.exe`（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）上实跑；官方回归为 Rust **825/825**、黑盒 **248/248**（见 [候选 02 报告](docs/reports/V2-candidate-02.md)）。证据见 [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)。该候选**不是正式发布**，`dist/lfz.exe` 仍是 T30 候选 02；本轮**未测量** V2 性能或 Agent 收益。
+> 发布物：`dist/lfz.exe` 由 V2 候选 02 同字节复制（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）。本地 annotated tag **`v2.0.0`**（tag 对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`），**未 push**。回归为 Rust **825/825**、黑盒 **248/248**；发布复跑证据见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)，示例证据见 [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)。
+>
+> **性能口径**：R304 **OPEN**（两完整窗均 **16/19**，A 窗 16 PASS/0 ENV/3 FAIL、B 窗 16 PASS/2 ENV/1 FAIL；没有一项在两窗同时 FAIL，但绝对门槛未达）。**不宣称 19/19 或“全面提速”**。详见 [V2 最终验收](docs/reports/V2-final-verification.md) 与 [R304 最终复验](docs/reports/V2-performance-final.md)。
 
-## T30 记录解构与 CSV 内置（固定候选 02，未发布）
+## T30 记录解构与 CSV 内置（历史能力，已在 V2 中保留）
 
-本轮在隔离工作区加入两项面向脚本的能力，用于编写更防错的 CSV→JSON 脚本：
+T30 轮次在隔离工作区加入两项面向脚本的能力，用于编写更防错的 CSV→JSON 脚本：
 
 - **检查型记录解构**：`let {name: int|float|string|bool} = structExpr`。右值单次求值，按字段书写序精确检查四种类型，不做隐式转换；缺字段报 `FieldError`、类型不符报 `TypeError`（位置都在字段名）；全部通过才一次发布，失败不半发布。
 - **CSV 内置**：`csvRead(path)` 全量返回 struct 数组，字段值全为 `string`；`csvGroupSum(config, path)` 在配置预检（四键 + 路径，先于 IO）后按 `whereField/equals` 精确筛选，只解析匹配行的 `i64` 金额并按 `groupField` 分组求和，返回分组 struct；`jsonStringify` 按 UTF-8 字节键序输出确定性 JSON。
 
 示例、边界与常见错误见 [记录解构与 CSV 指南](docs/guide/records-csv.md)，实跑证据见 [T30 人类指南证据](docs/reports/T30-human-guide-evidence.md)，权威细则见 [T30 契约](docs/spec/T30-contract.md)，订单示范见 [t30_orders](app/t30_orders/README.md)。
 
-> 上述示例在固定功能候选 `Temp/T30/functional-candidate-02/lfz.exe`（1,209,344 bytes，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`）上实跑。该候选**不是正式发布**，本轮**未测量** LFZ 性能或 Agent 收益；本节不声明任何性能优势或硬实时保证。
+> **历史证据**：上述示例在 T30 固定功能候选 `Temp/T30/functional-candidate-02/lfz.exe`（1,209,344 bytes，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`）上实跑；该候选是**历史基线**，不是当前发布物。V2 保留记录解构与 CSV 内置，当前 `dist/lfz.exe` 为 V2.0.0（候选 02）。
 
-## 当前候选 T29（2026-11-21）
+## T29 历史候选（2026-11-21）
 
-当前候选包含 T27 的 `findIndex(predicate, array)` 首次匹配查找、T28 的独占数组追加缓冲复用和 T29 的高阶函数回调参数帧复用。`findIndex` 返回零基索引，未命中返回 `nil`。循环中的 `xs = push(item, xs)` 可复用独占数组的底层缓冲，已有别名的数组仍保留浅复制行为。回调返回的闭包保有各次调用独立的参数绑定。[findIndex 与 JSON 路由](docs/reports/T27-find-index.md) · [数组追加](docs/reports/T28-array-append.md) · [回调帧实现与实测](docs/reports/T29-callback-frames.md)
+T29 历史候选包含 T27 的 `findIndex(predicate, array)` 首次匹配查找、T28 的独占数组追加缓冲复用和 T29 的高阶函数回调参数帧复用。`findIndex` 返回零基索引，未命中返回 `nil`。循环中的 `xs = push(item, xs)` 可复用独占数组的底层缓冲，已有别名的数组仍保留浅复制行为。回调返回的闭包保有各次调用独立的参数绑定。[findIndex 与 JSON 路由](docs/reports/T27-find-index.md) · [数组追加](docs/reports/T28-array-append.md) · [回调帧实现与实测](docs/reports/T29-callback-frames.md)
 
 T29 通过 726 项 Rust release 测试、182 项 LFZ 黑盒、17 套既有回归、37 项 REPL 和 27 项格式化测试。JSON 路由 9 项、交互式 JSON 应用 6 项、人类指南 3 项和 AI 指南 4 项实跑通过，十组独立差分的退出码与双通道逐字节一致。正式窗口由独立审核重算，R304 原 19 条固定绝对线、原 struct 降时目标及九项 JSON/CLI 能力均通过。`struct_ops 8000` 中位 15.2285 ms，相对原基线下降约 82.98%。结论限定于本机同窗整体进程耗时。[独立验收](docs/reports/T29-independent-verification.md) · [归档离线复核](docs/reports/T29-independent-evidence/offline-audit.py)
 
-本地 `dist/lfz.exe` 已切换为 1137664 字节的 T29 候选，SHA256 `f0d483f7a0cbf2d9c45da5bd684327f8ac177ac4c2378e23230eba86d29a4ed9`。候选源码与产物、基准原始输入均有精确字节归档。当前交付为候选，无正式发布或新标签。[候选 ZIP](benchmarks/t29/results/candidate-snapshot.zip) · [候选指纹](benchmarks/t29/results/candidate-snapshot.json) · [基准输入 ZIP](benchmarks/t29/results/benchmark-inputs.zip)
+T29 历史记录：当时 `dist/lfz.exe` 为 1137664 字节的 T29 候选，SHA256 `f0d483f7a0cbf2d9c45da5bd684327f8ac177ac4c2378e23230eba86d29a4ed9`。候选源码与产物、基准原始输入均有精确字节归档。该节为历史，非当前发布物。[候选 ZIP](benchmarks/t29/results/candidate-snapshot.zip) · [候选指纹](benchmarks/t29/results/candidate-snapshot.json) · [基准输入 ZIP](benchmarks/t29/results/benchmark-inputs.zip)
 
 ### Linux 兼容性实测（2026-12-01）
 
@@ -68,7 +70,7 @@ T20 留下的普通 Windows 控制台中文验证现已完成。同一 T21 候�
 
 Windows 候选 `76ac4cb51fe8ff1a67cd697540e483f50759e4fd67dce00636781481d492f11e`（1117184 字节）通过独立 715 项 Rust 测试、23 项自编见证和全部旧回归（含 REPL 37 项）。公开 27 项与人类指南 2 项也通过。192 个库内样本中，173 个合法输入的输出与原件一致且幂等，19 个拒绝样本输出诊断且 stdout 为空。旧版对照可用 T20 候选 ZIP 内的 exe，或本地 `Temp/T21-release/lfz-T20-a545d0.exe`。[独立验收](docs/reports/T21-independent-verification.md) · [候选指纹](docs/reports/T21-release-evidence/archive-verification.json)
 
-T21 交付 1.4.0 候选，无新性能窗口或正式标签。中文终端渲染的后续结果见上方 T22。
+T21 历史交付为 1.4.0 候选，无新性能窗口或正式标签。中文终端渲染的后续结果见上方 T22。
 
 ## T20 历史交互式 REPL 与 Agent v3（2026-11-11）
 
@@ -94,7 +96,7 @@ T19 候选有 76 个内置函数和 13 类错误，新增 `forEachLine(callback,
 
 ## T18-B 历史Windows HTTP候选（绑定18d328）
 
-当前1.4.0候选、75内置/13错误类，新增`httpRequest(method,url,headers,body,timeoutMs,maxResponseBytes)`，默认禁用，仅本次run的`--allow-http`显式授权；与子进程权限独立。Windows WinHTTP后端已验，非Windows受控Unsupported。HTTP状态404/500是正常响应，调用者检查status；不自动重定向、代理、cookie回发、认证或应用重试。
+T18-B 历史候选为 1.4.0、75内置/13错误类，新增`httpRequest(method,url,headers,body,timeoutMs,maxResponseBytes)`，默认禁用，仅本次run的`--allow-http`显式授权；与子进程权限独立。Windows WinHTTP后端已验，非Windows受控Unsupported。HTTP状态404/500是正常响应，调用者检查status；不自动重定向、代理、cookie回发、认证或应用重试。
 
 最终产物1029120B，SHA256 `18d328d9e48780f8e6ae638f9ad24f53186d94f2207ca24da8928cbbba0d0916`；[递归源码/测试/exe归档](docs/reports/T18-B-release-evidence/build.json)冻结28成员。[最终独立报告](docs/reports/T18-B-independent-verification.md)：667 harness、HTTP公开49、httpplan7、独立请求11以及全部旧回归通过；人指南21/AI25分别为作者实跑，不虚增独立计数。首4normal及补充40真实race、失败和修复过程均保留证据。
 
@@ -104,7 +106,7 @@ T19 候选有 76 个内置函数和 13 类错误，新增 `forEachLine(callback,
 
 ## T18-A 历史Windows受控子进程候选（绑定409371）
 
-当前1.4.0候选、74内置/13错误类，新增`exec(argv, timeoutMs, maxOutputBytes)`，默认禁用，仅显式`--allow-process`启用本session能力。只接受显式绝对.exe，不搜索PATH或隐式拼shell；用户仍可显式选择shell，不视为安全沙箱。Windows后端已验收，非Windows受控Unsupported，不声称跨平台已实现。
+T18-A 历史候选为 1.4.0、74内置/13错误类，新增`exec(argv, timeoutMs, maxOutputBytes)`，默认禁用，仅显式`--allow-process`启用本session能力。只接受显式绝对.exe，不搜索PATH或隐式拼shell；用户仍可显式选择shell，不视为安全沙箱。Windows后端已验收，非Windows受控Unsupported，不声称跨平台已实现。
 
 最终快照984064B、SHA256 `4093714b2dc61bb72dbc4f43db67a798a9bcaf152ad33a11d4d7457d1f7d9c86`，[递归源码/测试/exe归档](docs/reports/T18-A-release-evidence/build.json)冻结26成员，包含Windows后端及fixture源码。[最终独立验收](docs/reports/T18-A-independent-verification.md)追加PASS：649 harness、公开45、toolplan7、自编真实进程12、旧全部回归（含T17公开134/预算app40、C公开29/app33）通过；人指南22/AI26为分列作者实跑。
 
@@ -153,7 +155,7 @@ R304仍OPEN，无本批性能计时，不打正式标签、不移动旧标签与
 
 ## T15 历史受控错误恢复候选（绑定1a5a）
 
-当前项目内解释器仍为1.4.0候选，**73内置**，新增`attempt(f)`；target/dist均782848B，SHA256 `1a5a3d1c650440929bb599961763573def8b56d33811a8f266688246ac63dd6c`。[构建指纹](docs/reports/T15-release-evidence/build.json)保全当前源码/Cargo与精确产物。[最终独立功能验收](docs/reports/T15-independent-verification.md)已通过：549 release harness、178官方黑盒（包含在旧CLI91 full内）、attempt公开13、check117、旧应用37+11、新jsonbatch38、旧JSON/argv140及额外38独立进程全部PASS。人类指南20/20、AI示例25/25为各作者实跑结果，与独立验收分列，不累加重叠用例。
+T15 历史记录：当时项目内解释器为 1.4.0 候选，**73内置**，新增`attempt(f)`；target/dist均782848B，SHA256 `1a5a3d1c650440929bb599961763573def8b56d33811a8f266688246ac63dd6c`。[构建指纹](docs/reports/T15-release-evidence/build.json)保全当时源码/Cargo与精确产物。[最终独立功能验收](docs/reports/T15-independent-verification.md)已通过：549 release harness、178官方黑盒（包含在旧CLI91 full内）、attempt公开13、check117、旧应用37+11、新jsonbatch38、旧JSON/argv140及额外38独立进程全部PASS。人类指南20/20、AI示例25/25为各作者实跑结果，与独立验收分列，不累加重叠用例。
 
 `attempt`接收零参数函数并调用一次，返回`ok/value/error`三字段struct；成功nil与失败有明确区分。仅恢复规定的业务错误及整数越界，保留完整错误消息、位置和traceback。语法/前导错误、递归超限、容量溢出及宿主panic/abort/分配失败不被捕获；参数求值及attempt自身校验在恢复边界之外。它不回滚已发生的容器/cell修改、文件写入、输出或随机状态，不是事务或资源隔离。详见[契约§18](docs/spec/semantics.md)与[实现](docs/reports/T15-runtime.md)。
 
@@ -169,7 +171,7 @@ R-304仍OPEN，本轮不做T15性能计时，不把T12/T13旧成绩当当前二�
 
 ## T14 历史非执行前端检查候选（绑定83f56）
 
-项目内当前 `dist/lfz.exe` 为1.4.0候选、774656B，SHA256 `83f56a194e216862c45377f4c3971b085744a7ba2363163e1edac6af5e85ac79`；[构建来源与源码指纹](docs/reports/T14-release-evidence/build.json)已保全。[最终独立验收](docs/reports/T14-independent-verification.md)已通过：542项release测试、新check公开117/117、旧CLI91/91（内含166官方黑盒）、应用37+11、旧独立140及本轮自编57见证全部PASS。人类指南27/27、AI示例27/27作者实跑通过；作者证据与独立验证分别记录，不合并虚增计数。
+T14 历史记录：当时 `dist/lfz.exe` 为1.4.0候选、774656B，SHA256 `83f56a194e216862c45377f4c3971b085744a7ba2363163e1edac6af5e85ac79`；[构建来源与源码指纹](docs/reports/T14-release-evidence/build.json)已保全。[最终独立验收](docs/reports/T14-independent-verification.md)已通过：542项release测试、新check公开117/117、旧CLI91/91（内含166官方黑盒）、应用37+11、旧独立140及本轮自编57见证全部PASS。人类指南27/27、AI示例27/27作者实跑通过；作者证据与独立验证分别记录，不合并虚增计数。
 
 ```powershell
 ./dist/lfz.exe check examples/hello.lfz
@@ -184,7 +186,7 @@ T13两项省分配生产优化因唯一性能窗口有回归而拒收，已恢�
 
 ## T12 历史候选工作快照（以下计数绑定47ED，不代表当前T14）
 
-当前源码与项目内构建版本为 **1.4.0 候选工作快照、72 内置，非正式发布**；不创建 `v1.4.0` 标签，旧 `v1.3.0` 不移动。最终47ED二进制的功能已独立复验通过：522项Rust release、166项黑盒、91项进程检查、应用37+11项、140个自编witness，另16个旧新差分覆盖8类while范围，stdout/stderr/exit逐字节一致。R-304 保持开放：19 项原绝对性能线中 15 项达线、3 项环境不确定、1 项未通过。源码和完整成功/失败证据可作为候选 checkpoint 提交保存，不代表整体效率或正式版本验收完成。
+T12 历史工作快照为 **1.4.0 候选、72 内置，非正式发布**；当时不创建 `v1.4.0` 标签，旧 `v1.3.0` 不移动。最终47ED二进制的功能已独立复验通过：522项Rust release、166项黑盒、91项进程检查、应用37+11项、140个自编witness，另16个旧新差分覆盖8类while范围，stdout/stderr/exit逐字节一致。R-304 保持开放：19 项原绝对性能线中 15 项达线、3 项环境不确定、1 项未通过。源码和完整成功/失败证据可作为候选 checkpoint 提交保存，不代表整体效率或正式版本验收完成。
 
 - `argv()` 与 `--` 脚本参数，支持空字符串、Unicode 和字面量选项；`-e CODE`、stdin 源码入口方便 Agent 直接执行片段。
 - `jsonParse` / `jsonStringify`：精确 i64、有限浮点、Unicode、严格重复键检查、有界深度和环拒绝；struct 数据面按 UTF-8 键序输出确定性 JSON。
@@ -208,7 +210,20 @@ T13两项省分配生产优化因唯一性能窗口有回归而拒收，已恢�
 
 > **本 README 由 release-manager 在每个阶段里程碑实时更新**，以反映最新交付状态、Git 基线与版本标签。
 
-## T12 当前功能验证（不等同于最终发布验收）
+## 当前 V2.0.0 发布物验证
+
+| 项 | 命令/来源 | 结果 |
+| -- | -- | -- |
+| 版本 | `dist\lfz.exe --version` | `lfz 2.0.0`（exit 0） |
+| dist | `dist\lfz.exe` | **1,488,384 B**，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`；由候选 02 同字节复制 |
+| Rust 回归 | 候选 02 官方报告 | **825/825** |
+| 黑盒 | `dist\lfz.exe test` | **248/248**，exit 0 |
+| 性能 | R304 两完整窗 | **OPEN，16/19**；无稳定 FAIL，不宣称 19/19 或全面提速 |
+| 标签 | `git tag` | annotated `v2.0.0`（对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`；本地 tag，未 push） |
+
+> 发布复跑见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)；详细验收见 [V2 最终验收](docs/reports/V2-final-verification.md) 与 [R304 最终复验](docs/reports/V2-performance-final.md)。
+
+## T12 历史功能验证（候选 47ED，非当前）
 | 项 | 命令 | 实测结果 |
 | -- | -- | -- |
 | 构建 | `cargo build --release` | **exit 0**（仅 std；本机 rustup 路径 canonicalize 提示，不宣称零 warning） |
@@ -216,7 +231,7 @@ T13两项省分配生产优化因唯一性能窗口有回归而拒收，已恢�
 | 黑盒测试 | `cargo run -- test` | **166 个用例，通过 166，失败 0，错误 0**（exit 0，一个命令跑全部） |
 | 端到端 | `cargo run -- run examples/hello.lfz` | `Hello, LFZ!`（exit 0） |
 | 应用 | `cargo run -- run app/sortviz.lfz` | exit 0；**5 算法**全部 `[校验通过]`；**362 行**，150 次排序自测无失败 |
-| 最终候选构建 | `dist\lfz.exe` | **759808 B**（`lfz 1.4.0`，release opt-level=2；与 target/release 同 hash，非正式发布） |
+| T12 历史候选构建 | `dist\lfz.exe`（当时） | **759808 B**（`lfz 1.4.0`，release opt-level=2）；**历史记录，非当前发布物** |
 
 > **T11 / v1.3.0 历史发布基线**：当轮已实现 15 个新内置（总计 69）与 `range(lo, hi)`，含获用户追认的 `readFile` / `writeFile` / `appendFile`。独立定向验证 74/74，runner 干净工作目录 130/130；详见 [T11-v11-reverification.md](docs/reports/T11-v11-reverification.md)。用户已授权改用新八题建立 v2 基线，正式首轮结果见下方报告；历史 2/8 保留且不作跨题集提升比较。Cargo 版本仍为 1.0.1，`v1.3.0` 交付里程碑包含上述已验收实现、测试与 v2 正式首轮证据；Git 附注标签为发布凭据，解释器版本保持 1.0.1。
 >
