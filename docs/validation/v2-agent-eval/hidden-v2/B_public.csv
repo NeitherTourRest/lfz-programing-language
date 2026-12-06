@@ -1,0 +1,4 @@
+ticket,state,event
+B1,open,assign
+B2,assigned,resolve
+B3,open,cancel
