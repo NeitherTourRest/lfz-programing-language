@@ -531,3 +531,11 @@ cea78b7原始窗口，dist76ac4cb，684样本/19阈值/9能力/交付路径证�
 - 证据: 本文件 git diff --stat = 1 file, +2 行；plain `git diff --check` exit0、`-c core.whitespace=cr-at-eol diff --check` exit0、全仓 cr-at-eol diff-check exit0。
 - 决策: 只加限制说明，不改数字/结论；未改其它文件/未提交/未委派。
 - 阻塞: 无。
+
+## [2026-12-06] V2-final-verification.md §7 加 PPT 18 页审计注（不改结论/数字）
+- 来源: team-lead 轻量启动；答辩 PPT 验收后由 30 页优化为 18 页验收稿（SHA 02013D43…），§7 仍写 30 页。
+- 完成: 仅改 docs/reports/V2-final-verification.md 一处——§7 开头加“2026-12-06 审计注”：验收快照 PPT 为 30 页，后续答辩稿优化为 18 页（SHA-256 02013D43…），仅页数变化，评分项/提交物覆盖与指标/数据、功能 GO、R304 OPEN 不变。§7 原 SLIDE_COUNT=30 快照内容与其它章节未动。
+- 核实（只读）: 当前 docs/slides/LFZ-defense.pptx = 18 页、131,570 B、SHA 02013D43BDCBA6813AD4574C04B36E689A5A0E191CC2745B8E5F6512E1C59378（与团队声明一致）。
+- 证据: git diff --stat = 1 file, +2 行；plain `git diff --check` exit0、`-c core.whitespace=cr-at-eol diff --check` exit0、全仓 cr-at-eol diff-check exit0。
+- 决策: 只加页数变化说明，不改数字/结论；未改其它文件/未提交/未委派。
+- 阻塞: 无。

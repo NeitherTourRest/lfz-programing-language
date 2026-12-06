@@ -44,7 +44,7 @@ python -B app\t30_orders\verify.py --binary dist\lfz.exe
 | 5 | 开发指南 + AI 文档（评分项 4） | `README.md`、`docs/guide/**`、`.opencode/skills/lfz-programming/**` | 当前段绑 **candidate-02 / `lfz 2.0.0` / Rust 825 / 黑盒 248**；候选 02 上 69 次示例（66 exit0 + 3 预期失败）、AI 7 示例 + 24 负例复跑；证据 `V2-human-guide-evidence.md`、`V2-skill-evidence.md` | ✅ 齐备 |
 | 6 | Agent 应用源代码 + 开发记录（评分项 5） | `app/sortviz.lfz`（370 行，≥200）、`app/DEV_RECORD.md`（567 行）、`app/golden/{v1,v2}/`、`app/t30_orders/` | `verify_sortviz.py` → **16/16**、150 次排序 0 失败、golden 4,152/1,654 B 不变；`t30_orders` → **15/15**；V1 legacy 守卫拒绝候选 02 | ✅ 齐备 |
 | 7 | 所有工作的 Git 历史记录 | 本地 `.git/` + GitHub `origin`，分支 `v2-language-identity` | `git log --oneline 75faa0d..v2.0.0`：按关注点拆分的原子提交序列（分组见 §D）；annotated tag **`v2.0.0`**；`v1.4.0` 未移动 | ✅ 齐备（已 push origin） |
-| 8 | 系统介绍 PPT | `docs/slides/LFZ-defense.pptx`（**30 页**，148,367 B）+ `demo-script.md` + `qa-prep.md`（37 问） | python-pptx 可开；含候选 02 SHA、825、248、R304 两窗 16/19 OPEN；T30 标注为历史 | ✅ 齐备（未视觉目检 / 未导出 PDF） |
+| 8 | 系统介绍 PPT | `docs/slides/LFZ-defense.pptx`（**18 页（验收稿）**，131,570 B）+ `demo-script.md` + `qa-prep.md`（21 问）+ `acceptance-outline.md` | python-pptx 可开；含候选 02 SHA、825、248、R304 两窗 16/19 OPEN；T30 标注为历史 | ✅ 齐备（未视觉目检 / 未导出 PDF） |
 
 ### C. 测试 / 性能 / 文档结论（引用报告，不重下验收）
 
@@ -84,7 +84,7 @@ docs(reports)    V2.0.0 交付清单（本节）
 | V2-G2 | **T25 残余** | 无范围 `numeric_while`/`map_callback` 优于基线，但 `recursion` ≈1.184、`noop` ≈1.188 仍慢；有范围 O(k) 非严格线性（k=4000/8000 均 7/7 更慢）；限当前回调策略。 |
 | V2-G3 | **V2 Agent 对照未跑** | 无新旧指南 Agent 班测，不得宣称 Agent 防错收益（T30 对照为历史：未证实收益）。 |
 | V2-G4 | **Linux 未跑** | V2 全部结论为 Windows 本机；跨平台未验证，不得外推。 |
-| V2-G5 | **PPT 未视觉目检 / 未导出 PDF** | 30 页结构/文本断言通过；版式、字体与投影需答辩前人工目检并导出 PDF 备份。 |
+| V2-G5 | **PPT 未视觉目检 / 未导出 PDF** | 18 页结构/文本断言通过；版式、字体与投影需答辩前人工目检并导出 PDF 备份。 |
 | V2-G6 | **dist / Temp 不入库** | `dist/`、`Temp/` 被忽略；交付包须附带 `dist/lfz.exe`（SHA 同上）或由候选 02 复制。 |
 | V2-G7 | **t30_orders 默认已改候选 02** | 应用默认 `EXPECTED_SHA` 已改为候选 02（`7088db02…`），裸命令即可复跑；审计 v1.4.0 历史需显式传旧 SHA（`e7c2cd40…`）。 |
 | V2-G8 | **CSV 历史基线归档** | `docs/guide/records-csv.md` 的 CSV 主示例为 **T30 历史基线**，归档在 `dist/archive/lfz-v1.4.0.exe`；V2 未改 CSV 内置，V2 相关 REPL 片段已在候选 02 复跑。 |

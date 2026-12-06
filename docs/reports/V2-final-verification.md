@@ -178,6 +178,8 @@ legacy V1 守卫：verify_sortviz.py --legacy-v1-exe <cand02>
 
 ## 7. 任务项 7 — PPT
 
+> **2026-12-06 审计注**：本报告验收快照的 PPT 为 **30 页**；后续答辩稿已优化为 **18 页**（`docs/slides/LFZ-defense.pptx`，SHA-256 `02013D43…`）——仅页数变化，评分项/提交物覆盖与指标/数据、功能 GO、R304 OPEN 结论均不变。
+
 python-pptx 可打开 `docs/slides/LFZ-defense.pptx`（148,158 B）：
 
 ```

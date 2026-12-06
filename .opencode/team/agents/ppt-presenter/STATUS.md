@@ -2,7 +2,7 @@
 > 最后更新: 2026-12-06 by ppt-presenter
 
 ## 当前状态
-**答辩包已改为使用 `dist\lfz.exe`，不再依赖已清理的 `Temp/V2`。** 演示命令中的 `Temp\V2\candidate-02\lfz.exe` 全部改为 **`dist\lfz.exe`**（V2.0.0，1,488,384 B，SHA `7088db02…5fbd39`）；演示临时目录改为 **`Temp\demo`**（可由 `New-Item` 重建）；QA 中已删除的 `Temp/V2/tooling/test-json.tsv` 证据改引 `docs/reports/V2-candidate-02.md` 与 `tests/evidence/2026-12-04-v2/`（历史）。「指南已同步 V2」修正保留；R304 OPEN、V2 Agent 未对照、Linux 未跑、未视觉/PDF 等真实缺口未改。
+**答辩 PPT 已从 30 页流程稿重构为 18 页验收稿。** 删除 T30 历史页、R304/T25 深挖、Agent 评测历史、14 角色流程、跨平台、重复性能页；保留现有视觉主题/16:9，重点改为「task-info 基础要求 + V2 亮点 + 现场演示」。新增 P14 GUI Studio 截图页、P15 现场演示页；P2/P16 覆盖 5 个评分项 + 8 项提交物；P17 保留真实边界（R304 OPEN、825 未复跑、V2 Agent 未对照、Linux 未跑、未目检/PDF）。同步重写 demo-script（18 页地图 + 7 条现场命令）与 QA（21 问，聚焦基础/亮点/测试/性能/应用/指南/Git）。
 
 ## 进行中
 - （无）
@@ -10,44 +10,44 @@
 ## 产出（本次）
 | 文件 | 大小 | SHA-256 | 说明 |
 |---|---:|---|---|
-| `docs/slides/LFZ-defense.pptx` | 148,367 B | `A761A59E129EB5ABAA57A2F796CE5748EEA4C7D0BD91F0E622E72BE86A4CAE2B` | **30 页**、16:9；P12 `$lfz=dist\lfz.exe` + `Temp\demo`；P22/P28/P29 保留「指南已同步 V2」 |
-| `docs/slides/demo-script.md` | 24,955 B | `5D9F349748DC9A34D1856F1CA56C93FFEE5EFD7B58E801ECECEBCF524CB17C2B` | 全部演示命令改 `dist\lfz.exe` / `Temp\demo`；18 次 dist 实跑转录 |
-| `docs/slides/qa-prep.md` | 44,922 B | `3870BCA42E3E142B00CE45942B39BDC70F94F4FB56B178375D2DA13B23FDFB0A` | Q14 改 `dist\lfz.exe`；Q11 旧证据改引报告/evidence；指南同步保留 |
+| `docs/slides/LFZ-defense.pptx` | 131,570 B | `02013D43BDCBA6813AD4574C04B36E689A5A0E191CC2745B8E5F6512E1C59378` | **18 页**、16:9；含 GUI 截图；页脚 2–18 连续 |
+| `docs/slides/demo-script.md` | 11,390 B | `40B0371C232931142BDA33DFBC76AC52790BDA18F79BB2D24A5D9A3CFBF4C16A` | 18 页地图 + 7 条 dist 命令；每步真实输出/回退 |
+| `docs/slides/qa-prep.md` | 17,644 B | `0075D478A380D6AF52E15B639CF91B28BFB0846A8DC85CC738B2BB7023AB699D` | **21 问**；基础/V2/测试/性能/应用/指南/Git；少团队流程 |
 
-**PPT 页序（30 页，未变）**：
-1 标题｜2 评分地图｜3 背景｜4 五大特色+#42｜5 V2 四项增量｜6 调试范围 A1｜7 调试范围边界｜8 enum+switch｜9 命名实参｜10 T30 能力仍在｜11 解释器架构｜12 现场演示（dist）｜13 T29 历史质量｜14 V2 测试 825/248｜15 V2 R304 16/19 OPEN｜16 V2 T25｜17 P6 历史性能｜18 T29 历史窗口｜19 性能根因｜20 T30 CSV 历史｜21 T30 R304 历史｜22 开发指南（已同步 V2）｜23 sortviz｜24 订单应用｜25 T30 Agent 负结论（历史）｜26 团队｜27 跨平台（T29）｜28 V2 限制与后续｜29 结论｜30 尾页。
+**18 页结构**：
+1 封面｜2 验收地图（5 评分项+8 提交物）｜3 LFZ 是什么（#42+代码）｜4 解释器 5 项基本功能｜5 调试范围（行车记录仪/A1）｜6 enum+switch 状态机｜7 命名实参+管道｜8 语言长处四词｜9 架构｜10 测试 248/248｜11 性能 4.54×/R304 OPEN｜12 指南人+AI｜13 Agent 应用 sortviz+订单｜14 更多 demo+GUI 截图｜**15 现场演示 6 条命令**｜16 8 提交物×5 评分项｜17 诚实边界｜18 结尾。
 
 ## 本次修改点
-- **PPT P12**：`$lfz = dist\lfz.exe`；`& $lfz run Temp\demo\debug_scope_on.lfz`；底注改「2026-12-06 dist\lfz.exe 实跑」；回退行改 `dist\lfz.exe`；notes 同步。
-- **demo-script**：全文件路径替换 `Temp\V2\candidate-02\lfz.exe`→`dist\lfz.exe`、`Temp\V2\demo`→`Temp\demo`；头部改为 2026-12-06 dist 实跑；§0.1 `New-Item Temp\demo`；证据表 18 条命令。
-- **qa-prep**：Q14 路径改 `dist\lfz.exe`；Q11 兜底话术改引 `V2-candidate-02.md` §3 与 `tests/evidence/2026-12-04-v2/`（历史），删除已删的 `Temp/V2/tooling/test-json.tsv`；Q35/Q36 保留「指南已同步 V2」。
-- **未改**：R304 OPEN/16/19、V2 Agent 未对照、Linux/macOS 未跑、未视觉/PDF 均保留。
+- **PPT 18 页重建**：从 30 页选择/克隆模板，删除 15 页流程/历史内容；P2 表改为 5 评分项 + 8 提交物 + 现场看什么；P14 加入 `app/gui/screenshot.png`；P15 为现场演示重点页；P16 一页收口 8 项/5 项。
+- **demo-script 重写**：18 页地图；7 条命令（version、test 248、debug_scope_story、state_machine、tic_tac_toe、sortviz、GUI）；真实输出与失败回退；全部 `dist\lfz.exe`。
+- **qa-prep 重写**：21 问；Q1–Q4 基础要求、Q5–Q9 V2 亮点、Q10–Q14 测试/性能、Q15–Q18 指南/应用/Git、Q19–Q21 现场/边界/GUI。
+- **保留真实缺口**：R304 OPEN 16/19；825 为 2026-12-04 verifier 重跑、本次无 Rust 未复跑；V2 Agent 未对照；Linux/macOS 未复跑；未视觉/PDF。
 
-## 实测证据（2026-12-06，dist\lfz.exe）
-- **dist 身份**：`dist\lfz.exe`，1,488,384 B，SHA `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`，exit 0。
-- **重跑 18 次**：version、hello、debug_scope_on/off、return、rich、enum、enum_missing、switch、switch_nomatch、named_args、named_args_builtin、semi_not_alone、check、orders、sortviz、`lfz test --json`，另 `run --json debug_scope_on`。
-- **关键输出**：hello `Hello, LFZ!`；A1 on 日志 + `x=2`，off 只 `x=2`；return `early=1` 无日志；enum `enum/paid/2/true`；enum_missing `FieldError` exit2；switch `f(a)=1/f(z)=0`；switch_nomatch `ValueError` exit2；named `Hello, LFZ!/Hi, V2!`；named_builtin `TypeError` exit2；`;` 非独占行 `SyntaxError` exit2；订单 **26 B** `{"东":10,"南":3,"西":5}` exit0；sortviz exit0；`lfz test --json` **248/248** exit0；check 零输出 exit0；`--json` stdout `{"ok":true}`。
-- **PPT 检查**：python-pptx `SLIDES=30`、16:9、ZIP `testzip()=None`、页脚 2–30 连续；`no_temp_v2=True`、`dist_in_slide12=True`、`no_temp_candidate=True`、`sync_v2=True`、候选 02 SHA/825/248/R304 OPEN/V2 Agent 未对照均 true；`validate.py --original 修改前PPT` → `All validations PASSED!`。
+## 实测证据（2026-12-06）
+- **dist**：`dist\lfz.exe` 1,488,384 B，SHA `7088DB02…5FBD39`，`lfz 2.0.0`。
+- **测试**：`dist\lfz.exe test --json` → **248/248**，exit 0。
+- **应用**：`verify_sortviz.py` → **16/16**；`t30_orders\verify.py` → **15/15**；sortviz 150 次 0 失败。
+- **demo**：`debug_scope_story`、`state_machine`、`tic_tac_toe`（1/4/2/5/3）、`sortviz` 均 exit 0；GUI 截图存在（1040×720）。
+- **PPT 检查**：python-pptx `SLIDES=18`、16:9、ZIP `testzip()=None`、无重复 ZIP 条目、页脚 2–18 连续；14 组断言 true（无 Temp/V2、无 ZS、无 19/19 全面提速、R304 OPEN、SHA、248、825、指南同步、GUI 图、8 项/5 项、现场演示）；`validate.py` PASS。
 - **diff-check**：`git -c core.whitespace=cr-at-eol diff --check -- docs/slides` exit 0（仅 LF/CRLF 提示）。
 
 ## 未做 / 不能声称
-- **未做视觉目检/PDF**（本机无 LibreOffice）；仅结构/文本/schema 检查。
-- **V2 R304 两窗 16/19、仍 OPEN**；T25 recursion/noop 残余；V2 CSV 窗口未重跑；**V2 Agent 未对照**；候选 02 仅 Windows。
+- **未做视觉目检/PDF**（本机无 LibreOffice）；只做结构/文本/schema 检查。
+- **R304 OPEN**（两窗 16/19）；**825 未在本次环境复跑**；**V2 Agent 未对照**；**Linux/macOS 未复跑**。
 - 未改 `src`/`tests`/`spec`/需求/看板/`docs guide`/`app`；未提交/委派。
 
 ## 阻塞 / 需要支持
 - （无硬阻塞）
-- **需答辩机**：目检 P12/P22/P28/P29 并导出 PDF。
-- **需 verifier**：R304 两窗作者自测待独立复算。
+- **需答辩机**：目检 18 页（尤其 P14 截图、P15 命令、P16 表格）并导出 PDF。
 
 ## 下一步计划
-1. 答辩机打开 `.pptx` 目检，导出 PDF。
-2. 按 `demo-script.md` 预演；所有命令从 `dist\lfz.exe` + `Temp\demo` 出发，现场可 `New-Item Temp\demo` 重建。
-3. 等 verifier 独立复算 R304 后再决定是否把「OPEN」改为最终结论。
+1. 答辩机打开 `.pptx` 目检字体/截图/表格，导出 PDF。
+2. 按 demo-script P15 预演 7 条命令，记录耗时；超时按 §4 压缩。
+3. 若 verifier 独立复算 R304，再更新 P11/P17；否则保持 OPEN。
 
 ## 关键经验（写给未来的自己）
-- **答辩命令不要依赖 Temp 下的候选副本**：`Temp/` 会被清理；固定用 `dist\lfz.exe`，演示文件放 `Temp\demo` 并允许重建。
-- **证据引用要指向提交物**：已删的 `Temp/V2/tooling/*` 不能再作为现场证据；改引 `docs/reports/V2-candidate-02.md` 与 `tests/evidence/2026-12-04-v2/`（历史）。
-- **指南同步状态会变**：README/docs/guide/SKILL 已同步 V2；统一话术「当前段已同步 V2；spec §31–33 仍是唯一权威」。
-- **只改过期断言/路径**：R304 OPEN、V2 Agent 未对照、Linux 未跑、未视觉/PDF 不得顺手改掉。
-- **PPT 改文本不改页数**：保存后 30 页、页脚连续、ZIP 无重复；`validate.py` PASS。
+- **验收稿不是流程稿**：18 页优先 task-info 基础要求 + 亮点 + 现场演示；团队/历史/T30 深挖删掉。
+- **现场页必须可执行**：全部 `dist\lfz.exe`，7 条命令，真实输出/回退；不依赖 Temp 候选。
+- **8 项/5 项一页收口**：P16 用左右两栏，不写流水账。
+- **诚实边界单独一页**：R304 OPEN、825 未复跑、Agent 未对照、Linux 未跑、未 PDF；不要混进“全部完成”。
+- **GUI 只是宿主**：P14 用截图 + 一句话说明业务逻辑仍在 LFZ；不宣称原生 GUI。

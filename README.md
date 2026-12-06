@@ -250,7 +250,7 @@ T12 历史工作快照为 **1.4.0 候选、72 内置，非正式发布**；当�
 | 5 | 开发指南（人 + AI） | `docs/guide/` + `docs/guide/ai/` + `.opencode/skills/lfz-programming/` | 4（20 分） |
 | 6 | 应用源代码 + 开发记录 | `app/sortviz.lfz`（**370 行**，`wc -l` 实测；5 算法；2026-12-06）+ `app/jsonflow.lfz` + `app/DEV_RECORD.md` | 5（30 分） |
 | 7 | Git 历史记录 | `.git/`（仓库历史 + 版本标签） | — |
-| 8 | 系统介绍 PPT | `docs/slides/`（`LFZ-defense.pptx` **30 页**，含 V2 调试范围/enum/switch/命名实参、R304 OPEN 与历史页 + `demo-script.md` + `qa-prep.md`） | — |
+| 8 | 系统介绍 PPT | `docs/slides/`（`LFZ-defense.pptx` **18 页（验收稿）**，含 V2 调试范围/enum/switch/命名实参、R304 OPEN 与历史页 + `demo-script.md` + `qa-prep.md`） | — |
 
 ## 验收与证据
 | 证据 | 位置 |
@@ -389,6 +389,8 @@ dist\lfz.exe run examples\demos\debug_scope_story.lfz
 `csv_report.lfz` 读取 `examples/demos/data/orders.csv`；猜数字与井字棋的示例输入见 [`examples/demos/README.md`](examples/demos/README.md)，可复现文档中的输出。
 
 > 想要窗口界面：运行 `python app\gui\lfz_studio.py`（Tkinter 宿主；每个 demo 仍由 LFZ 执行，截图见 `app/gui/screenshot.png`）。
+>
+> 验收展示大纲：docs/slides/acceptance-outline.md（15 分钟时间轴 + 现场命令 + 回退 + Q&A）。
 
 ## 许可证
 本项目采用 **MIT License**，全文见 [`LICENSE`](LICENSE)。

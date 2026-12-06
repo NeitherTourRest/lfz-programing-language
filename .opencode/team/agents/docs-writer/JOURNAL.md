@@ -218,3 +218,4 @@ team-lead 实跑最终候选 4816058d，check、主示例及预算终止 3/3。�
 - 2026-12-06：`docs/guide/architecture.md` 的 `.rs` 计数由 25 改 26（2026-12-06 实测），并补 `csv.rs` 职责行；该文件 diff-check exit 0。
 - 2026-12-06：README 交付索引/当前计数同步（src 26、tests 248、sortviz 370、PPT 30 页）；补 V2 审计口径与“趣味 Demo”；testing.md 改 248/2026-12-06；reference.md 修正结构体字面量写法；diff-check exit 0。
 - 2026-12-06：README“趣味 Demo”节补 Tkinter GUI 入口 `python app\gui\lfz_studio.py`；README diff-check exit 0。
+- 2026-12-06：README PPT 交付物页数 30→18（验收稿），并补验收大纲 `docs/slides/acceptance-outline.md`；README diff-check exit 0。

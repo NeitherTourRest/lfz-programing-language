@@ -1,5 +1,14 @@
 # ppt-presenter — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-06] 答辩 PPT 重构为 18 页验收稿 + 演示/QA 同步
+- 来源: 用户要求减少形式化内容，验收主要展示 task-info 基础要求 + 亮点，尽量现场演示
+- 完成: 30→18 页；删除 T30 历史/R304-T25 深挖/Agent 历史/14 角色/跨平台/重复性能。新结构：封面/验收地图/LFZ 是什么/解释器 5 项/调试范围/enum-switch/命名实参/语言长处/架构/测试 248/性能 4.54×+R304 OPEN/指南/应用/6 demo+GUI 截图/现场 6 条命令/8 项×5 项/边界/结尾。demo-script 与 QA 重写；QA 21 问。
+- 产出: `docs/slides/LFZ-defense.pptx` 18 页 131,570 B SHA `02013D43…E1C59378`；`demo-script.md` 11,390 B SHA `40B0371C…FBF4C16A`；`qa-prep.md` 17,644 B SHA `0075D478…3AB699D`。
+- 证据: dist `lfz 2.0.0`；test 248/248；sortviz 16/16；订单 15/15；debug_scope_story/state_machine/tic_tac_toe/sortviz exit0；GUI 截图 1040×720；PPT 18 页/16:9/ZIP_OK/页脚 2–18/14 组断言 true/validate PASS；diff-check exit 0。
+- 决策: 验收稿只留 task-info 基础 + V2 亮点 + 现场；T30 历史/R304 深挖不再单页；边界集中 P17，不夸大。
+- 下一步: 答辩机目检 P14 截图/P15 命令/P16 表格并导出 PDF；按 demo-script 预演。
+- 阻塞: 无硬阻塞；未视觉/PDF；R304 OPEN、825 本次未复跑、V2 Agent 未对照、Linux 未跑。
+
 ## [2026-12-06] 答辩包改用 dist\lfz.exe（Temp 清理后路径刷新）
 - 来源: team-lead 补充任务；Temp/ 已清理，答辩包仍用已删除的 Temp\V2\candidate-02 与 Temp\V2\demo
 - 完成: ① demo-script 全部演示命令 `Temp\V2\candidate-02\lfz.exe`→`dist\lfz.exe`、`Temp\V2\demo`→`Temp\demo`；头部改为 2026-12-06 dist 实跑；18 条命令重跑。② QA Q14 改 dist，Q11 旧证据改引 `V2-candidate-02.md` §3 与 `tests/evidence/2026-12-04-v2/`（历史）。③ PPT P12 `$lfz=dist\lfz.exe` + `Temp\demo`；保留 P22/P28/P29 的「指南已同步 V2」。
