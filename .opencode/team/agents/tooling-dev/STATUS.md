@@ -1,8 +1,11 @@
 # tooling-dev — 工作状态
-> 最后更新：2026-12-04 19:35 by tooling-dev
+> 最后更新：2026-12-06 by tooling-dev
+
+## 发布后补记（2026-12-06）
+V2.0.0 已由 release-manager 提交/tag/push：HEAD `b85e42a`（后续另有文档提交），tag `v2.0.0` 对象 `2a74af32…`→`e9b4519`，远端 `v2-language-identity` 已推送。`docs/reports/V2-candidate-02.md` 仅为候选构建快照，已加顶部补记并把“未提交、未打 tag”改为“快照时未提交；发布后已提交/tag/push”。最终发布状态以 `docs/reports/delivery-checklist.md` 顶部为准。
 
 ## 当前状态
-V2 candidate-02 已构建并验证：Cargo 版本对齐 `2.0.0`，候选 `lfz 2.0.0`；Rust 825/825、`lfz test` 248/248、旧 229 零丢失。源码已停写；未提交/未委派，未跑 R304/Agent，未改 tests/docs/app/skill/PPT。candidate-01 未覆盖。
+V2 candidate-02 已构建并验证：Cargo 版本对齐 `2.0.0`，候选 `lfz 2.0.0`；Rust 825/825、`lfz test` 248/248、旧 229 零丢失。源码已停写；未跑 R304/Agent，未改 tests/docs/app/skill/PPT。candidate-01 未覆盖。
 
 ## 本轮产出
 - 候选：`Temp/V2/candidate-02/lfz.exe`，**1,488,384 B**，SHA-256 **`7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`**；`--version` = `lfz 2.0.0`，exit 0。

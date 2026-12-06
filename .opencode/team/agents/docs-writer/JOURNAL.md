@@ -212,3 +212,6 @@ team-lead 实跑最终候选 4816058d，check、主示例及预算终止 3/3。�
 - 2026-12-04：修复 JOURNAL 末尾多余空行，`git -c core.whitespace=cr-at-eol diff --check -- .opencode/team/agents/docs-writer/JOURNAL.md` exit 0。
 - 2026-12-04：`records-csv.md` 页头分开标注 V2 候选 02 与 T30 历史基线，明确 CSV 主示例未在候选 02 重跑；该文件 diff-check exit 0。
 - 2026-12-05：`README.md` 与 `docs/guide/README.md` 当前状态改为 V2.0.0 已发布（本地 tag `v2.0.0`、`dist/lfz.exe`=候选02、825/248、R304 OPEN 16/19），历史 T30/T29/T14/T12 的 dist 数字标历史；两文件 diff-check exit 0。
+- 2026-12-06：`README.md` 与 `docs/guide/README.md` 的 V2 状态改为已推送 GitHub（4 分支 + `v1.4.0`/`v2.0.0` tags），删除“未 push”；两文件 diff-check exit 0。
+- 2026-12-06：`V2-human-guide-evidence.md` 加发布后补记，并把 §7 的 dist 表述改为“证据快照时为 T30、发布后已替换为 V2 候选02”；该文件 diff-check exit 0。
+- 2026-12-06：当前人类向文档的候选路径改为 `dist/lfz.exe` / `dist/archive/lfz-v1.4.0.exe`，records-csv 示例路径由 `Temp/T30-docs` 改为 `dist/`；所列文件 `git grep Temp/V2|Temp/T30` 为 0，diff-check exit 0。

@@ -515,3 +515,12 @@ cea78b7原始窗口，dist76ac4cb，684样本/19阈值/9能力/交付路径证�
 - 决策: 分层结论——功能/黑盒/应用/文档/数据 GO（可交付）；性能 R304 OPEN（两窗16/19，绝对门槛未达，无一项两窗均FAIL，重点回归已修复但仍 OPEN），不替 perf 宣称通过。交付前须 release-manager 提交V2(HEAD仍75faa0d,79M+45??)+打标签或标注未入库。残余：V2 Agent对照未跑、Linux未跑、PPT未目检/PDF、records-csv主示例仍绑T30、V2-blackbox §9陈旧“822”应825。
 - 下一步: team-lead记“功能GO/性能OPEN”；release收口提交+标签；若需R304闭合由perf安静环境复跑。
 - 阻塞: 无。未改 src/tests/spec/需求/看板/app/docs/slides 既有内容，未提交/委派。
+
+## [2026-12-06] V2-final-verification.md 发布后补记（仅改报告状态，不改结论）
+- 来源: team-lead 轻量启动；V2.0.0 已提交/tag/push（HEAD b85e42a、tag v2.0.0 对象 2a74af32…→e9b4519）。
+- 完成: 仅改 docs/reports/V2-final-verification.md 共 5 处——顶部加“发布后补记（2026-12-06）”；§0 表第9行、§9 交付状态段、§10 第2项、§12“交付前必须”由“未提交/未打 tag/HEAD 75faa0d”改为“快照时状态；发布后已提交/tag/push（见顶部补记，最终以 delivery-checklist 顶部 V2.0.0 节为准）”。GO（功能可交付）与 R304 OPEN 结论、全部数字未改。
+- 产出: docs/reports/V2-final-verification.md；STATUS 更新。
+- 决策: 只做状态补记、不动结论/数字；未改其它文件/未提交/未委派。
+- 证据: 本文件 plain `git diff --check` exit 0、`-c core.whitespace=cr-at-eol diff --check` exit 0、全仓 cr-at-eol diff-check exit 0；默认 plain 全仓 exit2 仅因其他角色未提交的 CRLF 文件（非本文件）。
+- 注意: delivery-checklist.md 顶部 V2.0.0 节仍写“本轮未 push”，与已推送状态可能不一致，属 release-manager 维护，建议对齐。
+- 阻塞: 无。

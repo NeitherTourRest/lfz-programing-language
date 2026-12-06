@@ -301,3 +301,11 @@ reader/lib实现，reader11+runtime5+core新测试同编全验；首515/1新增�
 - 决策: candidate-02 = 当前工作树（含 runtime 已验收修复）+ Cargo 2.0.0；任何源码再改新建候选 03。未跑 R304/T25/Agent。
 - 下一步: perf 在候选02安静窗口跑 R304/T25；test-engineer/verifier 用同 SHA 复核。
 - 阻塞: 无。
+
+## [2026-12-06] V2.0.0 发布后补记：candidate-02 报告状态更新
+- 来源: team-lead 轻量任务；V2.0.0 已提交/tag/push（HEAD b85e42a，tag v2.0.0 对象 2a74af32…→e9b4519，远端 v2-language-identity 已推送）。
+- 完成: 仅在 docs/reports/V2-candidate-02.md 顶部加“发布后补记（2026-12-06）”，并把第 138 行“未提交、未打 tag”改为“快照时未提交；发布后已提交/tag/push（见顶部补记）”。未改 825/248/旧229/候选 SHA 或其它文件。
+- 产出: docs/reports/V2-candidate-02.md（+3/−1）；STATUS 增加发布后补记；JOURNAL 本条。
+- 验证: git -c core.whitespace=cr-at-eol diff --check -- docs/reports/V2-candidate-02.md exit 0。
+- 下一步: 最终发布状态以 docs/reports/delivery-checklist.md 顶部为准。
+- 阻塞: 无。

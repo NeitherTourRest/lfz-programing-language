@@ -140,3 +140,20 @@
 - 决策: 换候选只改绑定不重录 golden；legacy 复跑必须绑定 v1.4.0 归档 SHA，禁止隐式用 dist；归档存在才自动包含（保证默认 16/16）。
 - 下一步: verifier 用候选02 独立复跑（新报告路径）；候选03 需 --expected-sha 绑定。
 - 阻塞: 无。候选02 未出现 stdout 字节变化，未触发停止条件。
+
+## [2026-12-06 13:00] 发布清理后修复应用自检默认路径（dist/lfz.exe，16/16）
+- 来源: team-lead 轻量启动；父项目 `v2-language-identity`，Temp/target 已清理，发布物 dist/lfz.exe V2.0.0 SHA 7088db02…fbd39，旧 v1.4.0 归档 dist/archive/lfz-v1.4.0.exe
+- 完成: ①`app/verify_sortviz.py` 默认 `--lfz`→`dist/lfz.exe`、`--output`/tmp→`Temp/app-verify/`、`LEGACY_V1_PATH_HINT`→`dist/archive/lfz-v1.4.0.exe`（保留 `--no-legacy-v1` 与 v1.4.0 SHA 守卫），报告日期改动态；②`app/t30_orders/verify.py` 默认 `EXPECTED_SHA`→`7088db02…fbd39`，help/docstring 改“默认 V2，v1.4.0 需显式旧 SHA”，未改 oracle/断言/DEFAULT_WORK；③README×2、两处 DEV_RECORD、golden README、`docs/reports/V2-app.md` 当前段统一为 dist/归档，历史段标注保留、说明 Temp/V2 证据已删。
+- 产出: `python -B app/verify_sortviz.py --output Temp/audit-sortviz-default.json` → {"passed": 16} exit 0（golden 4152B 098c6f89…/1654B 88b11430… 不变，150 次自测 0 失败，V1 留档 12e40cbd…，SHA 前后 7088db02…fbd39）；`python -B app/t30_orders/verify.py --binary dist/lfz.exe` → 15/15 exit 0（`Temp/T30-orders-candidate-02/results.json`）。
+- 决策: 默认值指向发布物、证据写 Temp（可重建）；旧构建审计必须显式二进制+SHA，禁止隐式回退。
+- 下一步: verifier 用默认命令独立复跑；新候选需 --expected-sha 绑定。
+- 阻塞: 无。观察：SKILL §6.10.2 引用的 Temp/V2 证据路径已随清理失效，转 ai-dx 处理。
+
+## [2026-12-06 13:20] 清理后路径收尾：manifest/演示命令改 dist，历史 Temp 路径标注
+- 来源: team-lead 补充任务（Temp 已清理，app 当前/演示文档仍引用 Temp/V2）
+- 完成: ①`app/golden/v2/manifest.json` `candidate_note` 的 V1 复跑路径 → `dist/archive/lfz-v1.4.0.exe`，绑定描述改 V2.0.0 发布物（manifest SHA → 780c7b23…ec6f2，文档引用同步）；②`app/DEV_RECORD.md` 演示命令 Temp/V2/candidate-02 → `./dist/lfz.exe`，§9 前言与 §9.9 加“历史路径已随发布清理删除，证据见 docs/reports/V2-app.md 与文字转录”；§9.1–§9.9 的 Temp 路径保留为历史；③`docs/reports/V2-app.md` manifest SHA 同步。
+- 产出: `python -B app/verify_sortviz.py --output Temp/audit-sortviz-manifest-note.json` → {"passed": 16} exit 0（manifest SHA 780c7b23…，golden 4152B 098c6f89…/1654B 88b11430… 不变，SHA 前后 7088db02…fbd39）；`python -B app/t30_orders/verify.py --binary dist/lfz.exe` → 15/15 exit 0。
+- 复核: `git grep -n 'Temp/V2' -- app` 剩余仅 §9 历史段与 golden README 历史采集说明（均已标注清理）；当前/演示段 0。`git diff --check` exit 0。
+- 决策: 当前/演示路径只用 dist；历史 Temp 路径保留但必须紧邻“已清理”说明；manifest 字段变更需同步引用 SHA。
+- 下一步: verifier 默认命令复跑；SKILL 的失效 Temp 证据引用转 ai-dx。
+- 阻塞: 无。

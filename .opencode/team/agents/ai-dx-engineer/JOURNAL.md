@@ -247,3 +247,25 @@
 - 决策: 当前段用候选02/2.0.0/825；candidate-01 只作历史保留；不宣称 V2 Agent 收益（对照仍未跑）。
 - 下一步: 等 lead 决定是否派 V2 同题 Agent 对照；候选/规范再变时同步当前段并保留历史。
 - 阻塞: 无。
+
+
+## [2026-12-06] 清理 VERIFICATION 中“ZS 语言”引用
+
+- 来源: team-lead 轻量启动「审计发现 VERIFICATION.md 第 17 行仍引用任务书原文 ZS；当前交付物统一用 LFZ」。
+- 完成: 将 §1.1 引用改为意译，明确“设计 LFZ 语言的开发指南……供编程 Agent 使用，使 Agent 能用 LFZ 顺利编写代码”。
+- 审计: `.opencode/skills/lfz-programming/**` 与 `docs/guide/ai/**` 的 `ZS`（含大小写词边界）命中 0；历史快照/外部证据未改。
+- 证据: 仅 `VERIFICATION.md` 1 文件 1 行变更；`git -c core.whitespace=cr-at-eol diff --check -- .opencode/skills/lfz-programming/VERIFICATION.md` exit0。
+- 决策: 不触碰 SKILL 行为/示例/候选02 版本绑定；不提交/委派。
+- 下一步: 等 lead 决定 V2 Agent 对照；候选/规范变化时同步。
+- 阻塞: 无。
+
+
+## [2026-12-06] 发布后清理已删除 Temp 路径并 dist 复跑
+
+- 来源: team-lead 补充任务「Temp 已清理，active AI skill/AI 指南仍引用已删除路径；当前改 dist，历史改归档，并 dist 复跑」。
+- 完成: 当前候选路径统一 `dist/lfz.exe`；T30 历史候选改 `dist/archive/lfz-v1.4.0.exe`；证据改 `app/DEV_RECORD.md` §9.7 / `docs/reports/V2-app.md` / `docs/reports/V2-skill-evidence.md` / `docs/reports/T30-skill-evidence.md`；T30 CSV scratch 路径改 `Temp/lfz-skill-orders.csv`。
+- 复跑: dist `lfz 2.0.0`，SHA `7088DB02…FBD39`；7 示例 check 全 0，`01`–`05`、`07` run 0，`06` `--max-steps` run 2（ExecutionLimitError）；负例 `;;` run 2。输出与候选02 一致。
+- 证据: `Temp/dist-rerun-summary.txt`（本轮运行摘要）；`docs/reports/V2-skill-evidence.md` §10；`git grep 'Temp/V2\|Temp/T30' -- .opencode/skills/lfz-programming docs/guide/ai` = 0；diff-check exit0。
+- 决策: 不改 SKILL 语义/示例逻辑；仅替换失效路径并标明历史归档；不宣称 V2 Agent 收益（对照未跑）。
+- 下一步: 等 lead 决定 V2 Agent 对照；dist/规范再变时同步。
+- 阻塞: 无。

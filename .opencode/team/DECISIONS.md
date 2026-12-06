@@ -1514,3 +1514,22 @@ findIndex 加入现有高阶内置表，延续局部、捕获、全局绑定优�
 - 决策 4（post-tag 回执）：tag 创建后先向 team-lead 报 tag 对象 SHA/最终 commit/dist SHA/命令结果；待 team-lead 更新其 STATUS/JOURNAL 后，再做**一次** `chore(release): record v2.0.0 receipt` 普通提交，记录 tag 对象 SHA、dist SHA 与回执；tag 不移动，工作树最终干净。
 - 证据：`docs/reports/V2-release-evidence/`、`docs/reports/delivery-checklist.md` §「2026-12-04 V2.0.0 最终交付」。
 - 边界：不 push、不 merge `main`、不改项目外文件；`Temp/`、`dist/` 不入库（交付包附二进制）。
+
+### [2026-12-06 13:00] [app-dev] 应用自检默认值改指发布物 dist/lfz.exe；旧构建审计必须显式
+
+- 背景：父项目进入 `v2-language-identity` 发布态并清理 `Temp/`、`target/`；
+  `app/verify_sortviz.py` 默认仍指向已删除的 `Temp/V2/candidate-02`（默认只跑 15 项、V1 复跑被跳过），
+  `app/t30_orders/verify.py` 默认 `EXPECTED_SHA` 仍是 v1.4.0（裸命令 exit 2）。
+- 决策 1（sortviz）：`--lfz` 默认 `dist/lfz.exe`（V2.0.0，`7088db02…fbd39`）；报告/临时目录
+  `Temp/app-verify/`（Temp 可重建，不是交付物）；`LEGACY_V1_PATH_HINT` 改
+  `dist/archive/lfz-v1.4.0.exe`，归档存在时自动复跑 V1，`--no-legacy-v1` 可跳过，
+  SHA 守卫仍只接受 v1.4.0（`e7c2cd40…8194`）。
+- 决策 2（t30_orders）：`EXPECTED_SHA` 默认改为 V2 发布物；`--expected-sha` 仍可显式覆盖；
+  v1.4.0 必须同时显式给 `dist/archive/lfz-v1.4.0.exe` 与旧 SHA。`main.lfz`/oracle/断言/
+  `DEFAULT_WORK` 未改（目录名是 T30 历史标签，已在 help/README 说明）。
+- 影响：verifier 默认命令可直接跑（16/16、15/15）；PPT/文档中的示例命令改回 `dist/lfz.exe`；
+  golden 字节与 `app/sortviz.lfz` 均未变（无重录）。
+- 证据：`python -B app/verify_sortviz.py --output Temp/audit-sortviz-default.json` → 16/16、exit 0；
+  `python -B app/t30_orders/verify.py --binary dist/lfz.exe` → 15/15、exit 0。
+- 范围：只改 app 脚本/README/DEV_RECORD/golden README 与 `docs/reports/V2-app.md`、本人
+  STATUS/JOURNAL；未改 src/tests/spec/需求/看板/guide/skill/PPT；未提交/委派。

@@ -1,5 +1,23 @@
 # ppt-presenter — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-06] 答辩包改用 dist\lfz.exe（Temp 清理后路径刷新）
+- 来源: team-lead 补充任务；Temp/ 已清理，答辩包仍用已删除的 Temp\V2\candidate-02 与 Temp\V2\demo
+- 完成: ① demo-script 全部演示命令 `Temp\V2\candidate-02\lfz.exe`→`dist\lfz.exe`、`Temp\V2\demo`→`Temp\demo`；头部改为 2026-12-06 dist 实跑；18 条命令重跑。② QA Q14 改 dist，Q11 旧证据改引 `V2-candidate-02.md` §3 与 `tests/evidence/2026-12-04-v2/`（历史）。③ PPT P12 `$lfz=dist\lfz.exe` + `Temp\demo`；保留 P22/P28/P29 的「指南已同步 V2」。
+- 产出: `docs/slides/LFZ-defense.pptx` 30 页 148,367 B SHA `A761A59E…CAE2B`；`demo-script.md` 24,955 B SHA `5D9F3497…17C2B`；`qa-prep.md` 44,922 B SHA `3870BCA4…DFB0A`。
+- 证据: dist SHA `7088DB02…5FBD39`、`lfz 2.0.0`；18 次实跑（version/hello/A1 on-off/return/rich/enum/缺失/switch/无匹配/named/内置拒绝/`;` 非独占行/check/orders 26 B/sortviz/test 248/`--json`）；PPT 30 页/16:9/ZIP_OK/页脚 2–30/`no_temp_v2=True`/`dist_in_slide12=True`；validate.py PASS；diff-check exit 0。
+- 决策: 现场固定用 dist；演示文件 Temp\demo 可重建；已删 Temp 证据改引提交物，不保留失效路径。
+- 下一步: 答辩机目检 P12/P22/P28/P29 并导出 PDF；预演从 dist 出发。
+- 阻塞: 无硬阻塞；未视觉/PDF；R304 待独立复算。
+
+## [2026-12-06] 答辩包指南同步断言修正（PPT P22/P28/P29 + QA Q35/Q36）
+- 来源: team-lead 指出父项目 README/docs/guide/SKILL 已同步 V2，答辩包仍有「指南未同步」过期断言，削弱 20 分指南项
+- 完成: 删除 PPT P22/P28/P29 与 QA Q35/Q36 的「未同步/待同步」断言；改为 docs/guide/、README、.opencode/skills/lfz-programming/** 当前段已同步 V2（调试范围/enum/switch/命名实参，绑候选 02/825/248）；统一保留「spec §31–33 仍是唯一权威」。demo-script §0 新增指南口径。R304 OPEN、V2 Agent 未对照、Linux 未跑、未视觉/PDF 等真实缺口未改。
+- 产出: `docs/slides/LFZ-defense.pptx` 30 页 148,307 B SHA `69868C4E…5FD688D5`；`demo-script.md` 25,675 B SHA `ACD14CB4…544E3BC`；`qa-prep.md` 44,832 B SHA `FD38301E…27E43A7`。
+- 证据: python-pptx `SLIDES=30`、16:9、ZIP_OK、页脚 2–30 连续；`未同步=False`、`已同步 V2=True`、`spec 仍是唯一权威=True`、候选 02 SHA/825/248/R304 OPEN/V2 Agent 未对照均 true；P22/P28/P29 同步断言 true；validate.py PASS；`git -c core.whitespace=cr-at-eol diff --check -- docs/slides` exit 0。
+- 决策: 只改过期断言，不把「已同步」写成「指南定义语法」；保留 spec 唯一权威。
+- 下一步: 答辩机目检 P22/P28/P29 并导出 PDF；预演时引用「指南已同步 V2，spec 仍是唯一权威」。
+- 阻塞: 无硬阻塞；未做视觉/PDF；R304 待独立复算。
+
 ## [2026-12-04] V2 最终候选 02 答辩包刷新（PPT 30 页 / 演示 / 37 问）
 - 来源: team-lead V2-REFRESH-BRIEF；最终候选 02 冻结（lfz 2.0.0）
 - 完成: ① `LFZ-defense.pptx` 28→30 页：候选 01→02、824→825；新增 P15 V2 R304（两窗 16/19、无一项两窗均 FAIL、struct_small4/string_map8000 修复、R304 OPEN）与 P16 V2 T25（numeric 0.9204/map 0.9923、recursion 1.1844/noop 1.1880 残余、有范围 1.22–1.44、k=8000 1.7129）；T30 CSV/R304/Agent 重标历史。② `demo-script.md` 步骤 9 改为 V2 性能 + T30 历史；候选 02 路径/SHA/版本；18 条命令重跑。③ `qa-prep.md` 新增 Q12 R304、Q12B T25，更新 825/候选 02/版本，共 37 问。
