@@ -8,7 +8,7 @@ description: 编写或调试 LFZ 程序、回答 LFZ 语法语义问题时使用
 > 读者：**未接触过 LFZ 的编程 Agent**。目标：只凭本文件写出**正确、可运行**的 LFZ 程序。
 > 事实源：`docs/spec/{syntax,semantics,interface-contract}.md` + `docs/spec/V2-contract.md`（V2 v2.0.2；含 T12 §16 / T14 §17 / T15 §18 / T16 §19–21）。本文件是**速查/转述**，不定义新语法；与 spec 冲突时以 spec 为准。
 > 使用纪律：**只允许使用本文件列出的语法**。不要用 Python / C / JS 的规则去猜 LFZ——LFZ 在若干处刻意不同（见 §4）。
-> **版本对齐（2026-12-04，V2 候选02 最终）**：V2 **删除旧 `;;`**，改为**独占一行**的 `; … ;` 调试范围（写入日志，格式 `文件名.(作用域).变量名: 值`）；新增 **`enum`（string-backed）/ `switch`（表达式、无贯穿、无 break、`default` 最后、无匹配 `ValueError`）/ 命名实参（仅用户函数、lambda、方法；内置拒绝）**。三项用法与坑见 **§6.10**；示例在 `Temp/V2/candidate-02/lfz.exe`（1,488,384 B，`lfz 2.0.0`，SHA-256 `7088DB02…FBD39`）实跑；官方计数 Rust **825/825**、黑盒 **248/248**。旧 `;;` 只作迁移说明/负例。**未跑 V2 Agent 对照，不宣称收益。**（历史 candidate-01 证据保留于 `docs/reports/V2-skill-evidence.md` §9。）
+> **版本对齐（2026-12-04，V2 候选02 最终；2026-12-06 发布后 dist 复跑）**：V2 **删除旧 `;;`**，改为**独占一行**的 `; … ;` 调试范围（写入日志，格式 `文件名.(作用域).变量名: 值`）；新增 **`enum`（string-backed）/ `switch`（表达式、无贯穿、无 break、`default` 最后、无匹配 `ValueError`）/ 命名实参（仅用户函数、lambda、方法；内置拒绝）**。三项用法与坑见 **§6.10**；示例在已发布的 `dist/lfz.exe`（`lfz 2.0.0`，1,488,384 B，SHA-256 `7088DB02…FBD39`）实跑；官方计数 Rust **825/825**、黑盒 **248/248**。旧 `;;` 只作迁移说明/负例。**未跑 V2 Agent 对照，不宣称收益。**（历史 candidate-01 证据保留于 `docs/reports/V2-skill-evidence.md` §9。）
 > **历史对齐（2026-12-03，T30候选02）**：T30 候选内置共 **79 个**（`csvRead`/`csvGroupSum`）、错误类仍 **13**；记录解构与 CSV 见 **§6.9**。**历史对齐（2026-11-04，T19准备）**：76内置、13类；旧证据按各轮 hash，不据规范计数推断产物能力。
 
 > 🚫 **硬纪律：不要凭记忆写 LFZ。** 本文件**没写的语法一律视为不存在**；拿不准就先查 §10 列出的 spec，或改用本文件已列出的等价写法。宁可用保守写法，也不要"猜一个大概像 Python 的写法"。
@@ -479,7 +479,7 @@ print(15 |> clamp(_, lo: 0, hi: 10))       // 正确：_ 是位置占位，管�
    - `;;` 是“**打印当前可见变量的快照**”；`; … ;` 是“**只记录范围内数据写入**”。
    - 把 `;;` 机械替换成两行孤立的 `;`：程序 **exit 0，但快照静默消失**（没有任何输出提示）——这是最危险的“看似迁移成功”。
    - 正确：要打印**已有变量**，直接用 `print(x)`；要观察**一段代码里的写入**，才把 `;` 放在该段前后并接受输出变成写入日志。
-   - 实测反例：`skill-l2-mechanical.lfz`（`;;` → 两个 `;`）exit 0，但 `name`/`count`/`grade` 一行都不打印。证据：`Temp/V2/app-verify/skill-l2-repro.txt`。
+   - 实测反例：`skill-l2-mechanical.lfz`（`;;` → 两个 `;`）exit 0，但 `name`/`count`/`grade` 一行都不打印。证据：`app/DEV_RECORD.md` §9.7（已提交）与 `docs/reports/V2-app.md`。
 
 1. **`;` 必须独占一行，且成对出现在同一语句序列**
    - 错：`let x = 1 ;` → `SyntaxError: 调试分号 ';' 必须独占一行`
@@ -609,7 +609,7 @@ print("continue")
 
 文件路径原样交给 OS；相对路径基于**进程 CWD**（不是脚本目录），不展开 `~`、不规范化、不自动建父目录。当前项目只在项目内读写，临时件放 `Temp/`；内置本身不实施沙箱。错误均为 `IOError`：读失败 `无法读取：{path}`；非法 UTF-8 `无法读取：{path}（不是合法的 UTF-8 编码）`；写失败 `无法写入：{path}`；追加失败 `无法追加：{path}`。`writeFile(p,42)` 不隐式转换，应先 `str(42)`。外部 IO 依赖环境。大量片段遵循 §4.6，避免循环拼接或 push 的 O(n²)。
 
-完整可运行增量示例及 stdout/退出码见 `docs/reports/T11-v11-skill-evidence.md`，使用项目内 `dist/lfz.exe`（1.4.0）。
+完整可运行增量示例及 stdout/退出码见 `docs/reports/T11-v11-skill-evidence.md`，使用项目内 `dist/lfz.exe`（历史轮次为 1.4.0；当前发布为 2.0.0）。
 
 ---
 
@@ -1321,7 +1321,7 @@ Rust ReplSession/ReplConfig整个生命周期及析构必须在on_eval_stack，!
 
 ## 6.9 T30：记录解构与 CSV（固定候选02 实跑）
 
-> 事实源：三 spec §30 与 `docs/spec/T30-contract.md`。本候选新增 2 个内置名（`csvRead`/`csvGroupSum`），内置共 **79**、错误类仍 **13**。本节每个新示例都在固定候选02（`Temp/T30/functional-candidate-02/lfz.exe`，1,209,344 B，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`）完成 `check`/`run`；命令、stdout、退出码见 `docs/reports/T30-skill-evidence.md`。**未做学生/AI 对照，不宣称防错收益或性能收益**；只证明示例按本指南可运行。
+> 事实源：三 spec §30 与 `docs/spec/T30-contract.md`。本候选新增 2 个内置名（`csvRead`/`csvGroupSum`），内置共 **79**、错误类仍 **13**。本节每个新示例都在 **T30 历史归档** `dist/archive/lfz-v1.4.0.exe`（1,209,344 B，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`）完成 `check`/`run`；命令、stdout、退出码见 `docs/reports/T30-skill-evidence.md`。**未做学生/AI 对照，不宣称防错收益或性能收益**；只证明示例按本指南可运行。
 
 ### 6.9.0 30 秒速查
 
@@ -1395,8 +1395,8 @@ stdout：`2` 然后 `1`。原因：顶层 `x` 不捕获为 cell，`old()` 调用
 
 ```lfz
 #42
-writeFile("Temp/T30-skill/orders.csv", "region,amount,status\n东,12,paid\nA,5,paid\n西,not-an-int,void\n东,-2,paid\n")
-let rows = csvRead("Temp/T30-skill/orders.csv")
+writeFile("Temp/lfz-skill-orders.csv", "region,amount,status\n东,12,paid\nA,5,paid\n西,not-an-int,void\n东,-2,paid\n")
+let rows = csvRead("Temp/lfz-skill-orders.csv")
 print(len(rows))
 print(type(rows[0].amount))
 print(type(rows[0].status))
@@ -1433,12 +1433,12 @@ string
 
 ```lfz
 #42
-writeFile("Temp/T30-skill/orders.csv", "region,amount,status\n东,12,paid\nA,5,paid\n西,not-an-int,void\n东,-2,paid\n")
+writeFile("Temp/lfz-skill-orders.csv", "region,amount,status\n东,12,paid\nA,5,paid\n西,not-an-int,void\n东,-2,paid\n")
 let config = {whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}
-let totals = csvGroupSum(config, "Temp/T30-skill/orders.csv")
+let totals = csvGroupSum(config, "Temp/lfz-skill-orders.csv")
 print(jsonStringify(totals))
 print(totals["东"])
-let none = csvGroupSum({whereField: "status", equals: "missing", groupField: "region", sumField: "amount"}, "Temp/T30-skill/orders.csv")
+let none = csvGroupSum({whereField: "status", equals: "missing", groupField: "region", sumField: "amount"}, "Temp/lfz-skill-orders.csv")
 print(jsonStringify(none))
 ```
 
@@ -1449,7 +1449,7 @@ stdout：
 {}
 ```
 
-输入里 `东` 先出现，JSON 仍先输出 `A`（字节序 `0x41` < `0xE4…`）。管道形式同样可用：`"Temp/T30-skill/orders.csv" |> csvGroupSum(config)`、`"…" |> csvRead()`（均已实跑）。
+输入里 `东` 先出现，JSON 仍先输出 `A`（字节序 `0x41` < `0xE4…`）。管道形式同样可用：`"Temp/lfz-skill-orders.csv" |> csvGroupSum(config)`、`"…" |> csvRead()`（均已实跑）。
 
 ### 6.9.5 错误、attempt 与位置
 
@@ -1490,14 +1490,14 @@ print(r.ok)
 
 ```lfz
 #42
-writeFile("Temp/T30-skill/orders.csv", "region,amount,status\n东,12,paid\nA,5,paid\n西,not-an-int,void\n东,-2,paid\n")
-let rows = csvRead("Temp/T30-skill/orders.csv")
+writeFile("Temp/lfz-skill-orders.csv", "region,amount,status\n东,12,paid\nA,5,paid\n西,not-an-int,void\n东,-2,paid\n")
+let rows = csvRead("Temp/lfz-skill-orders.csv")
 let total = (rows
     |> filter((r) => r.status == "paid")
     |> map((r) => int(r.amount))
     |> reduce((acc, x) => acc + x, 0))
 print(total)
-let totals = csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}, "Temp/T30-skill/orders.csv")
+let totals = csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}, "Temp/lfz-skill-orders.csv")
 print(jsonStringify(totals))
 ```
 
@@ -1507,14 +1507,14 @@ print(jsonStringify(totals))
 
 - 本节只覆盖候选02 上的记录解构与两个 CSV 内置；`csvRead` 全量物化，`csvGroupSum` 单遍聚合，但**不**据源码推断性能/内存优势。
 - 文件读取边界与 T19 相同：普通文件、TOCTOU/读中修改/同步 OS 阻塞不消灭；非普通文件与打开/读取失败是 `IOError`。
-- 完整命令与逐例 stdout/exit 见 `docs/reports/T30-skill-evidence.md`；原始流水在 `Temp/T30-skill/transcript.txt`。旧各节与链接保留；旧测试/成绩不被本节改写。
+- 完整命令与逐例 stdout/exit 见 `docs/reports/T30-skill-evidence.md`；原始流水为历史证据（T30 轮次已归档，不随 Temp 清理保留）。旧各节与链接保留；旧测试/成绩不被本节改写。
 
 ---
 
 ## 6.10 V2：调试范围 / enum / switch / 命名实参（候选02 实跑）
 
 > 事实源：`docs/spec/syntax.md` §31–§33、`docs/spec/semantics.md` §3.6/§31–§33、`docs/spec/V2-contract.md`（v2.0.2）。
-> 证据：`docs/reports/V2-skill-evidence.md`。候选：`Temp/V2/candidate-02/lfz.exe`（1,488,384 B，`lfz 2.0.0`），SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`。官方回归：Rust 825/825、黑盒 248/248。
+> 证据：`docs/reports/V2-skill-evidence.md`。候选：已发布 `dist/lfz.exe`（`lfz 2.0.0`，1,488,384 B），SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`。官方回归：Rust 825/825、黑盒 248/248。
 
 ### 6.10.1 30 秒速查
 

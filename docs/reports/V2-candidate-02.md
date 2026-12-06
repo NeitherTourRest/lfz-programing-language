@@ -1,5 +1,7 @@
 # V2 工具链候选 02 报告（Cargo 版本 2.0.0）
 
+> **发布后补记（2026-12-06）**：本报告为候选 02 构建快照。发布后已提交、创建 annotated tag `v2.0.0` 并推送 GitHub；最终发布状态以 `docs/reports/delivery-checklist.md` 顶部为准。
+
 > 分支 `v2-language-identity`；任务：`V2-CANDIDATE-02-BRIEF.md`。
 > 版本目标：`V2-contract` I8 / 待打标签 `v2.0.0`。
 > tooling 本轮只改 `Cargo.toml` 的 `[package] version`，并由 `cargo build` 同步 `Cargo.lock`；未改 `src/**`、`tests/**`、`docs/spec/**`、需求/看板、app/docs/skill/PPT；未提交/委派；未跑性能/Agent。
@@ -135,7 +137,7 @@ Cargo.lock  87017b35487b165c48dad950e032f0cbf4b25a9e2a170eefa46e3e321a4b3c09
 2. **Agent 测评未跑**；`tests/t30_csv_cli.py` 等补充脚本未在本轮重跑（不在 brief 范围）。
 3. **Linux/macOS 未实测**；仅 Windows 本机。
 4. 候选 02 为当前工作树（含 runtime 已验收修复）的固定字节；后续任何源码变更须新建候选，禁止覆盖 01/02。
-5. `git -c core.whitespace=cr-at-eol diff --check` 仅授权文件 exit 0；未提交、未打 tag。
+5. `git -c core.whitespace=cr-at-eol diff --check` 仅授权文件 exit 0；快照时未提交；发布后已提交/tag/push（见顶部补记）。
 
 ## 6. 证据
 

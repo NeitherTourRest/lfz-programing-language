@@ -5,7 +5,7 @@
 > 权威定义见 [`docs/spec/`](../spec/)；本教程只讲怎么用。配套：[`README.md`](README.md) · [`reference.md`](reference.md) · [`errors.md`](errors.md) · [`testing.md`](testing.md)
 > 最后更新: 2026-12-04（V2：调试范围 / enum / switch / 命名实参；候选 02） by docs-writer
 
-**说明**：所有示例的第一行都是 `#42`（LFZ 文件前导）。本文中的每段代码都已在 V2 最终候选 `Temp/V2/candidate-02/lfz.exe` 上实际运行过（SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`lfz 2.0.0`），输出为**真实结果**。日常使用时把示例存成 `xxx.lfz`，用 `lfz run xxx.lfz`（或 `cargo run --quiet -- run xxx.lfz`）运行。
+**说明**：所有示例的第一行都是 `#42`（LFZ 文件前导）。本文中的每段代码都已在发布物 `dist/lfz.exe` 上实际运行过（V2.0.0，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`lfz 2.0.0`），输出为**真实结果**。日常使用时把示例存成 `xxx.lfz`，用 `lfz run xxx.lfz`（或 `cargo run --quiet -- run xxx.lfz`）运行。
 
 ---
 

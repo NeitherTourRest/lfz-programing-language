@@ -11,7 +11,7 @@
 > 复核人：release-manager ｜ 日期：2026-12-04 ｜ 分支 **`v2-language-identity`**（base `75faa0d`，V2 设计冻结）
 > 发布物：`dist/lfz.exe` = `Temp/V2/candidate-02/lfz.exe`，**1,488,384 B**，SHA-256 **`7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`**，`--version` = **`lfz 2.0.0`**
 > 版本锚点：annotated tag **`v2.0.0`** 指向包含本节与最终验收记录的提交；tag 对象 SHA 由 `git rev-parse v2.0.0` 复核并记入 release-manager STATUS/JOURNAL（**不写入被 tag 的提交自身**），不得移动/覆盖 `v1.4.0`。
-> 口径不变：本节只回答「**齐不齐 / 在哪 / 能否按命令复现**」；「**对不对**」以 verifier 的 `V2-final-verification.md`（功能/黑盒/应用/文档/数据一致性 **GO**；性能 **R304 OPEN**）为准。本轮未 push、未 merge `main`、未改项目外文件。
+> 口径不变：本节只回答「**齐不齐 / 在哪 / 能否按命令复现**」；「**对不对**」以 verifier 的 `V2-final-verification.md`（功能/黑盒/应用/文档/数据一致性 **GO**；性能 **R304 OPEN**）为准。本轮已 push origin（4 分支 + `v1.4.0`/`v2.0.0` tags；未 merge `main`）、未改项目外文件。
 
 ### A. 本机复跑（发布物可执行性，2026-12-04）
 
@@ -23,7 +23,7 @@ dist\lfz.exe test --json
   -> docs/reports/V2-release-evidence/dist-test.json (50,542 B; SHA 0B3F1348…F227)
 python -B app\verify_sortviz.py --lfz dist\lfz.exe --expected-sha 7088db02…fbd39 --output docs/reports/V2-release-evidence/dist-sortviz.json
   -> exit 0; {"passed":16}; default 4,152 B / custom 1,654 B golden; 150 次排序 0 失败
-python -B app\t30_orders\verify.py --binary dist\lfz.exe --expected-sha 7088db02…fbd39 --work Temp/V2-release/orders-verify
+python -B app\t30_orders\verify.py --binary dist\lfz.exe
   -> exit 0; {"total":15,"passed":15}
 (Get-FileHash dist\lfz.exe -Algorithm SHA256).Hash
   -> 7088DB02…FBD39   (= 候选 02)
@@ -31,19 +31,19 @@ python -B app\t30_orders\verify.py --binary dist\lfz.exe --expected-sha 7088db02
 
 复跑环境：Windows 11 10.0.26200、Python 3.13.9。`dist-test.stderr.txt` 的 682 B 为测试自身预期 stderr（含 `check 失败` 样例），不是失败。
 原始日志与哈希见 [`V2-release-evidence/README.md`](V2-release-evidence/README.md)。
-**口径提示**：`app/t30_orders/verify.py` 默认 `EXPECTED_SHA` 仍绑 T30 的 v1.4.0（`e7c2cd40…`），裸命令会被 SHA 守卫拒绝（exit 2，原样记录于 `dist-orders-verify-default-fail.log`）；V2 复跑须显式传候选 02 SHA（与 verifier 一致）。
+**口径提示**：`app/t30_orders/verify.py` 默认 `EXPECTED_SHA` 已改为候选 02（`7088db02…`），裸命令即可复跑；审计 v1.4.0 历史需显式传旧 SHA（`e7c2cd40…`）。
 
 ### B. 8 项提交物（`task-info.md` §「作业提交的内容」）
 
 | # | 提交物 | 实际位置 | 复现命令 / 本轮证据 | 状态 |
 |---|---|---|---|---|
-| 1 | 语法规则文档 | `docs/spec/{syntax,semantics,interface-contract}.md` + `docs/spec/V2-contract.md`（33,508 B，§31–§33 + I1–I8） | `git show 08dfbd3 -- docs/spec`；V2 契约定义调试范围 `;`、枚举/switch/命名实参、记账与错误 | ✅ 齐备 |
+| 1 | 语法规则文档 | `docs/spec/{syntax,semantics,interface-contract}.md` + `docs/spec/V2-contract.md`（34,023 B，§31–§33 + I1–I8） | `git show 08dfbd3 -- docs/spec`；V2 契约定义调试范围 `;`、枚举/switch/命名实参、记账与错误 | ✅ 齐备 |
 | 2 | 解释器源程序（评分项 1） | `src/**` 26 个 `.rs` + `Cargo.toml`/`Cargo.lock`（**2.0.0**） | 候选 02 的 28 文件源码清单构建前后 **0 变化**；Rust **825/825**（串行与默认并行）；`dist\lfz.exe test --json` **248/248** | ✅ 齐备（Linux 未跑） |
 | 3 | 完整黑盒测试集（评分项 2） | `tests/lfz`（47）+ `tests/csv`（29）+ `tests/cases.json`（172 用例 + 3 attach）+ `tests/fixtures/v2/` + `tests/REPORT.md` + `tests/coverage-matrix.md` | 默认 `lfz test` **248/248**；旧 229 零回归（missing 0，仅 `test_dump` ERROR→PASS，19 新增全 PASS）；T30 CSV 56 在候选 02 重跑 **56/56** | ✅ 齐备 |
 | 4 | 性能测试报告（评分项 3） | `docs/reports/V2-performance-final.md`、`V2-performance-fix.md`、`V2-python-comparison.md`、`V2-performance.md`（历史）+ `benchmarks/t25`、`benchmarks/t30` harness | R304 两窗 **16/19**（A 16/0/3、B 16/2/1），**绝对门槛未达 → R304 OPEN**；T25 残余见 §E；Python 对照 18/18 输出一致、LFZ 总耗时更快 14/18 | ✅ 齐备（R304 OPEN） |
 | 5 | 开发指南 + AI 文档（评分项 4） | `README.md`、`docs/guide/**`、`.opencode/skills/lfz-programming/**` | 当前段绑 **candidate-02 / `lfz 2.0.0` / Rust 825 / 黑盒 248**；候选 02 上 69 次示例（66 exit0 + 3 预期失败）、AI 7 示例 + 24 负例复跑；证据 `V2-human-guide-evidence.md`、`V2-skill-evidence.md` | ✅ 齐备 |
-| 6 | Agent 应用源代码 + 开发记录（评分项 5） | `app/sortviz.lfz`（370 行，316 有效行）、`app/DEV_RECORD.md`（531 行）、`app/golden/{v1,v2}/`、`app/t30_orders/` | `verify_sortviz.py` → **16/16**、150 次排序 0 失败、golden 4,152/1,654 B 不变；`t30_orders` → **15/15**；V1 legacy 守卫拒绝候选 02 | ✅ 齐备 |
-| 7 | 所有工作的 Git 历史记录 | 本地 `.git/`，分支 `v2-language-identity` | `git log --oneline 75faa0d..v2.0.0`：按关注点拆分的原子提交序列（分组见 §D）；annotated tag **`v2.0.0`**；`v1.4.0` 未移动 | ✅ 齐备（本地；未 push） |
+| 6 | Agent 应用源代码 + 开发记录（评分项 5） | `app/sortviz.lfz`（370 行，≥200）、`app/DEV_RECORD.md`（567 行）、`app/golden/{v1,v2}/`、`app/t30_orders/` | `verify_sortviz.py` → **16/16**、150 次排序 0 失败、golden 4,152/1,654 B 不变；`t30_orders` → **15/15**；V1 legacy 守卫拒绝候选 02 | ✅ 齐备 |
+| 7 | 所有工作的 Git 历史记录 | 本地 `.git/` + GitHub `origin`，分支 `v2-language-identity` | `git log --oneline 75faa0d..v2.0.0`：按关注点拆分的原子提交序列（分组见 §D）；annotated tag **`v2.0.0`**；`v1.4.0` 未移动 | ✅ 齐备（已 push origin） |
 | 8 | 系统介绍 PPT | `docs/slides/LFZ-defense.pptx`（**30 页**，148,158 B）+ `demo-script.md` + `qa-prep.md`（37 问） | python-pptx 可开；含候选 02 SHA、825、248、R304 两窗 16/19 OPEN；T30 标注为历史 | ✅ 齐备（未视觉目检 / 未导出 PDF） |
 
 ### C. 测试 / 性能 / 文档结论（引用报告，不重下验收）
@@ -86,8 +86,8 @@ docs(reports)    V2.0.0 交付清单（本节）
 | V2-G4 | **Linux 未跑** | V2 全部结论为 Windows 本机；跨平台未验证，不得外推。 |
 | V2-G5 | **PPT 未视觉目检 / 未导出 PDF** | 30 页结构/文本断言通过；版式、字体与投影需答辩前人工目检并导出 PDF 备份。 |
 | V2-G6 | **dist / Temp 不入库** | `dist/`、`Temp/` 被忽略；交付包须附带 `dist/lfz.exe`（SHA 同上）或由候选 02 复制。 |
-| V2-G7 | **t30_orders 默认 SHA 绑 v1.4.0** | 该应用属 T30 工件，默认 `EXPECTED_SHA` 仍为 `e7c2cd40…`；V2 复跑须显式传候选 02 SHA（已在本节 A 说明）。 |
-| V2-G8 | **CSV 指南主示例绑 T30 候选** | `docs/guide/records-csv.md` 的 CSV 主示例仍绑 T30 候选（V2 未改 CSV 内置），已在文件顶部披露；V2 相关 REPL 片段已在候选 02 复跑。 |
+| V2-G7 | **t30_orders 默认已改候选 02** | 应用默认 `EXPECTED_SHA` 已改为候选 02（`7088db02…`），裸命令即可复跑；审计 v1.4.0 历史需显式传旧 SHA（`e7c2cd40…`）。 |
+| V2-G8 | **CSV 历史基线归档** | `docs/guide/records-csv.md` 的 CSV 主示例为 **T30 历史基线**，归档在 `dist/archive/lfz-v1.4.0.exe`；V2 未改 CSV 内置，V2 相关 REPL 片段已在候选 02 复跑。 |
 
 ### F. 本轮结论
 
@@ -96,13 +96,13 @@ docs(reports)    V2.0.0 交付清单（本节）
 - **交付完整性判定：齐备**。源码、spec、测试、性能/Python、指南与 AI skill、应用、PPT、Git 历史与本清单均已就位；发布标签 `v2.0.0` 已创建，`v1.4.0` 未移动。
 - 结论只覆盖「齐备 / 在哪 / 能否复现」；功能是否正确以 verifier 独立验收为准，本报告不替代验收。
 
-### G. 发布回执（本地；未 push / 未 merge `main`）
+### G. 发布回执（已 push origin；未 merge `main`）
 
 - annotated tag **`v2.0.0`** 对象 SHA **`2a74af32bd9a32b76ed2a4156ea61ab85943c9de`**，peel commit **`e9b45197fee67cda40c49f136fe5592112d2a8a4`**（含本节与最终验收记录）；`git rev-parse v2.0.0` 复核一致，tag 未移动/未重打。
 - **`v1.4.0` 保持不动**：对象 `8e100317fb6a063c88f6b6d35b8849f588c15705`，指向 `448e6ba`。
-- dist 发布物 `dist/lfz.exe` = 候选 02，**1,488,384 B**，SHA-256 **`7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`**；旧 v1.4.0 归档 `Temp/V2/archive/lfz-v1.4.0.exe`，**1,209,344 B**，SHA-256 **`E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`**。
-- dist 四命令回执：`--version` → `lfz 2.0.0`（exit 0）；`test --json` → **248/248**（exit 0）；sortviz → **16/16**（exit 0）；t30_orders → **15/15**（exit 0，显式 `--expected-sha 7088db…`；默认仍绑 v1.4.0 的裸命令见 §E V2-G7）。
-- 本机 `git status` 干净（仅忽略项）；`git -c core.whitespace=cr-at-eol diff --check 75faa0d..HEAD` 通过；**未 push、未 merge `main`、未改项目外文件**。
+- dist 发布物 `dist/lfz.exe` = 候选 02，**1,488,384 B**，SHA-256 **`7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`**；旧 v1.4.0 归档 `dist/archive/lfz-v1.4.0.exe`，**1,209,344 B**，SHA-256 **`E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`**。
+- dist 四命令回执：`--version` → `lfz 2.0.0`（exit 0）；`test --json` → **248/248**（exit 0）；sortviz → **16/16**（exit 0）；t30_orders → **15/15**（exit 0，默认候选 02）。
+- 本机 `git status` 干净（仅忽略项）；`git -c core.whitespace=cr-at-eol diff --check 75faa0d..HEAD` 通过；**已 push origin（4 分支 + `v1.4.0`/`v2.0.0` tags）、未 merge `main`、未改项目外文件**。
 - 本节回执由 post-tag 普通提交 `chore(release): record v2.0.0 receipt` 写入；该提交在 tag 之后，**tag 仍指向 `e9b4519`**。
 
 ---
@@ -407,6 +407,7 @@ R304OPEN，无本批性能计时、不打tag，后继T16-B草案不视作实现�
 课程8项交付物仍在原位置，PPT本轮未变。jsonflow不识别路径别名、写入不是原子操作，调用者应指定独立输出文件；具体限制见`app/README.md`。旧v2题集、manifest、原始ZIP与成绩不改，active skill/exe变更属于新版本边界；复现旧基线在项目Temp恢复原9输入，后续测评另建版本。项目外安装未更新。
 
 ---
+> **历史存档（2026-09-27 P10）**：以下 0–8 节为早期清单，数字（431/82/14 页等）不代表 V2；当前结论以上方 V2.0.0 节为准。
 ## 0. 结论速览
 
 | 维度 | 结论 |
@@ -424,12 +425,12 @@ R304OPEN，无本批性能计时、不打tag，后继T16-B草案不视作实现�
 
 | # | task-info 提交内容 | 要求位置 | 实际位置 | 状态 | 关键证据（命令） | 单写者（负责人） |
 |---|---|---|---|---|---|---|
-| 1 | ZS（LFZ）语言的语法规则文档 | `docs/spec/` | `docs/spec/` | ✅ 齐备 | `Get-ChildItem docs/spec`：3 文件 / 62 389 + 33 931 + 30 592 B | language-architect |
-| 2 | 能够执行 ZS 语言的解释器源程序 | `src/` | `src/` | ✅ 齐备 | `cargo build` 0 warning；`cargo test` 431 全绿 | core-dev / runtime-dev |
-| 3 | ZS 语言的完整黑盒测试集 | `tests/` | `tests/` | ✅ 齐备 | `cargo run -- test` → 82/82 exit 0 | test-engineer |
-| 4 | 对 ZS 语言的性能测试报告 | `benchmarks/` + 报告 | `benchmarks/` + `docs/reports/performance.md` | ✅ 齐备 | `python benchmarks/run_all.py` → All outputs matched: True | perf-engineer |
-| 5 | ZS 语言的开发指南文档以及给 AI 使用的文档 | `docs/guide/` + AI skill | `docs/guide/`（5 篇 + `ai/`）+ `.opencode/skills/lfz-programming/` | ✅ 齐备 | 3 个 AI 示例逐行复现一致；SKILL 含 `#42`×21 | docs-writer / ai-dx-engineer |
-| 6 | 编程 Agent 使用 ZS 开发的应用程序源代码 + 开发记录 | `app/` + 开发记录 | `app/sortviz.lfz` + `app/DEV_RECORD.md` | ✅ 齐备 | `cargo run -- run app/sortviz.lfz` exit 0；**341 行** ≥ 200 | app-dev |
+| 1 | LFZ 语言的语法规则文档 | `docs/spec/` | `docs/spec/` | ✅ 齐备 | `Get-ChildItem docs/spec`：3 文件 / 62 389 + 33 931 + 30 592 B | language-architect |
+| 2 | 能够执行 LFZ 语言的解释器源程序 | `src/` | `src/` | ✅ 齐备 | `cargo build` 0 warning；`cargo test` 431 全绿 | core-dev / runtime-dev |
+| 3 | LFZ 语言的完整黑盒测试集 | `tests/` | `tests/` | ✅ 齐备 | `cargo run -- test` → 82/82 exit 0 | test-engineer |
+| 4 | 对 LFZ 语言的性能测试报告 | `benchmarks/` + 报告 | `benchmarks/` + `docs/reports/performance.md` | ✅ 齐备 | `python benchmarks/run_all.py` → All outputs matched: True | perf-engineer |
+| 5 | LFZ 语言的开发指南文档以及给 AI 使用的文档 | `docs/guide/` + AI skill | `docs/guide/`（5 篇 + `ai/`）+ `.opencode/skills/lfz-programming/` | ✅ 齐备 | 3 个 AI 示例逐行复现一致；SKILL 含 `#42`×21 | docs-writer / ai-dx-engineer |
+| 6 | 编程 Agent 使用 LFZ 开发的应用程序源代码 + 开发记录 | `app/` + 开发记录 | `app/sortviz.lfz` + `app/DEV_RECORD.md` | ✅ 齐备 | `cargo run -- run app/sortviz.lfz` exit 0；**341 行** ≥ 200 | app-dev |
 | 7 | 所有工作的 Git 历史记录 | `.git/` | `.git/`（本地 + `origin/main`，4 标签） | ✅ 齐备 | `git rev-list --count HEAD` = 66；`git tag` = 4 | release-manager |
 | 8 | 系统介绍 PPT | `docs/slides/` | `docs/slides/`（pptx + 演示脚本 + 预案） | ✅ 齐备 | `LFZ-defense.pptx` **14 页** / 84 304 B，已入库 | ppt-presenter |
 

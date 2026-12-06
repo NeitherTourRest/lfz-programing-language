@@ -5,9 +5,9 @@
 > 配套：[开发者指南](README.md) ｜ [语言参考](reference.md) ｜ [错误模型](errors.md) ｜ [示例应用](../../app/t30_orders/README.md)
 > 最后更新：2026-12-04（V2 provenance 标注）。
 >
-> **当前候选（V2）**：`Temp/V2/candidate-02/lfz.exe`（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）。V2 **未改 CSV 内置**；本页 REPL 迁移片段已在候选 02 复跑，记录见 [`docs/reports/V2-human-guide-evidence.md`](../reports/V2-human-guide-evidence.md)。
+> **当前候选（V2）**：发布物 `dist/lfz.exe`（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）。V2 **未改 CSV 内置**；本页 REPL 迁移片段已在发布物上复跑，记录见 [`docs/reports/V2-human-guide-evidence.md`](../reports/V2-human-guide-evidence.md)。
 >
-> **历史基线（CSV 主示例）**：`Temp/T30/functional-candidate-02/lfz.exe`（1,209,344 bytes，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`）。本页 CSV 主示例（`csvRead` / `csvGroupSum` 及错误、边界）是 **T30 历史实跑结果**，**未在 V2 候选 02 重跑**；因 V2 未改 CSV 内置，保留为历史基线。
+> **历史基线（CSV 主示例）**：T30 固定功能候选为历史基线，归档在 `dist/archive/lfz-v1.4.0.exe`（1,209,344 bytes，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`）。本页 CSV 主示例（`csvRead` / `csvGroupSum` 及错误、边界）是 **T30 历史实跑结果**，**未在 V2 候选 02 重跑**；因 V2 未改 CSV 内置，保留为历史基线。
 
 ---
 
@@ -108,7 +108,7 @@ let {f: int} = {f: 1.5}
 报错（实跑，`^` 指向字段名 `f`）：
 
 ```text
-  File "Temp/T30-docs/rec_nowiden.lfz", line 2, in <module>
+  File "dist/rec_nowiden.lfz", line 2, in <module>
     let {f: int} = {f: 1.5}
          ^
 TypeError: 记录解构字段 'f' 期待 int，得到 float
@@ -283,7 +283,7 @@ T30 新增两个内置（内置总数 77 → **79**），都只接受**普通直
 
 ```lfz
 #42
-csvGroupSum({}, "Temp/T30-docs/does-not-exist.csv")
+csvGroupSum({}, "dist/does-not-exist.csv")
 ```
 
 ```text
@@ -294,7 +294,7 @@ ValueError: CSV 配置缺少字段：whereField
 #42
 csvGroupSum(
     {whereField: "status", equals: "paid", groupField: "region", sumField: "amount", debug: true},
-    "Temp/T30-docs/orders.csv"
+    "dist/orders.csv"
 )
 ```
 
@@ -306,7 +306,7 @@ ValueError: CSV 配置含多余字段：debug
 #42
 csvGroupSum(
     {whereField: 1, equals: "paid", groupField: "region", sumField: "amount"},
-    "Temp/T30-docs/orders.csv"
+    "dist/orders.csv"
 )
 ```
 
@@ -320,7 +320,7 @@ TypeError: CSV 配置字段 'whereField' 必须是 string，得到 int
 
 ## 9. `csvRead`：全量 struct 数组，值全是 string
 
-准备一份 CSV（`Temp/T30-docs/orders.csv`）：
+准备一份 CSV（`dist/orders.csv`）：
 
 ```csv
 region,amount,status
@@ -332,7 +332,7 @@ region,amount,status
 
 ```lfz
 #42
-let rows = csvRead("Temp/T30-docs/orders.csv")
+let rows = csvRead("dist/orders.csv")
 print(type(rows))
 print(len(rows))
 let {region: string, amount: string, status: string} = rows[0]
@@ -370,7 +370,7 @@ paid
 #42
 let totals = csvGroupSum(
     {whereField: "status", equals: "paid", groupField: "region", sumField: "amount"},
-    "Temp/T30-docs/orders.csv"
+    "dist/orders.csv"
 )
 print(jsonStringify(totals))
 ```
@@ -385,7 +385,7 @@ print(jsonStringify(totals))
 
 ### 10.1 返回的是分组 struct
 
-`totals` 是一个匿名 struct：键是分组原文，值是 `i64`。`jsonStringify` 按 **UTF-8 字节序**输出键，所以 JSON 顺序与「首次出现顺序」无关。下面故意让首次出现顺序为 `西,东,南`：
+`totals` 是一个匿名 struct：键是分组原文，值是 `i64`。`jsonStringify` 按 **UTF-8 字节序**输出键，所以 JSON 顺序与「首次出现顺序」无关。下面故意让首次出现顺序为 `西,东,南`；把下面的 CSV 保存为 `dist/order2.csv`：
 
 ```csv
 region,amount,status
@@ -398,7 +398,7 @@ region,amount,status
 #42
 let totals = csvGroupSum(
     {whereField: "status", equals: "paid", groupField: "region", sumField: "amount"},
-    "Temp/T30-docs/order2.csv"
+    "dist/order2.csv"
 )
 print(jsonStringify(totals))
 ```
@@ -416,6 +416,8 @@ JSON 仍是 `东 < 南 < 西` 的字节序。**不要**依赖 JSON 的键顺序�
 - 无匹配或只有标题 → `{}`。
 - 零和组**保留**，不会因为合计为 `0` 被删掉。
 
+把下面的 CSV 保存为 `dist/zero.csv`：
+
 ```csv
 region,amount,status
 north,5,paid
@@ -426,7 +428,7 @@ north,-5,paid
 #42
 let totals = csvGroupSum(
     {whereField: "status", equals: "paid", groupField: "region", sumField: "amount"},
-    "Temp/T30-docs/zero.csv"
+    "dist/zero.csv"
 )
 print(jsonStringify(totals))
 ```
@@ -504,17 +506,19 @@ T30 **不新增错误类**，CSV 错误落到既有类：
 
 ```lfz
 #42
-let rows = csvRead("Temp/T30-docs/does-not-exist.csv")
+let rows = csvRead("dist/does-not-exist.csv")
 print(rows)
 ```
 
 ```console
-$ lfz check Temp/T30-docs/csv_check_noio.lfz
+$ lfz check dist/csv_check_noio.lfz
 (无输出，退出 0)
 
-$ lfz check --json Temp/T30-docs/csv_check_noio.lfz
+$ lfz check --json dist/csv_check_noio.lfz
 {"ok":true,"mode":"check","executed":false}
 ```
+
+（把上面的代码保存为 `dist/csv_check_noio.lfz`。）
 
 检查通过只说明语法有效，不保证文件存在、CSV 合法或金额可转换。`check` 自己也仍要读取**待检查源码**，这不是安全沙箱。
 
@@ -533,16 +537,16 @@ $ lfz check --json Temp/T30-docs/csv_check_noio.lfz
 
 ## 12. 一个完整的小脚本：筛选后写 JSON
 
-把 §10 的汇总写成文件并读回（JSON 本身无尾换行）：
+把 §10 的汇总写成文件并读回（沿用 §9 的 `dist/orders.csv`；JSON 本身无尾换行）：
 
 ```lfz
 #42
 let totals = csvGroupSum(
     {whereField: "status", equals: "paid", groupField: "region", sumField: "amount"},
-    "Temp/T30-docs/orders.csv"
+    "dist/orders.csv"
 )
-writeFile("Temp/T30-docs/totals.json", jsonStringify(totals))
-print(readFile("Temp/T30-docs/totals.json"))
+writeFile("dist/totals.json", jsonStringify(totals))
+print(readFile("dist/totals.json"))
 ```
 
 输出（实跑）：`{"东":10,"南":3}`，写入的文件内容为 `{"东":10,"南":3}`（18 字节，无尾换行）。

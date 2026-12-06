@@ -14,7 +14,7 @@
 
 ### 1.1 作业要求第 4 条（`task-info.md`）
 
-> 原文：「设计 **ZS（=本项目 LFZ）语言**的开发指南（**例如 Skills 等文档**）**供编程 Agent 使用**，使得编程 Agent 能够**使用 LFZ 语言顺利编写代码**。」
+> 原文要求：设计 **LFZ 语言**的开发指南（例如 Skills 等文档），供编程 Agent 使用，使 Agent 能用 LFZ 顺利编写代码。
 
 | 要求拆解 | SKILL / 本包落点 | 证据 |
 |---|---|---|
@@ -96,9 +96,9 @@ print("grade = ${grade}")
 
 命令与输出（V2 候选02）：
 ```
-> Temp\V2\candidate-02\lfz.exe check docs\guide\ai\examples\02_basics.lfz
+> dist\lfz.exe check docs\guide\ai\examples\02_basics.lfz
 check-exit=0
-> Temp\V2\candidate-02\lfz.exe run docs\guide\ai\examples\02_basics.lfz
+> dist\lfz.exe run docs\guide\ai\examples\02_basics.lfz
 02_basics.lfz.(top).name: LFZ
 02_basics.lfz.(top).count: 4
 hello, LFZ
@@ -176,9 +176,9 @@ print(sum_even([1, 2, 3, 4, 5]))
 源文件：`docs/guide/ai/examples/07_v2_features.lfz`（内容见 `SKILL.md` §7 L6）。命令与输出：
 
 ```
-> Temp\V2\candidate-02\lfz.exe check docs\guide\ai\examples\07_v2_features.lfz
+> dist\lfz.exe check docs\guide\ai\examples\07_v2_features.lfz
 check-exit=0
-> Temp\V2\candidate-02\lfz.exe run docs\guide\ai\examples\07_v2_features.lfz
+> dist\lfz.exe run docs\guide\ai\examples\07_v2_features.lfz
 07_v2_features.lfz.(top).rows: [{amount: 6, status: "paid"}, {amount: 7, status: "pending"}]
 07_v2_features.lfz.(top).total: 5
 已付款
@@ -586,8 +586,8 @@ Rust ReplSession/ReplConfig整个生命周期及析构必须在on_eval_stack，!
 
 > 目的：验证 `SKILL.md` §6.9 的新示例可只凭指南复现；不是学生/AI 盲测，不比较旧字段访问写法，不宣称防错或性能收益。
 
-- 候选：`Temp/T30/functional-candidate-02/lfz.exe`，1,209,344 B，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`；前后 SHA 一致。
-- 原始流水：`Temp/T30-skill-candidate-02/transcript.txt`；汇总报告：`docs/reports/T30-skill-evidence.md`。
+- 候选：**T30 历史归档** `dist/archive/lfz-v1.4.0.exe`，1,209,344 B，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`；前后 SHA 一致。
+- 原始流水：历史证据已归档，不再随 `Temp/` 保留；汇总报告：`docs/reports/T30-skill-evidence.md`。
 - 16 个主用例全部 `check`/`run`：check 成功 15（`11_dot_class` 为故意语法错误）、run 成功 10；6 个预期失败用例分别覆盖类型/方法/模板/缺文件/步数终止/保留字字段。另 2 个 int 边界探针：`18_int_matrix` run 成功，`17_int_strings` 预期 `ValueError`。合计 check 17/18、run 11/18。
 
 覆盖点：四类型精确匹配、额外字段、单次 RHS、全局 2/局部 1 捕获判据、失败不发布旧绑定仍为 1；`csvRead` 全 string 与显式 `int`；`csvGroupSum` 四键配置、预检先于 IO、不匹配金额不转换、确定性 JSON、无匹配 `{}`；`attempt` 捕获普通 CSV 错误但不吞 `ExecutionLimitError`；`check` 不执行 IO。逐例命令/stdout/退出码见汇总报告。
@@ -597,8 +597,8 @@ Rust ReplSession/ReplConfig整个生命周期及析构必须在on_eval_stack，!
 ## 12. V2 候选02 实测（最终；2026-12-04）
 
 > 目的：验证 `SKILL.md` §4.7 / §6.10 / §7 L6 / §9 的 V2 内容可在固定候选上复现；不是学生/AI 盲测，不宣称防错率、Agent 收益或性能。
-> 候选：`Temp/V2/candidate-02/lfz.exe`，1,488,384 B，`lfz 2.0.0`，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`（前后一致）。官方回归 Rust 825/825、黑盒 248/248。
-> 原始命令/输出：`Temp/V2-skill/transcript-candidate-02.txt`；汇总报告：`docs/reports/V2-skill-evidence.md`（candidate-01 历史见 §9）。
+> 候选：已发布 `dist/lfz.exe`，`lfz 2.0.0`，1,488,384 B，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`（前后一致）。官方回归 Rust 825/825、黑盒 248/248。
+> 原始命令/输出：`docs/reports/V2-skill-evidence.md`（含“发布后 dist 复跑”记录；candidate-01 历史见 §9）。
 
 ### 12.1 示例文件（check/run）
 

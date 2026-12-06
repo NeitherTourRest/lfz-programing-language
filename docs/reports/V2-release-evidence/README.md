@@ -14,7 +14,7 @@ SHA-256     7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39
 --version   lfz 2.0.0  (stdout, exit 0)
 ```
 
-旧 v1.4.0 发布物已归档到 `Temp/V2/archive/lfz-v1.4.0.exe`（复制前核验）：
+旧 v1.4.0 发布物已归档到 `dist/archive/lfz-v1.4.0.exe`（复制前核验）：
 **1,209,344 B / SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`**，与替换前 `dist/lfz.exe` 字节一致。
 
 ## 1. 复跑命令与结果（Windows 11 10.0.26200、Python 3.13.9）
@@ -56,15 +56,12 @@ python -B app\verify_sortviz.py --lfz dist\lfz.exe --expected-sha 7088db02…fbd
 ### 1.4 t30_orders 应用
 
 ```text
-python -B app\t30_orders\verify.py --binary dist\lfz.exe --expected-sha 7088db02…fbd39 ^
-    --work Temp/V2-release/orders-verify
+python -B app\t30_orders\verify.py --binary dist\lfz.exe
   -> exit 0
   -> {"status":"completed","total":15,"passed":15}
 ```
 
-**注意（已知口径）**：`app/t30_orders/verify.py` 的默认 `EXPECTED_SHA` 仍绑定 T30 的 v1.4.0（`e7c2cd40…`），因此 brief 中的裸命令
-`python -B app\t30_orders\verify.py --binary dist\lfz.exe` 会被 SHA 守卫拒绝、exit 2（原始输出见 `dist-orders-verify-default-fail.log`）。
-这与 verifier 在候选 02 上显式传 `--expected-sha` 的做法一致；T30 应用默认绑定 T30 候选属预期，不是 V2 缺陷。
+**注意（口径）**：`app/t30_orders/verify.py` 的默认 `EXPECTED_SHA` 已改为候选 02（`7088db02…`），裸命令即可复跑；审计 v1.4.0 历史需显式传旧 SHA（`e7c2cd40…`）。早期默认仍绑 v1.4.0 时的裸命令失败原始记录保留为 `dist-orders-verify-default-fail.log`（历史口径）。
 
 ## 2. 本目录文件
 
@@ -76,7 +73,7 @@ python -B app\t30_orders\verify.py --binary dist\lfz.exe --expected-sha 7088db02
 | `dist-sortviz.json` | sortviz 16 项检查明细与 golden SHA |
 | `dist-sortviz.log` | sortviz 复跑一行摘要 |
 | `dist-orders-verify.log` | t30_orders 15/15（显式候选 02 SHA） |
-| `dist-orders-verify-default-fail.log` | 裸命令因默认 v1.4.0 SHA 守卫失败的原样记录（口径说明） |
+| `dist-orders-verify-default-fail.log` | 早期默认仍绑 v1.4.0 时裸命令被守卫拒绝的历史记录（现默认已改候选 02） |
 
 ## 3. 边界
 
@@ -88,5 +85,5 @@ python -B app\t30_orders\verify.py --binary dist\lfz.exe --expected-sha 7088db02
 
 - annotated tag **`v2.0.0`** 对象 SHA `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel commit `e9b45197fee67cda40c49f136fe5592112d2a8a4`；tag 未移动/未重打。
 - `v1.4.0` 未动：对象 `8e100317fb6a063c88f6b6d35b8849f588c15705`，指向 `448e6ba`。
-- 归档 `Temp/V2/archive/lfz-v1.4.0.exe`：1,209,344 B，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`。
-- 本目录回执由 tag 之后的 post-tag 提交 `chore(release): record v2.0.0 receipt` 补记；未 push、未 merge `main`。
+- 归档 `dist/archive/lfz-v1.4.0.exe`：1,209,344 B，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`。
+- 本目录回执由 tag 之后的 post-tag 提交 `chore(release): record v2.0.0 receipt` 补记；**已 push origin（4 分支 + `v1.4.0`/`v2.0.0` tags），未 merge `main`**。

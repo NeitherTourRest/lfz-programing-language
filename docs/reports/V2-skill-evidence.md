@@ -9,21 +9,21 @@
 
 | 项 | 值 |
 |---|---|
-| 候选 | `Temp/V2/candidate-02/lfz.exe`（最终） |
+| 候选 | 已发布 `dist/lfz.exe`（V2.0.0，最终） |
 | 大小 | 1,488,384 B |
-| SHA-256 | `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`（运行前后一致） |
+| SHA-256 | `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`（dist 复跑前后一致） |
 | `--version` | `lfz 2.0.0`（stdout，exit 0） |
 | 官方回归 | Rust **825/825**（串行/默认并行）；黑盒 **248/248**；旧 229 零回归（`test_dump` ERROR→PASS） |
 | spec | `docs/spec/V2-contract.md` v2.0.2 + `syntax.md` §31–§33 + `semantics.md` §3.6/§31–§33 |
-| 原始流水 | `Temp/V2-skill/transcript-candidate-02.txt`（本报告所有命令/输出均来自该文件或同命令复跑） |
-| 历史候选 | `Temp/V2/candidate-01/lfz.exe`，1,484,288 B，`FA351B1D…1552`（见 §9） |
+| 原始流水 | 提交版即本报告（发布前 transcript 位于已清理的 `Temp/`；当前可复跑命令见 §2、§10） |
+| 历史候选 | candidate-01：`FA351B1D…1552`（历史路径已随 `Temp/` 清理，见 §9） |
 
 ## 2. 示例文件（check/run）
 
 命令模板：
 
 ```powershell
-$exe = (Resolve-Path 'Temp/V2/candidate-02/lfz.exe').Path
+$exe = (Resolve-Path 'dist/lfz.exe').Path
 & $exe check <file>;  "check-exit=$LASTEXITCODE"
 & $exe run   <file>;  "run-exit=$LASTEXITCODE"
 ```
@@ -107,12 +107,12 @@ true
 
 app-dev 在候选01 报告：`SKILL.md` 旧 L2 仍用 `;;`、期望输出仍是 v1 全角冒号快照、§8 仍写“打印变量用 `;;`”。该反馈已修正：`SKILL.md` L2 与 `docs/guide/ai/README.md` 同步重写，§8 清单改为 V2 规则。
 
-独立复跑其反例（candidate-02）：
+app-dev 当时的复跑结果（历史；探针源与记录见 `app/DEV_RECORD.md` §9.7 / `docs/reports/V2-app.md`）：
 
 ```text
-> lfz.exe check Temp/V2/app-migration/probe/skill-l2-mechanical.lfz
+> lfz.exe check <skill-l2-mechanical.lfz>   # app-dev 探针
 check-exit=0
-> lfz.exe run Temp/V2/app-migration/probe/skill-l2-mechanical.lfz
+> lfz.exe run <skill-l2-mechanical.lfz>
 hello, LFZ
 7 / 2 = 3.5
 div(7, 2) = 3
@@ -128,7 +128,7 @@ run-exit=0
 - **`; … ;` 不是 `;;` 的替代品**。`;;` 打印“当前可见变量快照”；`; … ;` 只记录“范围内数据写入”。
 - 把 `;;` 机械换成两行孤立 `;`：**check/run 均 exit 0，但快照静默消失**（`name`/`count`/`grade` 一行都不打印）。
 - 打印**已有变量**用 `print(x)`；只有要观察一段代码的写入时，才把 `;` 放到该段前后并接受输出变化。
-- 证据：`Temp/V2/app-verify/skill-l2-repro.txt`（app-dev 原始，候选01）+ `Temp/V2-skill/transcript-candidate-02.txt`（本轮候选02 独立复跑）。
+- 证据：`app/DEV_RECORD.md` §9.7（已提交）与 `docs/reports/V2-app.md`（app-dev 原始记录）；候选02 独立复跑记录见本报告 §10。发布前 transcript 位于已清理的 `Temp/`，不再作为链接目标。
 
 ## 6. 旧 `;;` 残留审计
 
@@ -166,12 +166,32 @@ git diff --check -- .opencode/skills/lfz-programming docs/guide/ai docs/reports/
 
 | 项 | 值 |
 |---|---|
-| 候选 | `Temp/V2/candidate-01/lfz.exe` |
+| 候选 | candidate-01（历史；路径 `Temp/V2/candidate-01/lfz.exe` 已随 `Temp/` 清理） |
 | 大小 | 1,484,288 B |
 | SHA-256 | `FA351B1D3F0543D5CF478E2AAD087B4070722AC9403A2E2106D55AA1619A1552` |
 | `--version` | `lfz 1.4.0`（版本号尚未 bump，行为为 V2） |
-| 原始流水 | `Temp/V2-skill/transcript.txt` |
+| 原始流水 | 历史 transcript 已随 `Temp/` 清理；结论保留于本文 |
 
 - candidate-01 上同样完成 7 示例（`01`–`05`、`07` check/run exit0；`06` check0、run exit 2）与 24 条负例（全部 exit2、消息匹配 spec）。
 - 候选02 复跑结果与之逐字节一致（`--version` 除外）；因此 V2 指南内容不依赖单一候选字节。
 - candidate-01 的 A1 透明、`-e` 伪名、`--json` 通道、`check` 零输出结论同样在候选02 复验通过。
+
+## 10. 发布后 dist 复跑（2026-12-06）
+
+> 目的：`Temp/` 清理后，确认当前发布产物 `dist/lfz.exe` 可直接执行 AI 示例；不改历史数字。
+
+- 候选：`dist/lfz.exe`，`--version` = `lfz 2.0.0`（exit 0），1,488,384 B，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`（复跑前后一致）。
+- 命令模板：`dist\lfz.exe check <file>` / `dist\lfz.exe run <file>`。
+
+| 文件 | check | run | 备注 |
+|---|---|---|---|
+| `01_hello.lfz` | 0 | 0 | `Hello, LFZ!` |
+| `02_basics.lfz` | 0 | 0 | 写入日志输出与候选02 一致 |
+| `03_students.lfz` | 0 | 0 | 原输出不变 |
+| `04_wordcount.lfz` | 0 | 0 | 原输出不变 |
+| `05_find_index.lfz` | 0 | 0 | `findIndex witnesses passed` |
+| `07_v2_features.lfz` | 0 | 0 | `rows`/`total`/enum/switch/命名实参输出一致 |
+| `06_find_index_budget.lfz` | 0 | **2** | `--max-steps 10000`，`ExecutionLimitError: 执行步数预算已耗尽`（设计如此） |
+| 负例：`#42` + `let x = 1` + `;;` + `print(x)` | — | **2** | `SyntaxError: ';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合` |
+
+结论：dist 与候选02 行为一致（`--version` 均为 2.0.0）；7 个示例中 6 个成功、`06` 按设计报 `ExecutionLimitError`；负例 `;;` 按 spec 拒绝。原始命令/输出可在仓库根目录按上表复跑。

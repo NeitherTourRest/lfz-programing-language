@@ -1,10 +1,11 @@
 # V2 应用迁移报告（app-dev）
 
-> 分支 `v2-language-identity`；**当前绑定最终候选 02** `Temp/V2/candidate-02/lfz.exe`
+> 分支 `v2-language-identity`；**当前绑定 V2.0.0 发布物** `dist/lfz.exe`
 > （1,488,384 B，`lfz 2.0.0`），SHA-256
-> `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`。
+> `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`；
+> 旧 v1.4.0 归档在 `dist/archive/lfz-v1.4.0.exe`（`e7c2cd40…8194`）。
 > 历史：迁移与首轮 16 项自检在候选 01（`fa351b1d…9a1552`，1,484,288 B）上完成，
-> 该段记录保留；候选 02 复核见 §5 末。
+> 该段记录保留；候选 02/发布物复核见 §5。
 > 范围：`app/sortviz.lfz`、`app/verify_sortviz.py`、`app/README.md`、`app/DEV_RECORD.md`、
 > 新增 `app/golden/**`、`app/.gitattributes`、本报告与本人 STATUS/JOURNAL。
 > 未改 `src/`、`tests/`、`docs/spec/`、需求矩阵、看板；未测性能、未提交/委派。
@@ -25,8 +26,8 @@
    （V1 历史复跑在归档存在时自动包含；`--no-legacy-v1` 可跳过为 15 项）；候选 SHA
    前后一致；150 次自测在默认与自定义两次运行中均 `失败 0 次`。候选 02 的
    golden 字节与候选 01 **完全一致**，未重录。
-5. **`app/t30_orders` 无 `;;`**（grep 0），未改其业务 oracle；附加冒烟候选 01 与
-   候选 02 均 **15/15**。
+5. **`app/t30_orders` 无 `;;`**（grep 0），未改其业务 oracle；`verify.py` 默认 SHA 已改为
+   V2 发布物，裸命令 `--binary dist/lfz.exe` → **15/15**。
 
 ## 1. 迁移判定（spec 依据）
 
@@ -73,7 +74,8 @@ SyntaxError: ';;' 已废弃：调试范围请用独占一行的单个 ';' 开启
 | SKILL.md §L2 原样（含 `;;`） | exit 2，同迁移消息 |
 | SKILL.md §L2 机械替换为两行 `;` | exit 0 但**无任何快照日志行**（静默丢输出） |
 
-证据：`Temp/V2/app-verify/{red-pre-migration,probe-semicolon,skill-l2-repro}.txt`。
+证据：`Temp/V2/app-verify/{red-pre-migration,probe-semicolon,skill-l2-repro}.txt`
+（**已在发布清理中删除**；`Temp/` 可重建，持久证据是 spec §31 与本记录的文字转录）。
 
 ## 4. 输出差异（有意变化仅 6 行）
 
@@ -89,22 +91,24 @@ V1 采集：`git show v1.3.0:app/sortviz.lfz`（LF，SHA `5820cbc6…2a`）+ `di
 
 ## 5. golden 与自检
 
-**当前（最终候选 02）**：
+**当前（发布清理后，2026-12-06 复核）**：默认解释器为 `dist/lfz.exe`，报告与临时目录在
+`Temp/app-verify/`（`Temp/` 可删可重建，不是交付物）。
 
 ```powershell
-python -B app/verify_sortviz.py --output Temp/V2/app-verify/candidate-02-default-16.json
-# {"passed": 16, "report": "...candidate-02-default-16.json"}  exit=0
+python -B app/verify_sortviz.py --output Temp/audit-sortviz-default.json
+# {"passed": 16, "report": "...audit-sortviz-default.json"}  exit=0
 ```
 
-报告记录 `lfz_sha256_before == after == 7088db02…fbd39`、源码 SHA `235cd338…1f1a`、
-golden manifest SHA `d2a2c80d…c95935`；v1.4.0 复跑使用归档
-`Temp/V2/archive/lfz-v1.4.0.exe`（`e7c2cd40…8194`），`--legacy-v1-exe` 的 SHA 守卫
-会拒绝 V2 二进制。golden 字节与候选 01 一致：默认 4152 B `098c6f89…`、自定义
-1654 B `88b11430…`，**未重录**。
+报告记录 `lfz_path = dist/lfz.exe`、`lfz_sha256_before == after == 7088db02…fbd39`、
+源码 SHA `235cd338…1f1a`、golden manifest SHA `780c7b23…ec6f2`；V1 历史复跑自动使用
+`dist/archive/lfz-v1.4.0.exe`（`e7c2cd40…8194`），`--legacy-v1-exe` 的 SHA 守卫会拒绝
+任何非 v1.4.0 二进制。golden 字节未变：默认 4152 B `098c6f89…`、自定义 1654 B
+`88b11430…`，**未重录**。`--no-legacy-v1` 可跳过 V1 复跑（15 项）。
 
-**迁移时点（候选 01，历史）**：`--legacy-v1-exe dist/lfz.exe` → 16/16，
-报告 `sortviz-check-v2-final.json` 记录候选 SHA `fa351b1d…1552`、manifest SHA
-`b210ed56…b1d0`；早期三份报告保留未覆盖（`Temp/V2/app-verify/`）。
+**候选 02 绑定复核（2026-12-04，历史）**：当时默认 `Temp/V2/candidate-02/lfz.exe`
+（发布清理时已删除，可在需要时从当前源码重建），16/16，报告
+`candidate-02-default-16.json`；迁移时点（候选 01）的 `sortviz-check-v2-final.json`
+记录 manifest SHA `b210ed56…b1d0`。这些 `Temp` 报告已随发布清理删除，属可重建证据。
 
 16 项：默认 golden / 默认 150 次自测 0 失败 / 三阶段与 5 算法（`[校验通过]`×10）/
 自定义 golden + 两次可复现 / 参数生效 / 机器通道（`{"ok":true}\n`，stderr=业务输出）/
@@ -113,13 +117,13 @@ golden manifest SHA `d2a2c80d…c95935`；v1.4.0 复跑使用归档
 ## 6. `app/t30_orders`
 
 - `;;` 命中 0 → 未改 `main.lfz`/oracle/断言。
-- **最终候选 02（当前）**：
-  `python -B app/t30_orders/verify.py --binary Temp/V2/candidate-02/lfz.exe --expected-sha 7088db02…fbd39 --work Temp/V2/app-verify/t30-orders-candidate-02`
-  → **15/15 PASS，exit 0**。
-- 迁移时点（候选 01，历史）：
-  `python -B app/t30_orders/verify.py --binary Temp/V2/candidate-01/lfz.exe --expected-sha fa351b1d…1552 --work Temp/V2/app-verify/t30-orders-smoke`
-  → **15/15 PASS，exit 0**。
-  两者都只证明该应用在对应 V2 候选上满足其**原**期待，不替代 T30 的候选 02 认证。
+- **当前（发布物 `dist/lfz.exe`，默认 SHA）**：
+  `python -B app/t30_orders/verify.py --binary dist/lfz.exe`
+  → **15/15 PASS，exit 0**（证据 `Temp/T30-orders-candidate-02/`；目录名是 T30 历史标签）。
+  脚本 `EXPECTED_SHA` 默认已是 V2 `7088db02…fbd39`；v1.4.0 必须显式
+  `--binary dist/archive/lfz-v1.4.0.exe --expected-sha e7c2cd40…8194`。
+- 候选 02/01 时点（历史）：分别在 `Temp/V2/candidate-02`（7088…）与候选 01（fa35…）
+  上各 15/15；相关 `Temp` 证据随发布清理删除。
 
 ## 7. 指南反馈（评分项 4 实测闭环）
 
@@ -138,6 +142,7 @@ golden manifest SHA `d2a2c80d…c95935`；v1.4.0 复跑使用归档
 - 应用仍为单文件；未新增 `enum`/`switch`/命名实参用法（超出本次迁移范围，若加入需重录 golden）。
 - 未测性能；V2 候选 01/02 的运行时/性能结论不属本报告（候选 02 官方计数：Rust 825/825、
   黑盒 248/248，见 `docs/reports/V2-candidate-02.md`）。
-- `Temp/` 证据不入库；入库的是 `app/golden/**`（`-text`）与脚本。
+- `Temp/` 证据不入库（发布清理会删除）；入库的是 `app/golden/**`（`-text`）与脚本，
+  默认命令可随时重建 `Temp/app-verify/` 报告。
 - 后续若再建 V2 候选（03+），需 `--lfz` + `--expected-sha` 显式绑定；golden 只有在
   stdout 有意变化且经评审后才允许 `--record-golden` 重录。

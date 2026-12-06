@@ -3,6 +3,7 @@
 > 日期：2026-12-04
 > 负责人：docs-writer
 > 范围：`README.md`、`docs/guide/{README,reference,tutorial,records-csv,errors,line-processing,lfz-tutorial.html}`、`examples/life.lfz`。
+> **发布后补记（2026-12-06）**：本报告是候选 02 的实跑快照；发布后 `dist/lfz.exe` 已替换为 V2.0.0（候选 02，`7088db02…`）。报告中“未改 dist”均指证据采集时状态。
 > 结论：当前人类向文档与示例已绑定**最终候选 02**；69 次示例复跑结果与候选 01 **逐字节一致**。旧 `;;` 仅保留在迁移说明/负例/历史语境。**未测量 V2 性能或 Agent 收益，未改动 `dist/lfz.exe`。**
 
 ## 0. 候选历史（旧记录保留）
@@ -276,7 +277,7 @@ git grep -n -- ';;' -- README.md docs/guide examples
 ## 7. 范围与限制
 
 - 只改人类向文档、`examples/life.lfz`、本证据与本人 STATUS/JOURNAL；未改 `src/`、`tests/`、`docs/spec/`、需求/看板、AI skill、PPT、`app/`。
-- `dist/lfz.exe` 未替换，仍为 T30 候选 02（SHA `E7C2CD40…CEA8194`）；V2 候选不是正式发布。
+- 证据快照时 `dist/lfz.exe` 仍为 T30 候选 02（SHA `E7C2CD40…CEA8194`）；发布后已替换为 V2 候选 02（`7088db02…`）。
 - 未测量 V2 性能，未声明 Agent 收益；R-304 未在 V2 候选重跑。
 - 示例证据是“当前候选上的行为”，不替代 verifier 的独立验收。
 - 候选 02 的 `lfz --version` 已是 `lfz 2.0.0`；candidate-01 的 `lfz 1.4.0` 仅保留在 §0 历史。

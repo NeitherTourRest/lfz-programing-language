@@ -4,7 +4,7 @@
 > 权威语法/语义以 `docs/spec/` 为准；本手册只做讲解与示例，不定义新语法。
 > 配套：教程 [`tutorial.md`](tutorial.md) ｜ 参考 [`reference.md`](reference.md) ｜ 错误模型 [`errors.md`](errors.md) ｜ 测试 [`testing.md`](testing.md)
 > 用 `lfz fmt` 整理文件空白与安全保存：[格式化指南](formatting.md)
-> 最后更新: 2026-12-05（V2.0.0 本地发布状态；调试范围 / enum / switch / 命名实参） by docs-writer
+> 最后更新: 2026-12-06（V2.0.0 已发布并推送 GitHub；调试范围 / enum / switch / 命名实参） by docs-writer
 
 ---
 
@@ -30,7 +30,7 @@ LFZ（读作 "elf-zee"）是一门**动态类型、表达式导向**的通用脚
 
 ## 2. 准备环境（约 2 分钟）
 
-当前人类向指南对应 **V2.0.0 已发布物**：`dist/lfz.exe` 由 V2 候选 02 同字节复制（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）。本地 annotated tag `v2.0.0`（tag 对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`），**未 push**。`dist/lfz.exe test` 为 248/248，官方回归 Rust 825/825（见 [V2 release evidence](../reports/V2-release-evidence/README.md)）。**R304 OPEN**：两完整窗均 **16/19**，没有一项在两窗同时 FAIL，但绝对门槛未达；**不宣称 19/19 或“全面提速”**（见 [V2 最终验收](../reports/V2-final-verification.md) 与 [R304 最终复验](../reports/V2-performance-final.md)）。平台支持说明来自 **T30 历史候选**实测（2026-12-01）：**Windows 完整支持并已验收**；**Linux（WSL2 Ubuntu 24.04）已实测核心语言与黑盒**（构建成功、693 项 Rust 测试、182/182 黑盒），`exec` / `httpRequest` 在 Linux 返回 Unsupported 诊断。仓库内已有 `dist/lfz.exe` 时，可直接使用它，不必先构建；不要误用尚未更新的全局安装。自行构建时，LFZ 解释器用 **Rust** 实现，**无第三方依赖**，需要 Rust 工具链。
+当前人类向指南对应 **V2.0.0 已发布物**：`dist/lfz.exe` 由 V2 候选 02 同字节复制（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）。annotated tag `v2.0.0`（tag 对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`），已推送 origin（4 个分支 + `v1.4.0`/`v2.0.0` tags）。`dist/lfz.exe test` 为 248/248，官方回归 Rust 825/825（见 [V2 release evidence](../reports/V2-release-evidence/README.md)）。**R304 OPEN**：两完整窗均 **16/19**，没有一项在两窗同时 FAIL，但绝对门槛未达；**不宣称 19/19 或“全面提速”**（见 [V2 最终验收](../reports/V2-final-verification.md) 与 [R304 最终复验](../reports/V2-performance-final.md)）。平台支持说明来自 **T30 历史候选**实测（2026-12-01）：**Windows 完整支持并已验收**；**Linux（WSL2 Ubuntu 24.04）已实测核心语言与黑盒**（构建成功、693 项 Rust 测试、182/182 黑盒），`exec` / `httpRequest` 在 Linux 返回 Unsupported 诊断。仓库内已有 `dist/lfz.exe` 时，可直接使用它，不必先构建；不要误用尚未更新的全局安装。自行构建时，LFZ 解释器用 **Rust** 实现，**无第三方依赖**，需要 Rust 工具链。
 
 - 安装 Rust：见 <https://www.rust-lang.org/tools/install>（安装后重启终端，确保 `cargo` 在 PATH）。
 - 验证：`cargo --version` 能输出版本号即可。
@@ -318,7 +318,7 @@ print(area(height: 3, width: 4))
 
 stdout：`12`。位置实参必须全部写在命名实参之前；未知名字、重复指定、缺参都是 `TypeError`。内置函数暂不支持命名实参（`len(x: xs)` → `TypeError: 内置函数 len 不支持命名参数`）。
 
-> 以上示例已在 V2 最终候选 `Temp/V2/candidate-02/lfz.exe`（SHA-256 `7088DB02…FBD39`）上实跑，完整命令与输出见 [V2 人类向指南证据](../reports/V2-human-guide-evidence.md)。权威规则见 [V2 契约](../spec/V2-contract.md)、`syntax.md` §31–§33、`semantics.md` §31–§33。
+> 以上示例已在发布物 `dist/lfz.exe`（V2.0.0，SHA-256 `7088DB02…FBD39`）上实跑，完整命令与输出见 [V2 人类向指南证据](../reports/V2-human-guide-evidence.md)。权威规则见 [V2 契约](../spec/V2-contract.md)、`syntax.md` §31–§33、`semantics.md` §31–§33。
 
 ## T30 记录解构与 CSV
 

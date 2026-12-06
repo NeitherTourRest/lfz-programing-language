@@ -1,12 +1,12 @@
 # LFZ 语言与解释器 — 程序设计课程作业
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-> 最后更新: 2026-12-05（V2.0.0 本地发布状态） by docs-writer
+> 最后更新: 2026-12-06（V2.0.0 已发布并推送 GitHub） by docs-writer
 > 仓库地址: https://github.com/NeitherTourRest/lfz-programing-language
 
 LFZ 是一个解释型通用脚本语言及其解释器，配套黑盒测试、性能对比、人/AI 开发指南与 Agent 开发应用。项目由 14 名 opencode AI 开发团队协作完成。
 
-## V2.0.0 已发布（2026-12-04，本地 tag，未 push）
+## V2.0.0 已发布并推送 GitHub（2026-12-04，tag v2.0.0）
 
 V2 把 v1 的 `;;` 全量变量快照改为**调试范围** `; … ;`，并新增三项语言能力：
 
@@ -19,7 +19,7 @@ V2 把 v1 的 `;;` 全量变量快照改为**调试范围** `; … ;`，并新�
 
 权威规范见 [V2 契约](docs/spec/V2-contract.md) 与 `docs/spec/` 三份 spec 的 §31–§33；人类向讲解见 [开发者指南](docs/guide/README.md)、[语言参考](docs/guide/reference.md) 与 [单页教程](docs/guide/lfz-tutorial.html)。
 
-> 发布物：`dist/lfz.exe` 由 V2 候选 02 同字节复制（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）。本地 annotated tag **`v2.0.0`**（tag 对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`），**未 push**。回归为 Rust **825/825**、黑盒 **248/248**；发布复跑证据见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)，示例证据见 [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)。
+> 发布物：`dist/lfz.exe` 由 V2 候选 02 同字节复制（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）。annotated tag **`v2.0.0`**（tag 对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`），已推送 origin（4 个分支 + `v1.4.0`/`v2.0.0` tags）。回归为 Rust **825/825**、黑盒 **248/248**；发布复跑证据见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)，示例证据见 [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)。
 >
 > **性能口径**：R304 **OPEN**（两完整窗均 **16/19**，A 窗 16 PASS/0 ENV/3 FAIL、B 窗 16 PASS/2 ENV/1 FAIL；没有一项在两窗同时 FAIL，但绝对门槛未达）。**不宣称 19/19 或“全面提速”**。详见 [V2 最终验收](docs/reports/V2-final-verification.md) 与 [R304 最终复验](docs/reports/V2-performance-final.md)。
 
@@ -32,7 +32,7 @@ T30 轮次在隔离工作区加入两项面向脚本的能力，用于编写更�
 
 示例、边界与常见错误见 [记录解构与 CSV 指南](docs/guide/records-csv.md)，实跑证据见 [T30 人类指南证据](docs/reports/T30-human-guide-evidence.md)，权威细则见 [T30 契约](docs/spec/T30-contract.md)，订单示范见 [t30_orders](app/t30_orders/README.md)。
 
-> **历史证据**：上述示例在 T30 固定功能候选 `Temp/T30/functional-candidate-02/lfz.exe`（1,209,344 bytes，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`）上实跑；该候选是**历史基线**，不是当前发布物。V2 保留记录解构与 CSV 内置，当前 `dist/lfz.exe` 为 V2.0.0（候选 02）。
+> **历史证据**：上述示例在 T30 固定功能候选上实跑；该候选是**历史基线**，归档在 `dist/archive/lfz-v1.4.0.exe`（1,209,344 bytes，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`），不是当前发布物。V2 保留记录解构与 CSV 内置，当前 `dist/lfz.exe` 为 V2.0.0（候选 02）。
 
 ## T29 历史候选（2026-11-21）
 
@@ -219,7 +219,7 @@ T12 历史工作快照为 **1.4.0 候选、72 内置，非正式发布**；当�
 | Rust 回归 | 候选 02 官方报告 | **825/825** |
 | 黑盒 | `dist\lfz.exe test` | **248/248**，exit 0 |
 | 性能 | R304 两完整窗 | **OPEN，16/19**；无稳定 FAIL，不宣称 19/19 或全面提速 |
-| 标签 | `git tag` | annotated `v2.0.0`（对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`；本地 tag，未 push） |
+| 标签 | `git tag` | annotated `v2.0.0`（对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`）；已推送 origin（4 个分支 + `v1.4.0`/`v2.0.0` tags） |
 
 > 发布复跑见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)；详细验收见 [V2 最终验收](docs/reports/V2-final-verification.md) 与 [R304 最终复验](docs/reports/V2-performance-final.md)。
 

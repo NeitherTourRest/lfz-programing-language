@@ -240,14 +240,14 @@ Rust ReplSession/ReplConfig整个生命周期及析构必须在on_eval_stack，!
 
 ```lfz
 #42
-writeFile("Temp/T30-skill/orders.csv", "region,amount,status\n东,12,paid\nA,5,paid\n西,not-an-int,void\n东,-2,paid\n")
-let rows = csvRead("Temp/T30-skill/orders.csv")
+writeFile("Temp/lfz-skill-orders.csv", "region,amount,status\n东,12,paid\nA,5,paid\n西,not-an-int,void\n东,-2,paid\n")
+let rows = csvRead("Temp/lfz-skill-orders.csv")
 let total = (rows
     |> filter((r) => r.status == "paid")
     |> map((r) => int(r.amount))
     |> reduce((acc, x) => acc + x, 0))
 print(total)
-let totals = csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}, "Temp/T30-skill/orders.csv")
+let totals = csvGroupSum({whereField: "status", equals: "paid", groupField: "region", sumField: "amount"}, "Temp/lfz-skill-orders.csv")
 print(jsonStringify(totals))
 ```
 

@@ -125,7 +125,7 @@ $LASTEXITCODE                          # 期望 0
 
 当时已实现 69 内置（54+15）及 range 双参；SKILL §6.1 给出新增签名与 Unicode、复杂度、IEEE、文件 IO 边界。使用当前源码重建的 `target/release/lfz.exe`；版本号仍为 v1.0.1。D1–D7 保留，D2 旧单参限制由双参重载替代。新实跑证据见 `docs/reports/T11-v11-skill-evidence.md`。当时未开展新盲测；后续v2首轮为独立新基线，不与旧题成绩直接比较。
 
-## 8. 2026-10-25 T12（当前1.4.0）
+## 8. 2026-10-25 T12（历史轮次，当时 1.4.0）
 
 72内置与Agent工作流见SKILL §6.2：argv零参/一等别名/遮蔽/隔离，严格JSON/i64/Unicode/128容器/确定性排序，以及-e/stdin/--分界。业务JSON用普通模式print(jsonStringify(...))；CLI --json只回状态。实跑证据见docs/reports/T12-skill-evidence.md；这是作者示例回归，未宣称新的Agent盲测成绩。
 
@@ -133,7 +133,7 @@ $LASTEXITCODE                          # 期望 0
 
 ## T14：检查与执行分开
 
-使用1.4.0候选，先 `lfz check FILE`（或`check -e CODE`、`check -`），再按授权`lfz run FILE`。检查通过不保证运行成功。机器结果明确`mode:"check",executed:false`；usage错误即使--json仍stderr文本。CODE外--及check --help拒绝。文件前导、非执行/非静态分析与宿主IO边界见SKILL §0.6及三spec §17。源码check断言内置不变。新示例实跑见 `docs/reports/T14-skill-evidence.md`；旧T12/v2成绩不改写，R304仍开放，无整体提速或正式发布声明。
+历史 T14 轮次使用 1.4.0 候选，先 `lfz check FILE`（或`check -e CODE`、`check -`），再按授权`lfz run FILE`。检查通过不保证运行成功。机器结果明确`mode:"check",executed:false`；usage错误即使--json仍stderr文本。CODE外--及check --help拒绝。文件前导、非执行/非静态分析与宿主IO边界见SKILL §0.6及三spec §17。源码check断言内置不变。新示例实跑见 `docs/reports/T14-skill-evidence.md`；旧T12/v2成绩不改写，R304仍开放，无整体提速或正式发布声明。
 
 ## T15受控业务错误恢复（2026-10-29）
 
@@ -208,4 +208,4 @@ V2 删除旧 `;;`，改为**独占一行**的 `; … ;` 调试范围（闭合时
 
 ⚠️ **迁移红线**：`; … ;` **不是** `;;` 的替代品。把 `;;` 机械替换成两行孤立的 `;` 会 **exit 0 但快照静默消失**；`;` 只记录范围内数据写入，打印已有变量请用 `print(x)`。
 
-示例在固定候选 `Temp/V2/candidate-02/lfz.exe`（1,488,384 B，`lfz 2.0.0`，SHA-256 `7088DB02…FBD39`）实跑：`01`–`05`、`07` 全部 check/run exit0；`02_basics` 已重写为写入日志（不再使用 `;;`），新增 `07_v2_features.lfz`；`06_find_index_budget` 需 `--max-steps` 且按设计以 `ExecutionLimitError` exit2。完整命令/stdout/exit/负例见 `docs/reports/V2-skill-evidence.md`。**未跑 V2 Agent 对照，不宣称收益。**（历史 candidate-01 证据见该报告 §9。）
+示例在已发布的 `dist/lfz.exe`（`lfz 2.0.0`，1,488,384 B，SHA-256 `7088DB02…FBD39`）实跑：`01`–`05`、`07` 全部 check/run exit0；`02_basics` 已重写为写入日志（不再使用 `;;`），新增 `07_v2_features.lfz`；`06_find_index_budget` 需 `--max-steps` 且按设计以 `ExecutionLimitError` exit2。完整命令/stdout/exit/负例见 `docs/reports/V2-skill-evidence.md`。**未跑 V2 Agent 对照，不宣称收益。**（历史 candidate-01 证据见该报告 §9。）

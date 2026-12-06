@@ -153,7 +153,7 @@
 4. **新增 19**：4 个正向（enum/enum_import/switch/named_args）+ 15 条解析期负例；全部 PASS。
 5. **证据**：`V2-candidate-02.md` §2/§4、`V2-blackbox.md` §5、`tests/evidence/2026-12-04-v2/`；候选 02 的前后 SHA 一致。
 
-**兜底话术**：「逐例 path/verdict 在 `Temp/V2/tooling/test-json.tsv` 与 `old229-compare.txt`；报告口径在 `V2-candidate-02.md`。」
+**兜底话术**：「逐例 path/verdict 与旧 229 对比已归档在 `docs/reports/V2-candidate-02.md` §3 与 `tests/evidence/2026-12-04-v2/`（候选 01/02 历史证据）；当前口径以 `V2-candidate-02.md` 为准。」
 
 ---
 
@@ -199,7 +199,7 @@
 ### Q14 ★ 「候选 02 的 SHA 怎么核对？现场怎么防止跑错二进制？」　（概率：中｜杀伤力：中）
 
 **答案要点**：
-1. **路径/字节/SHA/版本**：`Temp\V2\candidate-02\lfz.exe`，**1,488,384 B**，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`，`--version` = `lfz 2.0.0`。
+1. **路径/字节/SHA/版本**：`dist\lfz.exe`（V2.0.0 发布产物），**1,488,384 B**，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`，`--version` = `lfz 2.0.0`。
 2. **核对命令**：`Test-Path` + `Get-FileHash -Algorithm SHA256` + `--version`；SHA/版本不符就停止，改用 U 盘备份或预录输出。
 3. **来源一致**：候选 02 是当前工作树的固定字节；构建后 28 项源码清单 0 变化。
 4. **不是发布产物**：候选 02 是本地固定副本；V2 分支尚未合并/打标签，v1.4.0 tag 保持不动。
@@ -480,7 +480,7 @@
 2. **可交叉验证**：里面对语言边界的结论都有最小复现实验，可现场重跑；应用本身 `lfz run app\sortviz.lfz` 在 V2 候选 02 上 exit 0，源码 **362 行**逐字节可查。
 3. **有失败记录，未粉饰**：记录了唯一一次会导致失败的缺陷（未定义变量 `stHead`）——靠指南 §8 自检清单在运行前拦下；也记录了观感问题（标签超宽）与 O(n) 拷贝等语言限制。
 4. **诚实口径**：AI 辅助开发是任务明确要求；我们如实呈现 AI 的角色、提示词与实测输出，不夸大为「全自动」。
-5. **V2 新语法未进指南**：当前 DEV_RECORD/SKILL 仍是 T30 口径；V2 §31–33 待同步，不能拿 T30 指南证明 V2。
+5. **V2 指南已同步**：`docs/guide`、README、`.opencode/skills/lfz-programming/**` 当前段已覆盖 §31–33（调试范围 / enum / switch / 命名实参，绑候选 02 / 825 / 248）；`app/DEV_RECORD.md` 的 T30 历史保留，spec 仍是唯一权威。
 
 **兜底话术**：「`app/DEV_RECORD.md` §3/§4/§8；`docs/guide/ai/VERIFICATION.md`。」
 
@@ -491,9 +491,9 @@
 **答案要点**：
 1. **性能**：V2 R304 两窗 16/19、仍 OPEN；T25 numeric/map 已修复，recursion/noop 有残余；CSV 窗口未重跑；不能宣称 19/19 或 V2 全面提速。
 2. **Agent**：V2 新语法未做对照；T30 的 4/4 是记录解构，且未证实收益；不能宣称 V2 防错收益。
-3. **指南/生态**：`docs/guide` 与 `SKILL.md` 尚未同步 §31–33；当前以 spec 为准；`app`/`examples` 仍有旧 `;;` 残留待迁移。
+3. **指南/生态**：`docs/guide`、README、`.opencode/skills/lfz-programming/**` 当前段已同步 §31–33（调试范围 / enum / switch / 命名实参，绑候选 02 / 825 / 248）；spec 仍是唯一权威；`app`/`examples` 仍有旧 `;;` 残留待迁移。
 4. **平台**：候选 02 仅 Windows；Linux/macOS 未复跑；`exec`/`httpRequest` 仍是 Windows 后端。
-5. **后续优先级**：R304 独立复算/更安静窗口 → V2 Agent 对照 → 指南同步 → 跨平台 → 合并/打标签（v1.4.0 tag 保持不动）。
+5. **后续优先级**：R304 独立复算/更安静窗口 → V2 Agent 对照 → 跨平台 → 合并/打标签（v1.4.0 tag 保持不动）。
 
 **兜底话术**：「边界汇总见 `V2-candidate-02.md` §5、`V2-performance-final.md` §8、`V2-blackbox.md` §9；PPT 第 28 页也列出。」
 

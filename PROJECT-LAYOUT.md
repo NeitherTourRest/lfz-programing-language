@@ -6,14 +6,14 @@
 ## 1. 唯一工作区
 
 - **唯一工作区 = 本目录**（父目录 `lfz-programing language design`）。
-- 原并列 worktree `Temp/t30-csv-agent-guard` 已通过 `git worktree remove` 注销（Git 侧已无该 worktree）；其物理目录现为空目录，因用户终端进程占用句柄暂未删除，待关闭终端后删除。
+- 原并列 worktree `Temp/t30-csv-agent-guard` 已通过 `git worktree remove` 注销并删除；`Temp/` 已完全清理。
 - `git worktree list` 应只列出本目录。
 
 ## 2. 分支与标签
 
 | 引用 | 位置 | 说明 |
 |---|---|---|
-| `v2-language-identity`（当前分支） | HEAD = 收拢后的文档提交 | **V2 语言身份迭代**，交付主线 |
+| `v2-language-identity`（当前分支） | HEAD 以 `git rev-parse HEAD` 为准 | **V2 语言身份迭代**，交付主线 |
 | tag `v2.0.0` | 对象 `2a74af32…c9de` → commit `e9b4519` | V2.0.0 发布锚点（tag 之后另有回执/文档提交） |
 | `main` | `216241f` | T29 历史主线 + 保存的 T30 主目录团队记录 |
 | `t30-csv-agent-guard` | `448e6ba` | T30 迭代历史分支 |
@@ -39,7 +39,7 @@
 ## 4. `Temp/` 与 `target/` 策略
 
 - `Temp/`、`target/` 均为**可重建的本地临时/构建产物**，不入库。
-- 收拢后父 `Temp/` 仅剩被占用的空目录 `t30-csv-agent-guard`，其余旧草稿与工具链已清理；`target/` 已删除。
+- 收拢后 `Temp/` 已完全清理；`target/` 已删除；`dist/` 保留。
 - 重建：在项目根执行 `cargo build --release`（Rust 1.90 / MSVC；`--offline` 视依赖缓存）；测试用 `dist\lfz.exe test --json` 等。
 - 建议今后临时件仍放 `Temp/`（已被忽略），完成即清，避免再次累积数 GB。
 

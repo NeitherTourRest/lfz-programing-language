@@ -1,9 +1,9 @@
 # LFZ 答辩 · 现场演示脚本（V2 版）
 
-> 交付物 8（系统介绍 PPT 配套）｜ 作者：ppt-presenter ｜ 最后更新：2026-12-04（候选 02）
-> 适用：LFZ 线下答辩现场演示。**本文件所有标注「真实转录」的片段，均来自 2026-12-04 在 `Temp\V2\candidate-02\lfz.exe` 上的实跑。**
+> 交付物 8（系统介绍 PPT 配套）｜ 作者：ppt-presenter ｜ 最后更新：2026-12-06（dist 路径刷新）
+> 适用：LFZ 线下答辩现场演示。**本文件所有标注「真实转录」的片段，均来自 2026-12-06 在 `dist\lfz.exe` 上的实跑**（候选 02，1,488,384 B，SHA `7088db02…5fbd39`）。
 > 事实源：`docs/reports/V2-candidate-02.md`、`docs/reports/V2-blackbox.md`、`docs/reports/V2-performance-final.md`、`docs/spec/syntax.md` §31–33、`docs/spec/V2-contract.md` v2.0.2；T30 性能/R304/Agent 仅作历史引用（`docs/reports/T30-*.md`）。
-> **V2 候选 02**：`Temp\V2\candidate-02\lfz.exe`，**1,488,384 B**，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`，`--version` = `lfz 2.0.0`。
+> **V2 候选 02**：`dist\lfz.exe`，**1,488,384 B**，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`，`--version` = `lfz 2.0.0`。
 
 ---
 
@@ -12,11 +12,12 @@
 - **总时长预算：8–12 分钟**（以实际答辩时限为准）。超时优先砍 §4 的步骤 3/7/10，保留 **调试范围 A1 对比**、**enum/switch**、**`lfz test` 248** 三个高光。
 - **演示叙事线**：hello（这是什么）→ `; … ;` 调试范围（A1：只加日志不改程序）→ enum/switch（命名常量 + 无贯穿）→ 命名实参（减少位置错）→ `lfz test` 248（怎么证明它对）→ V2 性能口径（R304 两窗 16/19 OPEN、T25 numeric/map 修复）→ T30 历史一句带过。
 - **终端编码提示（重要）**：本机 PowerShell 默认 GBK 控制台。中文输出直接 `Get-Content` 可能显示乱码，**这是终端编码问题，不是 LFZ 缺陷**。演示时优先用编辑器打开输出文件，或先 `chcp 65001`；不要把输出接 `Select-Object` 等管道。
+- **指南口径**：`docs/guide/`、README、`.opencode/skills/lfz-programming/**` 当前段已同步 V2 四项语法（候选 02 / 825 / 248）；如评审追问语法细节，`docs/spec/` §31–33 仍是唯一权威。
 - 全程在**仓库根目录**执行。
 
 > 环境初始化（每场开始前一次，约 10 秒）：
 > ```powershell
-> $lfz = "Temp\V2\candidate-02\lfz.exe"
+> $lfz = "dist\lfz.exe"
 > Test-Path $lfz
 > (Get-FileHash $lfz -Algorithm SHA256).Hash
 > & $lfz --version
@@ -25,10 +26,10 @@
 
 ### 0.1 预建演示文件（约 2 分钟，答辩前做一次）
 
-演示用的 `.lfz` 文件放在 `Temp\V2\demo\`（本地临时目录，不入库）。若现场机器没有，用编辑器按下面内容新建；**UTF-8 无 BOM**。
+演示用的 `.lfz` 文件放在 `Temp\demo\`（本地临时目录，不入库）。若现场机器没有，用编辑器按下面内容新建；**UTF-8 无 BOM**。
 
 ```powershell
-New-Item -ItemType Directory -Force -Path Temp\V2\demo | Out-Null
+New-Item -ItemType Directory -Force -Path Temp\demo | Out-Null
 ```
 
 **① `debug_scope_on.lfz`（A1 有范围）**
@@ -154,9 +155,9 @@ print(Status.Missing)
 |---|---|---|---|---|
 | 0 候选核对 | `Test-Path $lfz` + `Get-FileHash` | `True` + `7088DB02…5FBD39` | 10s | 见 §5-F0 |
 | 1 hello world | `& $lfz run examples\hello.lfz` | `Hello, LFZ!` / exit 0 | 15s | 见 §5-F1 |
-| 2 调试范围 A1（**高光**） | `& $lfz run Temp\V2\demo\debug_scope_on.lfz` + off 版 | 日志 1 行 + `x=2`；off 版只有 `x=2` | 50s | 见 §5-F2 |
-| 3 调试边界（可选） | `& $lfz run Temp\V2\demo\debug_scope_return.lfz` | `early=1`，无日志 / exit 0 | 20s | 见 §5-F3 |
-| 4 enum | `& $lfz run Temp\V2\demo\enum_demo.lfz` | `enum` / `paid` / `2` / `true` | 25s | 见 §5-F4 |
+| 2 调试范围 A1（**高光**） | `& $lfz run Temp\demo\debug_scope_on.lfz` + off 版 | 日志 1 行 + `x=2`；off 版只有 `x=2` | 50s | 见 §5-F2 |
+| 3 调试边界（可选） | `& $lfz run Temp\demo\debug_scope_return.lfz` | `early=1`，无日志 / exit 0 | 20s | 见 §5-F3 |
+| 4 enum | `& $lfz run Temp\demo\enum_demo.lfz` | `enum` / `paid` / `2` / `true` | 25s | 见 §5-F4 |
 | 5 switch（**高光**） | 匹配例 + 无匹配例 | `f(a)=1` / `f(z)=0`；无匹配 `ValueError` / exit 2 | 40s | 见 §5-F5 |
 | 6 命名实参 | 用户函数 + 内置拒绝 | `Hello, LFZ!` / `Hi, V2!`；`TypeError` | 30s | 见 §5-F6 |
 | 7 订单 CSV→JSON（可选） | `& $lfz run app\t30_orders\main.lfz -- ...` | `wrote ... (3 region(s))` / 26 B / exit 0 | 45s | 见 §5-F7 |
@@ -191,9 +192,9 @@ Hello, LFZ!
 
 **操作**：
 ```powershell
-& $lfz run Temp\V2\demo\debug_scope_on.lfz
+& $lfz run Temp\demo\debug_scope_on.lfz
 "EXIT=$LASTEXITCODE"
-& $lfz run Temp\V2\demo\debug_scope_off.lfz
+& $lfz run Temp\demo\debug_scope_off.lfz
 "EXIT=$LASTEXITCODE"
 ```
 
@@ -210,7 +211,7 @@ EXIT=0
 
 **若想展示更多记账边界**（可选，30 秒）：
 ```powershell
-& $lfz run Temp\V2\demo\debug_scope_rich.lfz
+& $lfz run Temp\demo\debug_scope_rich.lfz
 ```
 真实转录：
 ```
@@ -228,7 +229,7 @@ total=10 tags=1
 
 **操作**：
 ```powershell
-& $lfz run Temp\V2\demo\debug_scope_return.lfz
+& $lfz run Temp\demo\debug_scope_return.lfz
 "EXIT=$LASTEXITCODE"
 ```
 
@@ -249,7 +250,7 @@ EXIT=0
 
 **操作**：
 ```powershell
-& $lfz run Temp\V2\demo\enum_demo.lfz
+& $lfz run Temp\demo\enum_demo.lfz
 "EXIT=$LASTEXITCODE"
 ```
 
@@ -288,7 +289,7 @@ FieldError: 枚举 'Status' 没有成员 'Missing'
 
 **操作**：
 ```powershell
-& $lfz run Temp\V2\demo\switch_demo.lfz
+& $lfz run Temp\demo\switch_demo.lfz
 "EXIT=$LASTEXITCODE"
 ```
 
@@ -333,7 +334,7 @@ ValueError: switch 没有匹配的 case，且缺少 default（值：z）
 
 **操作**：
 ```powershell
-& $lfz run Temp\V2\demo\named_args.lfz
+& $lfz run Temp\demo\named_args.lfz
 "EXIT=$LASTEXITCODE"
 ```
 
@@ -348,7 +349,7 @@ EXIT=0
 
 **内置拒绝负例**（可选，10 秒）：
 ```powershell
-& $lfz run Temp\V2\demo\named_args_builtin.lfz
+& $lfz run Temp\demo\named_args_builtin.lfz
 ```
 真实错误：
 ```
@@ -366,19 +367,19 @@ TypeError: 内置函数 range 不支持命名参数
 
 **操作**：
 ```powershell
-New-Item -ItemType Directory -Force -Path Temp\V2\demo | Out-Null
+New-Item -ItemType Directory -Force -Path Temp\demo | Out-Null
 & $lfz run app\t30_orders\main.lfz -- `
     --input app\t30_orders\sample_orders.csv `
-    --output Temp\V2\demo\orders.json
+    --output Temp\demo\orders.json
 "EXIT=$LASTEXITCODE"
-$bytes = [IO.File]::ReadAllBytes("Temp\V2\demo\orders.json")
+$bytes = [IO.File]::ReadAllBytes("Temp\demo\orders.json")
 "BYTES=$($bytes.Length)"
 [Text.Encoding]::UTF8.GetString($bytes)
 ```
 
 **期望输出（真实转录）**：
 ```
-wrote Temp\V2\demo\orders.json (3 region(s))
+wrote Temp\demo\orders.json (3 region(s))
 EXIT=0
 BYTES=26
 {"东":10,"南":3,"西":5}
@@ -463,7 +464,7 @@ EXIT=0
 ## 3. 关键命令速查（可整段复制）
 
 ```powershell
-$lfz = "Temp\V2\candidate-02\lfz.exe"
+$lfz = "dist\lfz.exe"
 
 # 0 候选核对
 Test-Path $lfz
@@ -473,24 +474,24 @@ Test-Path $lfz
 & $lfz run examples\hello.lfz
 
 # 2 调试范围 A1（on/off 对比）
-& $lfz run Temp\V2\demo\debug_scope_on.lfz
-& $lfz run Temp\V2\demo\debug_scope_off.lfz
+& $lfz run Temp\demo\debug_scope_on.lfz
+& $lfz run Temp\demo\debug_scope_off.lfz
 
 # 3 早退不打印
-& $lfz run Temp\V2\demo\debug_scope_return.lfz
+& $lfz run Temp\demo\debug_scope_return.lfz
 
 # 4 enum
-& $lfz run Temp\V2\demo\enum_demo.lfz
+& $lfz run Temp\demo\enum_demo.lfz
 
 # 5 switch
-& $lfz run Temp\V2\demo\switch_demo.lfz
+& $lfz run Temp\demo\switch_demo.lfz
 
 # 6 命名实参
-& $lfz run Temp\V2\demo\named_args.lfz
+& $lfz run Temp\demo\named_args.lfz
 
 # 7 订单 CSV→JSON（仍可用）
-New-Item -ItemType Directory -Force -Path Temp\V2\demo | Out-Null
-& $lfz run app\t30_orders\main.lfz -- --input app\t30_orders\sample_orders.csv --output Temp\V2\demo\orders.json
+New-Item -ItemType Directory -Force -Path Temp\demo | Out-Null
+& $lfz run app\t30_orders\main.lfz -- --input app\t30_orders\sample_orders.csv --output Temp\demo\orders.json
 
 # 8 一键测试（2>$null 抑制逐例 stderr，只留汇总 JSON）
 $r = & $lfz test --json 2>$null | ConvertFrom-Json
@@ -529,7 +530,7 @@ $r = & $lfz test --json 2>$null | ConvertFrom-Json
 - **F4 enum 失败**：检查 `enum` 在顶层、成员值是非插值字符串；`E.M` 缺成员是 `FieldError`，可现场展示；仍失败切 PPT 第 8 页。
 - **F5 switch 失败**：检查分支之间是否有换行、`default` 是否最后；无匹配负例报 `ValueError` 是预期；仍失败切预录。
 - **F6 命名实参失败**：确认被调者是用户函数；内置报 `TypeError` 是预期；仍失败切 PPT 第 9 页。
-- **F7 订单失败**：先建 `Temp\V2\demo`；检查 `sample_orders.csv` 是否存在且未被改；输出路径换 `orders-2.json`；仍失败切预录 26 B。**不现场改 CSV/解释器。**
+- **F7 订单失败**：先建 `Temp\demo`；检查 `sample_orders.csv` 是否存在且未被改；输出路径换 `orders-2.json`；仍失败切预录 26 B。**不现场改 CSV/解释器。**
 - **F8 测试非全绿**：概率低（候选 02 基线 248/248）。记下 FAIL/ERROR 用例名，切预录截图，诚实说明「现场环境相关，会后定位」，继续。**不重跑碰运气、不改解释器。**
 - **F9 被问 V2 性能/R304/Agent**：如实说「V2 R304 两窗 16/19、仍 OPEN；T25 numeric/map 已修复，recursion/noop 有残余；V2 Agent 尚未对照」；T30 的 19/19、498.9/1844.8 ms、Agent 4/4 只作历史引用。**不把 T30 数字说成 V2。**
 - **F10 sortviz 失败**：同 F8，切预录；sortviz 只是回退，不是 V2 主证据。
@@ -544,7 +545,7 @@ $r = & $lfz test --json 2>$null | ConvertFrom-Json
 |---|---|---|
 | ① PPT 备份 | `LFZ-defense.pptx` 的 **PDF 版**（防字体/排版差异；本轮未生成 PDF，需在答辩机导出） | U 盘 + 本机 |
 | ② 候选备份 | 候选 02 的 `lfz.exe` 副本（1,488,384 B，SHA `7088DB02…5FBD39`） | U 盘 |
-| ③ 演示源码 | `Temp\V2\demo\` 的 6 个 `.lfz` + 负例文件 | U 盘 |
+| ③ 演示源码 | `Temp\demo\` 的 6 个 `.lfz` + 负例文件 | U 盘 |
 | ④ 命令备份 | 本文件 §3 的可复制命令块 | 打印稿 + 记事本 |
 | ⑤ 输出备份 | 步骤 2/4/5/6/8 的真实输出**预录文本 + 截图**；订单 JSON 26 B 原件 | 本机 `docs/slides/` 或 U 盘 |
 | ⑥ 回退应用 | `sortviz` 预跑输出 | 临时副本 |
@@ -552,8 +553,8 @@ $r = & $lfz test --json 2>$null | ConvertFrom-Json
 
 **答辩前 5 分钟环境核对清单**：
 - [ ] `$lfz` 指向候选 02，SHA 为 `7088DB02…5FBD39`。
-- [ ] `examples\hello.lfz`、`Temp\V2\demo\*.lfz`、`app\t30_orders\sample_orders.csv`、`app\sortviz.lfz` 均存在。
-- [ ] `Temp\V2\demo` 可写。
+- [ ] `examples\hello.lfz`、`Temp\demo\*.lfz`、`app\t30_orders\sample_orders.csv`、`app\sortviz.lfz` 均存在。
+- [ ] `Temp\demo` 可写。
 - [ ] `& $lfz test --json` 已预跑，汇总为 248/248。
 - [ ] 调试范围 on/off 对比已预跑，输出与 §2 一致。
 - [ ] PPT 打开确认字体/排版正常（无乱码/无溢出）；PDF 备份在答辩机导出并确认。
@@ -567,21 +568,21 @@ $r = & $lfz test --json 2>$null | ConvertFrom-Json
 |---|---|---|---|
 | `& $lfz --version` | `lfz 2.0.0` | 0 | 本轮亲跑 |
 | `& $lfz run examples\hello.lfz` | `Hello, LFZ!` | 0 | 本轮亲跑 |
-| `& $lfz run Temp\V2\demo\debug_scope_on.lfz` | `debug_scope_on.lfz.(top).x: 2` + `x=2` | 0 | 本轮亲跑 |
-| `& $lfz run Temp\V2\demo\debug_scope_off.lfz` | `x=2`（无日志） | 0 | 本轮亲跑 |
-| `& $lfz run Temp\V2\demo\debug_scope_rich.lfz` | `total: 10` / `tags: ["paid"]` / `total=10 tags=1` | 0 | 本轮亲跑 |
-| `& $lfz run Temp\V2\demo\debug_scope_return.lfz` | `early=1`（无日志） | 0 | 本轮亲跑 |
-| `& $lfz run Temp\V2\demo\enum_demo.lfz` | `enum` / `paid` / `2` / `true` | 0 | 本轮亲跑 |
-| `& $lfz run Temp\V2\demo\enum_missing.lfz` | `FieldError: 枚举 'Status' 没有成员 'Missing'` | 2 | 本轮亲跑 |
-| `& $lfz run Temp\V2\demo\switch_demo.lfz` | `f(a)=1` / `f(z)=0` | 0 | 本轮亲跑 |
-| `& $lfz run Temp\V2\demo\switch_nomatch.lfz` | `ValueError: switch 没有匹配的 case，且缺少 default（值：z）` | 2 | 本轮亲跑 |
-| `& $lfz run Temp\V2\demo\named_args.lfz` | `Hello, LFZ!` / `Hi, V2!` | 0 | 本轮亲跑 |
-| `& $lfz run Temp\V2\demo\named_args_builtin.lfz` | `TypeError: 内置函数 range 不支持命名参数` | 2 | 本轮亲跑 |
-| `& $lfz run Temp\V2\demo\semi_not_alone.lfz` | `SyntaxError: 调试分号 ';' 必须独占一行` | 2 | 本轮亲跑 |
+| `& $lfz run Temp\demo\debug_scope_on.lfz` | `debug_scope_on.lfz.(top).x: 2` + `x=2` | 0 | 本轮亲跑 |
+| `& $lfz run Temp\demo\debug_scope_off.lfz` | `x=2`（无日志） | 0 | 本轮亲跑 |
+| `& $lfz run Temp\demo\debug_scope_rich.lfz` | `total: 10` / `tags: ["paid"]` / `total=10 tags=1` | 0 | 本轮亲跑 |
+| `& $lfz run Temp\demo\debug_scope_return.lfz` | `early=1`（无日志） | 0 | 本轮亲跑 |
+| `& $lfz run Temp\demo\enum_demo.lfz` | `enum` / `paid` / `2` / `true` | 0 | 本轮亲跑 |
+| `& $lfz run Temp\demo\enum_missing.lfz` | `FieldError: 枚举 'Status' 没有成员 'Missing'` | 2 | 本轮亲跑 |
+| `& $lfz run Temp\demo\switch_demo.lfz` | `f(a)=1` / `f(z)=0` | 0 | 本轮亲跑 |
+| `& $lfz run Temp\demo\switch_nomatch.lfz` | `ValueError: switch 没有匹配的 case，且缺少 default（值：z）` | 2 | 本轮亲跑 |
+| `& $lfz run Temp\demo\named_args.lfz` | `Hello, LFZ!` / `Hi, V2!` | 0 | 本轮亲跑 |
+| `& $lfz run Temp\demo\named_args_builtin.lfz` | `TypeError: 内置函数 range 不支持命名参数` | 2 | 本轮亲跑 |
+| `& $lfz run Temp\demo\semi_not_alone.lfz` | `SyntaxError: 调试分号 ';' 必须独占一行` | 2 | 本轮亲跑 |
 | `& $lfz run app\t30_orders\main.lfz -- ... --output ...` | `wrote ... (3 region(s))`；26 B；`{"东":10,"南":3,"西":5}` | 0 | 本轮亲跑（字节核对） |
 | `& $lfz test --json` | `total=248 passed=248 failed=0 errored=0` | 0 | 本轮亲跑 |
-| `& $lfz check Temp\V2\demo\debug_scope_on.lfz` | 零输出 | 0 | 本轮亲跑 |
-| `& $lfz run --json Temp\V2\demo\debug_scope_on.lfz` | stdout `{"ok":true}`；调试日志/print 在 stderr | 0 | 本轮亲跑 |
+| `& $lfz check Temp\demo\debug_scope_on.lfz` | 零输出 | 0 | 本轮亲跑 |
+| `& $lfz run --json Temp\demo\debug_scope_on.lfz` | stdout `{"ok":true}`；调试日志/print 在 stderr | 0 | 本轮亲跑 |
 | `& $lfz run app\sortviz.lfz` | 5 算法校验通过 | 0 | 本轮亲跑 |
 | Rust `cargo test` 串行/并行 | `825 passed / 0 failed / 0 ignored`（两次） | 0 | `V2-candidate-02.md` §2 |
 | 旧 229 对比 | 229 path 全在；1 条 `test_dump` ERROR→PASS；新增 19 | — | `V2-candidate-02.md` §4 |
