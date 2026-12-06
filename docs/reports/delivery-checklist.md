@@ -9,7 +9,7 @@
 ## 2026-12-04 V2.0.0 最终交付（语言身份迭代，tag `v2.0.0`）
 
 > 复核人：release-manager ｜ 日期：2026-12-04 ｜ 分支 **`v2-language-identity`**（base `75faa0d`，V2 设计冻结）
-> 发布物：`dist/lfz.exe` = `Temp/V2/candidate-02/lfz.exe`，**1,488,384 B**，SHA-256 **`7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`**，`--version` = **`lfz 2.0.0`**
+> 发布物：`dist/lfz.exe` = V2 候选 02 同字节（构建产物已归档为发布物；不保留 Temp 路径），**1,488,384 B**，SHA-256 **`7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`**，`--version` = **`lfz 2.0.0`**
 > 版本锚点：annotated tag **`v2.0.0`** 指向包含本节与最终验收记录的提交；tag 对象 SHA 由 `git rev-parse v2.0.0` 复核并记入 release-manager STATUS/JOURNAL（**不写入被 tag 的提交自身**），不得移动/覆盖 `v1.4.0`。
 > 口径不变：本节只回答「**齐不齐 / 在哪 / 能否按命令复现**」；「**对不对**」以 verifier 的 `V2-final-verification.md`（功能/黑盒/应用/文档/数据一致性 **GO**；性能 **R304 OPEN**）为准。本轮已 push origin（4 分支 + `v1.4.0`/`v2.0.0` tags；未 merge `main`）、未改项目外文件。
 
@@ -44,7 +44,7 @@ python -B app\t30_orders\verify.py --binary dist\lfz.exe
 | 5 | 开发指南 + AI 文档（评分项 4） | `README.md`、`docs/guide/**`、`.opencode/skills/lfz-programming/**` | 当前段绑 **candidate-02 / `lfz 2.0.0` / Rust 825 / 黑盒 248**；候选 02 上 69 次示例（66 exit0 + 3 预期失败）、AI 7 示例 + 24 负例复跑；证据 `V2-human-guide-evidence.md`、`V2-skill-evidence.md` | ✅ 齐备 |
 | 6 | Agent 应用源代码 + 开发记录（评分项 5） | `app/sortviz.lfz`（370 行，≥200）、`app/DEV_RECORD.md`（567 行）、`app/golden/{v1,v2}/`、`app/t30_orders/` | `verify_sortviz.py` → **16/16**、150 次排序 0 失败、golden 4,152/1,654 B 不变；`t30_orders` → **15/15**；V1 legacy 守卫拒绝候选 02 | ✅ 齐备 |
 | 7 | 所有工作的 Git 历史记录 | 本地 `.git/` + GitHub `origin`，分支 `v2-language-identity` | `git log --oneline 75faa0d..v2.0.0`：按关注点拆分的原子提交序列（分组见 §D）；annotated tag **`v2.0.0`**；`v1.4.0` 未移动 | ✅ 齐备（已 push origin） |
-| 8 | 系统介绍 PPT | `docs/slides/LFZ-defense.pptx`（**30 页**，148,158 B）+ `demo-script.md` + `qa-prep.md`（37 问） | python-pptx 可开；含候选 02 SHA、825、248、R304 两窗 16/19 OPEN；T30 标注为历史 | ✅ 齐备（未视觉目检 / 未导出 PDF） |
+| 8 | 系统介绍 PPT | `docs/slides/LFZ-defense.pptx`（**30 页**，148,367 B）+ `demo-script.md` + `qa-prep.md`（37 问） | python-pptx 可开；含候选 02 SHA、825、248、R304 两窗 16/19 OPEN；T30 标注为历史 | ✅ 齐备（未视觉目检 / 未导出 PDF） |
 
 ### C. 测试 / 性能 / 文档结论（引用报告，不重下验收）
 
