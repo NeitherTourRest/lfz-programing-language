@@ -12,9 +12,12 @@ v1 的 `;;`（全量变量快照）在 v2 已废止：`;` 只记录“范围内�
   golden 字节在候选 01（`fa351b1d…`）与最终候选 02（`7088db02…`）上**逐字节一致**。
 
 本脚本只读应用源码与候选二进制，输出报告必须是尚不存在的项目内新路径。
+默认解释器为发布物 `dist/lfz.exe`（`lfz 2.0.0`）；V1 历史复跑默认使用
+`dist/archive/lfz-v1.4.0.exe`（存在时）并校验其 SHA，绝不用 V2 冒充 V1。
 `--record-golden` 只用于经评审的有意输出变更：它重写 `app/golden/v2/`。
 """
 import argparse
+import datetime
 import hashlib
 import json
 import os
@@ -29,7 +32,7 @@ FROZEN_CANDIDATE_SHA = '7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3
 # V1 遗留归档（release-manager 用旧 dist 生成）：只接受这一份 v1.4.0 二进制。
 # 防止发布后 dist/ 已换成 V2，却仍被当成 V1 复跑历史 golden。
 LEGACY_V1_SHA = 'e7c2cd40cfb721113cc5e33d4956ef2c46e31beab70fbcc2b3c3d2264cea8194'
-LEGACY_V1_PATH_HINT = 'Temp/V2/archive/lfz-v1.4.0.exe'
+LEGACY_V1_PATH_HINT = 'dist/archive/lfz-v1.4.0.exe'
 CUSTOM_FLAGS = ['--small', '4', '--big', '30', '--seed', '7', '--no-frames']
 BAD_FLAGS = [['--small'], ['--small', '0'], ['--small', '101'], ['--big', '0'],
              ['--big', '2001'], ['--seed', 'bad'], ['--unknown'], ['--no-frames', '--no-frames']]
@@ -87,11 +90,11 @@ def record_golden(exe, candidate_sha, source_sha, outputs):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--lfz', default='Temp/V2/candidate-02/lfz.exe',
-                        help='V2 候选解释器（默认最终冻结候选02）')
+    parser.add_argument('--lfz', default='dist/lfz.exe',
+                        help='V2 解释器（默认发布物 dist/lfz.exe，lfz 2.0.0）')
     parser.add_argument('--expected-sha', default=FROZEN_CANDIDATE_SHA,
-                        help='要求的候选 SHA256（换候选时显式传入）')
-    parser.add_argument('--output', default='Temp/V2/app-verify/sortviz-check-v2.json',
+                        help='要求的发布物 SHA256（换候选时显式传入）')
+    parser.add_argument('--output', default='Temp/app-verify/sortviz-check-v2.json',
                         help='自检报告路径，必须是尚不存在的项目内路径')
     parser.add_argument('--record-golden', action='store_true',
                         help='重建 app/golden/v2/（仅用于经评审的有意输出变更）')
@@ -120,7 +123,7 @@ def main():
     source_path = ROOT / 'app/sortviz.lfz'
     source_sha = source_sha256(source_path)
 
-    tmp_root = ROOT / 'Temp/V2/app-verify'
+    tmp_root = ROOT / 'Temp/app-verify'
     tmp_root.mkdir(parents=True, exist_ok=True)
     checks = []
     with tempfile.TemporaryDirectory(prefix='sortviz-v2-', dir=tmp_root) as folder:
@@ -218,7 +221,7 @@ def main():
     payload = {
         'schema': 'LFZ-V2-sortviz-check-v1',
         'language': 'LFZ v2.0.0',
-        'date': '2026-12-04',
+        'date': datetime.date.today().isoformat(),
         'lfz_path': args.lfz,
         'lfz_sha256_before': candidate_before,
         'lfz_sha256_after': candidate_after,

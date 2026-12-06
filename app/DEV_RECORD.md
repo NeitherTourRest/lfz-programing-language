@@ -283,7 +283,7 @@ cargo run --quiet -- run app/sortviz.lfz
 **现场 3 分钟演示路径**：
 
 1. `cargo build`（可跳过，已构建）。
-2. `cargo run --quiet -- run app/sortviz.lfz` —— 展示：`;;` dump（v1 口径）→ 阶段 1「冒泡逐趟条形图」（**算法长什么样**）→ 阶段 2「5 算法统计表」（**算法有多快**：merge/quick 千级 vs bubble 17 万级）→ 阶段 3「150 次属性自测 0 失败」（**正确性**）→ 退出码 0。**v2 演示改用** `./Temp/V2/candidate-02/lfz.exe run app/sortviz.lfz`（最终候选，`lfz 2.0.0`；配置快照为 6 行显式 print，其余输出不变；见 §9）。
+2. `cargo run --quiet -- run app/sortviz.lfz` —— 展示：`;;` dump（v1 口径）→ 阶段 1「冒泡逐趟条形图」（**算法长什么样**）→ 阶段 2「5 算法统计表」（**算法有多快**：merge/quick 千级 vs bubble 17 万级）→ 阶段 3「150 次属性自测 0 失败」（**正确性**）→ 退出码 0。**v2 演示改用** `./dist/lfz.exe run app/sortviz.lfz`（V2.0.0 发布物；配置快照为 6 行显式 print，其余输出不变；见 §9.10）。
 3. （可选）把 `SHOW_FRAMES` 改 `false` 再跑一次 —— 展示「大规模仅统计」模式。
 4. （可选）`git log --oneline` / 打开 `app/DEV_RECORD.md` —— 展示「Agent 依据 SKILL.md 开发」的过程证据。
 
@@ -328,9 +328,11 @@ release应用验证、完整原始stdout/错误转录、源码与解释器hash�
 
 ## 9. V2 迁移（2026-12-04）：`;;` → 显式配置快照 + 固定 golden
 
-> **时点说明**：§9.1–§9.8 记录迁移过程，迁移与 16 项自检当时在**候选01**
-> （`fa351b1d…`，未打版本前的固定字节）上完成，属历史记录；**最终候选02**
-> （`7088db02…`，`lfz 2.0.0`）的复核见 **§9.9**。
+> **时点说明**：§9.1–§9.9 记录迁移与候选绑定过程，属历史记录；其中提到的
+> `Temp/V2/...` 路径**已随发布清理删除**（`Temp/` 可随时重建，不是交付物），
+> 相关证据见 `docs/reports/V2-app.md` 与本记录的文字转录。
+> **发布清理后**的开箱即用复核（默认命令、真实结果）见 **§9.10**；持久化交付物是
+> `app/golden/**` 与 `app/verify_sortviz.py`。
 
 ### 9.1 触发与判定
 
@@ -432,9 +434,9 @@ old.split(b'\n')[6:] == new.split(b'\n')[6:]   # True
 自检命令与真实结果：
 
 ```powershell
-# 迁移时点 dist/lfz.exe 仍是 v1.4.0；发布后旧 dist 归档为 Temp/V2/archive/lfz-v1.4.0.exe
-python -B app/verify_sortviz.py --legacy-v1-exe Temp/V2/archive/lfz-v1.4.0.exe `
-  --output Temp/V2/app-verify/sortviz-check-v2-final.json
+# 迁移时点 dist/lfz.exe 仍是 v1.4.0；现旧 dist 已归档为 dist/archive/lfz-v1.4.0.exe
+python -B app/verify_sortviz.py --legacy-v1-exe dist/archive/lfz-v1.4.0.exe `
+  --output Temp/app-verify/sortviz-check-v2-final.json
 # {"passed": 16, "report": "...sortviz-check-v2-final.json"}   exit=0
 ```
 
@@ -487,7 +489,9 @@ python -B app/verify_sortviz.py --legacy-v1-exe Temp/V2/archive/lfz-v1.4.0.exe `
 - 应用仍为单文件、无模块依赖；未新增 enum/switch/命名实参用法（超出本次迁移范围，
   如需演示 V2 新语法应另立任务并重录 golden）。
 
-### 9.9 最终候选02 复核（2026-12-04，当前有效）
+### 9.9 最终候选02 复核（2026-12-04，历史）
+
+> 本节所有 `Temp/V2/...` 路径均为历史路径，**已随发布清理删除**；当前可执行命令见 §9.10。
 
 **候选**：`Temp/V2/candidate-02/lfz.exe`，1,488,384 B，SHA-256
 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`，
@@ -514,7 +518,7 @@ python -B app/verify_sortviz.py --legacy-v1-exe dist/lfz.exe --output Temp/V2/ap
 ```
 
 - 报告记录：`lfz_path = Temp/V2/candidate-02/lfz.exe`；`lfz_sha256_before == after ==
-  7088db02…fbd39`；golden manifest SHA `d2a2c80d…c95935`；V1 遗留 exe SHA
+  7088db02…fbd39`；golden manifest SHA `780c7b23…ec6f2`；V1 遗留 exe SHA
   `e7c2cd40…8194`（归档，或迁移时点的旧 dist）。
 - **golden 字节未变**：默认 4,152 B `098c6f89…1a79`、自定义 1,654 B `88b11430…65531`
   （报告内 golden 与实际 stdout SHA 逐项相等）→ 未使用 `--record-golden`。
@@ -527,5 +531,37 @@ python -B app/verify_sortviz.py --legacy-v1-exe dist/lfz.exe --output Temp/V2/ap
   `python -B app/t30_orders/verify.py --binary Temp/V2/candidate-02/lfz.exe --expected-sha 7088db02…fbd39 --work Temp/V2/app-verify/t30-orders-candidate-02`
   → **15/15 PASS，exit 0**；`main.lfz`/oracle/断言未改。
 
-证据索引：`Temp/V2/app-verify/README.md`（候02 段）。发布后 `dist/lfz.exe` 换成候选02，
-V1 复跑必须显式指向 `Temp/V2/archive/lfz-v1.4.0.exe`。
+证据索引：`Temp/V2/app-verify/README.md`（候02 段；随发布清理删除）。发布后
+`dist/lfz.exe` 换成候选02，V1 复跑必须显式指向 `dist/archive/lfz-v1.4.0.exe`。
+
+### 9.10 发布清理后的开箱即用复核（2026-12-06，当前有效）
+
+`Temp/`、`target/` 清理后，发布物为 `dist/lfz.exe`（V2.0.0，1,488,384 B，
+SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`），
+旧 v1.4.0 归档在 `dist/archive/lfz-v1.4.0.exe`（`e7c2cd40…8194`）。
+本轮把脚本默认值从已删除的 `Temp/V2/...` 改回发布物路径，确保**不传路径也能跑**：
+
+| 组件 | 现在的默认 | 说明 |
+|---|---|---|
+| `app/verify_sortviz.py --lfz` | `dist/lfz.exe` | 发布物；`--expected-sha` 仍默认 `7088db02…fbd39` |
+| 报告 `--output` / 临时目录 | `Temp/app-verify/` | `Temp` 可删可重建，不是交付物 |
+| `--legacy-v1-exe` | `dist/archive/lfz-v1.4.0.exe`（存在时自动） | SHA 守卫只接受 `e7c2cd40…8194`；`--no-legacy-v1` 可跳过 |
+| `app/t30_orders/verify.py` `EXPECTED_SHA` | `7088db02…fbd39` | 旧 v1.4.0 必须显式 `--expected-sha e7c2cd40…8194` |
+
+真实运行（默认参数，未传候选路径/SHA）：
+
+```powershell
+python -B app/verify_sortviz.py --output Temp/audit-sortviz-default.json
+# {"passed": 16, "report": "...audit-sortviz-default.json"}   exit=0
+# 16 项：默认 golden 4152 B 098c6f89… / 自定义 1654 B 88b11430…（字节不变）
+#        150 次自测 0 失败 ×2、[校验通过]×10、机器通道、8 坏参数、V1 留档 12e40cbd…、SHA 前后一致 7088db02…
+
+python -B app/t30_orders/verify.py --binary dist/lfz.exe
+# {"status":"completed","total":15,"passed":15,"results":"Temp\\T30-orders-candidate-02\\results.json"}  exit=0
+```
+
+报告 `Temp/audit-sortviz-default.json` 记录：`lfz_path = dist/lfz.exe`、
+`lfz_sha256_before == after == 7088db02…fbd39`、golden manifest SHA
+`780c7b23…ec6f2`、V1 遗留 SHA `e7c2cd40…8194`。`app/t30_orders` 的
+`main.lfz`/oracle/断言未改（目录名 `Temp/T30-orders-candidate-02` 是 T30 历史标签，
+与 V2 候选无关，可用 `--work` 覆盖）。

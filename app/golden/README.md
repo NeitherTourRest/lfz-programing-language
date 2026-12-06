@@ -11,11 +11,11 @@
 | `default.stdout` | `lfz run app/sortviz.lfz` | `098c6f8904a8c33318a653aa17766d2dfbe98c6dd96fdf2dc359bfa6d4681a79` | 4152 |
 | `custom.stdout` | `lfz run app/sortviz.lfz -- --small 4 --big 30 --seed 7 --no-frames` | `88b11430b17b3e2fd214589dfcdb7c0bed201774dd26f70ef27568f168f65531` | 1654 |
 
-来源（当前绑定）：**最终候选 02** `Temp/V2/candidate-02/lfz.exe`（1,488,384 B，`lfz 2.0.0`），
+来源（当前绑定）：**V2.0.0 发布物** `dist/lfz.exe`（1,488,384 B，`lfz 2.0.0`），
 SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`。
-首次采集于候选 01 `Temp/V2/candidate-01/lfz.exe`
-（`fa351b1d3f0543d5cf478e2aad087b4070722ac9403a2e2106d55aa1619a1552`）；候选 02 实跑
-**逐字节相同**，故未重录 golden，只在 manifest 增加 `candidate_sha256_previous`。
+首次采集于 V2 候选 01（`fa351b1d3f0543d5cf478e2aad087b4070722ac9403a2e2106d55aa1619a1552`，
+当时路径 `Temp/V2/candidate-01`，已随发布清理删除）；候选 02/发布物实跑 **逐字节相同**，
+故未重录 golden，只在 manifest 增加 `candidate_sha256_previous`。
 应用源 `app/sortviz.lfz` 当时 SHA-256（CRLF→LF 归一，与仓库 blob 一致）
 `235cd338361ef3bd12a9cb55a43e3b4f67406bc021a38480c3febb85f7031f1a`。
 完整绑定见 `v2/manifest.json`（由 `verify_sortviz.py --record-golden` 生成）。
@@ -44,6 +44,7 @@ SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`。
 范围（只有前 6 行）。V2 下**不再**要求输出与它相等；`verify_sortviz.py
 --legacy-v1-exe` 仅用于复跑这份留档。
 
-**发布后路径**：`dist/lfz.exe` 会换成候选 02；v1.4.0 旧二进制归档为
-`Temp/V2/archive/lfz-v1.4.0.exe`（由 release-manager 生成）。`--legacy-v1-exe`
-**没有默认值**并校验 SHA 必须是 v1.4.0 `e7c2cd40…8194`，因此不能用 V2 候选冒充 V1。
+**当前路径**：`dist/lfz.exe` 已是 V2.0.0；v1.4.0 旧二进制归档在
+`dist/archive/lfz-v1.4.0.exe`（`e7c2cd40…8194`）。`verify_sortviz.py` 在归档存在时
+自动用它复跑 V1（`--no-legacy-v1` 可跳过），并校验 SHA 必须是 v1.4.0，因此不能用
+V2 二进制冒充 V1。

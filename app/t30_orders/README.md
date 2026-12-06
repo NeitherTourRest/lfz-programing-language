@@ -16,26 +16,28 @@ Python 标准库 oracle 驱动的独立验收脚本。
 - **帮助**（`--help`）与**坏输入错误**：参数错误、坏 CSV、坏金额、输出 IO 失败
   都以退出码 `2` 结束并给出可读消息。
 
-## 运行前提（重要）
+## 运行前提（默认 V2 发布物）
 
-本示范绑定 **T30 固定功能候选 02**，不构建、不测性能：
+默认绑定仓库发布物：
 
 ```
-Temp/T30/functional-candidate-02/lfz.exe
-SHA-256 E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194
+dist/lfz.exe          （LFZ 2.0.0，1,488,384 B）
+SHA-256 7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39
 ```
 
-**不要**使用可能被重新编译的 `Temp/T30/target/release/lfz.exe`。验收脚本会在运行
-前后核对候选 SHA，一旦变化立即失败。
+验收脚本默认 `EXPECTED_SHA` 即该值，并在运行前后核对二进制 SHA，一旦变化立即失败。
+`dist/lfz.exe` 请勿替换为可能被重新编译的 target 产物。
 
-候选 02 与候选 01 **生产代码等价**；候选 01 的首次交付证据保留在
-`Temp/T30-orders/`。如需审计候选 01，显式覆盖 SHA 与证据目录：
+**历史 v1.4.0**：T30 固定候选 01/02（`Temp/T30/...`）已在发布清理中移除。旧 v1.4.0
+发布物归档在 `dist/archive/lfz-v1.4.0.exe`（SHA-256
+`E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`）。要审计旧构建，
+必须**显式**同时给旧二进制与旧 SHA（默认是 V2，不会自动回退）：
 
 ```powershell
 python -B app\t30_orders\verify.py `
-  --binary Temp\T30\functional-candidate-01\lfz.exe `
-  --expected-sha f95889a6d71898c961256f9177b78a67f8c188faf3f80ed2b10049b43beea374 `
-  --work Temp\T30-orders
+  --binary dist\archive\lfz-v1.4.0.exe `
+  --expected-sha e7c2cd40cfb721113cc5e33d4956ef2c46e31beab70fbcc2b3c3d2264cea8194 `
+  --work Temp\t30-orders-v1.4.0
 ```
 
 ## 文件
@@ -44,7 +46,7 @@ python -B app\t30_orders\verify.py `
 |---|---|
 | `main.lfz` | 应用主体（134 个有效行：非空、非纯 `//` 注释） |
 | `sample_orders.csv` | 演示夹具 |
-| `verify.py` | 独立 Python oracle + 一键验收，证据写入 `Temp/T30-orders-candidate-02/` |
+| `verify.py` | 独立 Python oracle + 一键验收，证据写入 `Temp/T30-orders-candidate-02/`（历史目录名，与 V2 候选无关；可用 `--work` 覆盖） |
 | `README.md` | 本说明 |
 | `DEV_RECORD.md` | 开发记录（需求/迭代/踩坑/测试） |
 
@@ -53,7 +55,7 @@ python -B app\t30_orders\verify.py `
 在仓库根目录执行（PowerShell 示例）：
 
 ```powershell
-$lfz = "Temp\T30\functional-candidate-02\lfz.exe"
+$lfz = "dist\lfz.exe"
 
 # 帮助
 & $lfz run app\t30_orders\main.lfz -- --help
@@ -115,7 +117,7 @@ i64 精确十进制、**无尾随换行**。
 ## 一键验收
 
 ```powershell
-python -B app\t30_orders\verify.py --binary Temp\T30\functional-candidate-02\lfz.exe
+python -B app\t30_orders\verify.py --binary dist\lfz.exe
 ```
 
 期望：逐例打印 `[PASS] ...`，最后输出
@@ -125,8 +127,9 @@ python -B app\t30_orders\verify.py --binary Temp\T30\functional-candidate-02\lfz
 ```
 
 并以退出码 `0` 结束；任何一例失败脚本以非零退出。逐例输入、真实 stdout/stderr、
-退出码、输出字节与 `results.json` 全部保存在 `Temp/T30-orders-candidate-02/`。
-`--expected-sha` 可显式审计其它冻结候选；`--work` 可指定证据目录。
+退出码、输出字节与 `results.json` 全部保存在 `Temp/T30-orders-candidate-02/`
+（目录名沿用 T30 历史标签，与 V2 候选无关；重新生成无需旧证据）。
+`--expected-sha` 可显式审计其它冻结构建（v1.4.0 必须显式传旧 SHA）；`--work` 可指定证据目录。
 
 验收覆盖：正常、引号 + Unicode、空结果、仅标题、负数与零和、BOM+CRLF+自定义列、
 帮助、缺输出参数、未知参数、未闭合引号、宽度不符、重复标题、空文件、坏金额、

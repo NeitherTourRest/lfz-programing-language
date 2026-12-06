@@ -1,11 +1,15 @@
 # t30_orders 开发记录（T30 订单示范）
 
 > 日期：2026-12-03。作者：app-dev。
-> 当前固定候选：`Temp/T30/functional-candidate-02/lfz.exe`
+> **T30 时点固定候选（历史）**：`Temp/T30/functional-candidate-02/lfz.exe`
 > SHA-256：`E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`（1,209,344 字节）
 > 候选 01（`F95889A6D71898C961256F9177B78A67F8C188FAF3F80ED2B10049B43BEEA374`）为首次交付，
 > 生产代码与 02 等价；01 证据保留在 `Temp/T30-orders/`，02 复核证据在
 > `Temp/T30-orders-candidate-02/`（见 §5.6）。
+> **当前（2026-12-06 发布清理后）**：默认绑定仓库 V2.0.0 发布物 `dist/lfz.exe`
+> （`7088db02…fbd39`）；`verify.py` 默认 `EXPECTED_SHA` 已改为该值。T30 的 temp 候选
+> 与旧证据随 `Temp/` 清理删除；审计 v1.4.0 需显式
+> `--binary dist/archive/lfz-v1.4.0.exe --expected-sha e7c2cd40…a8194`。
 > 本记录只描述实际发生的过程；所有“通过”都附命令与证据路径。未发生的事不写成发生过。
 
 ---
@@ -196,10 +200,10 @@ UTF-8 无尾 LF；合理坏输入错误；可含 `csvRead` + 记录解构的首�
 
 ## 5. 测试验证
 
-### 5.1 固定候选与前后 SHA（候选 02）
+### 5.1 固定候选与前后 SHA（候选 02，T30 历史）
 
 ```
-binary : Temp/T30/functional-candidate-02/lfz.exe
+binary : Temp/T30/functional-candidate-02/lfz.exe   （已随 Temp 清理删除）
 bytes  : 1,209,344
 SHA-256: e7c2cd40cfb721113cc5e33d4956ef2c46e31beab70fbcc2b3c3d2264cea8194
 before == after == expected : True   （见 Temp/T30-orders-candidate-02/results.json）
@@ -207,6 +211,9 @@ before == after == expected : True   （见 Temp/T30-orders-candidate-02/results
 
 候选 01（`Temp/T30/functional-candidate-01/lfz.exe`，SHA `f95889a6…beea374`）的首次
 交付证据仍保留在 `Temp/T30-orders/`，未被覆盖。
+
+> 2026-12-06：以上是 T30 时点记录。当前默认验收对象是 `dist/lfz.exe`（V2，
+> `7088db02…fbd39`），见 §5.2 后的“发布清理后复核”。
 
 ### 5.2 一键验收命令与结果（真实，候选 02）
 
@@ -222,6 +229,16 @@ python -B app\t30_orders\verify.py --binary Temp\T30\functional-candidate-02\lfz
 
 退出码 **0**。默认 `EXPECTED_SHA` 已绑定候选 02；`--expected-sha` 仍可显式覆盖以
 审计其它冻结候选。
+
+#### 发布清理后复核（2026-12-06，当前）
+
+```powershell
+python -B app\t30_orders\verify.py --binary dist\lfz.exe
+# {"status":"completed","total":15,"passed":15,"results":"Temp\\T30-orders-candidate-02\\results.json"}   exit=0
+```
+
+脚本默认 `EXPECTED_SHA = 7088db02…fbd39`（V2.0.0 发布物），`main.lfz`/oracle/断言未改；
+v1.4.0 需显式 `--binary dist/archive/lfz-v1.4.0.exe --expected-sha e7c2cd40…a8194`。
 
 ### 5.3 需求覆盖对照表（每条 → 用例 → 实际结果）
 

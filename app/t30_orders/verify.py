@@ -1,7 +1,12 @@
 """Independent acceptance for app/t30_orders/main.lfz (T30 order report).
 
 Usage:
-    python -B app/t30_orders/verify.py --binary Temp/T30/functional-candidate-02/lfz.exe
+    python -B app/t30_orders/verify.py --binary dist/lfz.exe
+
+The default --expected-sha is the released V2 binary (lfz 2.0.0,
+7088db02...fbd39). To audit an older v1.4.0 build you must pass BOTH the old
+binary and its SHA explicitly, e.g.
+    --binary dist/archive/lfz-v1.4.0.exe --expected-sha e7c2cd40...a8194
 
 For every fixed fixture this script runs the *given* LFZ binary, then compares
 its output byte-for-byte with a Python standard-library implementation of the
@@ -11,7 +16,8 @@ T30 contract:
   * deterministic compact JSON (UTF-8 key order, no trailing newline).
 
 The raw stdout/stderr/exit of each case and an aggregate results.json are saved
-under the project directory Temp/T30-orders-candidate-02/ (override with --work).
+under the project directory Temp/T30-orders-candidate-02/ (override with --work;
+the directory name is the historical T30 label, unrelated to the V2 candidate).
 Any failing case makes this script exit non-zero. It also pins the binary SHA-256
 before and after the run so it can never silently use a rebuilt target executable.
 """
@@ -27,13 +33,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MAIN = ROOT / "app" / "t30_orders" / "main.lfz"
-# Evidence defaults to the candidate-02 directory so a default run never
-# overwrites the candidate-01 evidence kept in Temp/T30-orders/.
+# Evidence defaults to a fixed directory; a default run never overwrites the
+# historical candidate-01 evidence that once lived in Temp/T30-orders/.
 DEFAULT_WORK = ROOT / "Temp" / "T30-orders-candidate-02"
-# T30 fixed functional candidate 02 (production code equivalent to candidate 01).
-# Audit another frozen candidate with --expected-sha, e.g. candidate 01:
-#   --expected-sha f95889a6d71898c961256f9177b78a67f8c188faf3f80ed2b10049b43beea374
-EXPECTED_SHA = "e7c2cd40cfb721113cc5e33d4956ef2c46e31beab70fbcc2b3c3d2264cea8194"
+# Released V2 binary (lfz 2.0.0). Older builds must be audited explicitly:
+#   --binary dist/archive/lfz-v1.4.0.exe --expected-sha e7c2cd40...a8194  (v1.4.0)
+EXPECTED_SHA = "7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39"
 I64_MIN = -(2 ** 63)
 I64_MAX = 2 ** 63 - 1
 
@@ -514,8 +519,10 @@ def run_case(binary, work, case, shared_env):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--binary", required=True, type=Path, help="fixed LFZ candidate executable")
-    parser.add_argument("--expected-sha", default=EXPECTED_SHA, help="expected binary SHA-256")
+    parser.add_argument("--binary", required=True, type=Path,
+                        help="LFZ binary to audit (default in docs: dist/lfz.exe)")
+    parser.add_argument("--expected-sha", default=EXPECTED_SHA,
+                        help="expected binary SHA-256 (default: released V2; v1.4.0 must be explicit)")
     parser.add_argument("--work", type=Path, default=DEFAULT_WORK, help="evidence directory")
     args = parser.parse_args()
 

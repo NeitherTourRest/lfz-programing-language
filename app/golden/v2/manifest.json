@@ -3,7 +3,7 @@
   "language": "LFZ v2.0.0",
   "candidate_sha256": "7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39",
   "candidate_sha256_previous": "fa351b1d3f0543d5cf478e2aad087b4070722ac9403a2e2106d55aa1619a1552",
-  "candidate_note": "golden 字节在候选01与最终候选02上逐字节一致；本文件绑定最终候选02。发布会把 dist/lfz.exe 换成候选02，V1 复跑请用 Temp/V2/archive/lfz-v1.4.0.exe。",
+  "candidate_note": "golden 字节在候选01与最终候选02上逐字节一致；本文件绑定 V2.0.0 发布物 dist/lfz.exe。V1 复跑请用 dist/archive/lfz-v1.4.0.exe。",
   "source_sha256": "235cd338361ef3bd12a9cb55a43e3b4f67406bc021a38480c3febb85f7031f1a",
   "source_hash_normalization": "CRLF->LF (repo blob is LF; Windows worktree may be CRLF)",
   "source_path": "app/sortviz.lfz",
