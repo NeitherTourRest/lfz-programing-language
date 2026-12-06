@@ -37,6 +37,13 @@
 | V2-33 | verifier | 已完成（功能GO/R304 OPEN） | 248×2、825重跑、T30 CSV56、app16+150、t30orders15、docs/skill/PPT、性能raw全核；两处低危文档已修 |
 | V2-34 | release-manager | 已完成（V2.0.0） | 12提交 `75faa0d..e9b4519`；annotated tag 2a74af32…（peel e9b4519）；dist=候选02 7088db02…；248/248、16/16、15/15 |
 | V2-35 | release-manager | 已完成（post-tag） | receipt `0beb5ca`：清单补记 tag对象/dist SHA/回执 + 双方 STATUS/JOURNAL + 团队记录；tag未动；工作树干净 |
+| V2-36 | ppt-presenter / team-lead | 已完成（10 分钟版） | PPT 30→18→**13 页**（SHA `5A96F54D…2EC6BC`）；演示穿插页间；acceptance-outline 10 分钟版（+5 分钟极限版）；demo-script 同步；qa-prep 24 问（含 11 条设计决策问答）；README/checklist 同步 13 页；verifier 追加审计注；提交 `6555fb5`/`aa6c471` 已 push；tag 未动 |
+| V2-37 | ppt-presenter | 已完成（V2-G5 闭合） | PDF 导出（`LFZ-defense.pdf` 398,277 B）+ 13 页 PNG 目检 13/13（修 P3/P7/P8）；PPT 新 SHA `011BD11C…`；visual-check.md |
+| V2-38 | tooling-dev | 已完成（Windows 825 复跑） | 便携 rustc/cargo 1.100.1（Temp/rust-toolchain，项目外零写入）；并行/串行各 825/825；新 exe `57F0163C…` 248/248、sortviz 16/16；verifier 独立复跑双 PASS |
+| V2-39 | tooling-dev | 已完成（Linux 复跑） | WSL2 Ubuntu 789/789 双跑；`lfz test` 248 与 Windows golden 0 差异；36=cfg(windows) 门禁；ADR 行尾假象；verifier 独立重跑一致 |
+| V2-40 | ai-dx / team-lead / verifier | 已完成（对照执行） | 材料+冻结（seed=5977646989002178936、bit=0）+4 学生并发；4/4 PASS、各 12/12、first_run 4/4、misuse 0；OLD/NEW 均 2/2 → 未观察到防错优势（N=4）；verifier 独立复评分一致 |
+| V2-41 | perf-engineer | 已完成（fresh 对照 + R304 窗） | 2026-12-06 Python 对照 18/18 一致、4.47×、14/18 更快；R304 基线重建（用户授权，rustc 1.98.1，ADR+addendum）完整窗 **18/19（numeric_loop 10000 FAIL）→ R304 仍 OPEN**；verifier 独立复算一致 |
+| V2-42 | requirements / docs | 已完成（同步） | R-613/614/615/418 补录 + R-304/306 增量；README/checklist/linux-compatibility 同步 |
 | V2-04 | team-lead | 进行中 | 记录边界裁决（绑定不记账、显式赋值记账、self排除），协调评审后进入实现 |
 
 用户已定：`;` 开关、格式 `文件名.(作用域).变量名: 值`、分号只用于此功能、不兼容旧 `;;`、测试重写；缝合围绕 Agent coding 与场景特化，优先 C/C++/Python/Java。

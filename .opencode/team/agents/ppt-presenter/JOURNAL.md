@@ -1,5 +1,14 @@
 # ppt-presenter — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-06] 闭合 V2-G5：PPT 13 页 PDF 导出 + 逐页 PNG 目检
+- 来源: team-lead 要求用本机 PowerPoint COM 导出 PDF、逐页目检并修复排版
+- 完成: ① 用 PowerPoint COM `Presentation.SaveAs(path,32)` 导出 `docs/slides/LFZ-defense.pdf`（13 页，398,277 B）。② 用 `Slides.Item(i).Export(...,"PNG",1280,720)` 导出 13 张到 `Temp/ppt-render/`。③ 逐页目检：P3 两处标题样式、P7 长处标题/正文样式、P8 证据卡长文件名右溢出；在 PPT 内修复后重导 PDF/PNG。④ 13/13 PASS；17 组文本断言/validate 仍通过。⑤ demo-script 备份表补 PDF；README 第 8 行补 PDF/acceptance/visual-check。
+- 产出: `LFZ-defense.pptx` 113,344 B SHA `011BD11C…97532F2`；`LFZ-defense.pdf` 398,277 B SHA `955C0F99…8D8442`；`visual-check.md` 3,197 B SHA `F06B4324…8DA8EA2`；demo-script 8,329 B SHA `7B05EA3D…6BB4DE80`。
+- 证据: PDF 13 页（PyPDF2）；PNG 13 张 1280×720；13/13 PASS；页脚 2–13 连续；`validate.py` PASS；diff-check exit 0。
+- 决策: 只修排版，不改 13 页结构/口径数字；PDF 用 SaveAs(32) 规避 ExportAsFixedFormat 的 PowerShell 类型绑定问题。
+- 下一步: 答辩机打开 PDF 确认字体；按 demo-script 预演。
+- 阻塞: 无；R304 OPEN、825 未复跑、V2 Agent 未对照、Linux 未复跑仍保留。
+
 ## [2026-12-06] 答辩材料压缩到 10 分钟（PPT 13 页 + 验收大纲 + 演示 + 24 问）
 - 来源: 用户要求把 18 页 PPT 和 15 分钟验收大纲压到 10 分钟内，并新增含设计决策原因的提问预案
 - 完成: ① PPT 18→13 页：合并 enum/switch+命名实参、长处+架构、应用+GUI、交付物+边界；删独立现场演示页；P5/P6/P8/P11 页内加命令+预期输出。② acceptance-outline 重写 10 分钟（时间轴 9:00 + 缓冲），新增 5 分钟极限版、F0–F9、评分项/交付物位置。③ demo-script 改 13 页/4 组命令（debug_scope_story、state_machine、test --json、sortviz --small），GUI 可选。④ qa-prep 24 问，新增 11 条设计决策（Rust/#42/`;`/enum/switch/命名实参/树遍历/无魔法/attempt/黑盒/Python 对照），每条“现场一句话+展开+文件兜底”。

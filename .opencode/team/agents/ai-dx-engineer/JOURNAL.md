@@ -269,3 +269,38 @@
 - 决策: 不改 SKILL 语义/示例逻辑；仅替换失效路径并标明历史归档；不宣称 V2 Agent 收益（对照未跑）。
 - 下一步: 等 lead 决定 V2 Agent 对照；dist/规范再变时同步。
 - 阻塞: 无。
+
+
+## [2026-12-06 22:40] V2 Agent 对照准备：PLAN/TASKS/ADDENDUM（未派学生）
+
+- 来源: team-lead 子任务「完整启动。闭合缺口『V2 Agent 对照未跑』；本轮只做准备，不派学生」。
+- 完成: 复读 `docs/validation/t30-agent-eval/` 的 PROTOCOL/DISPATCH/TASKS/GUIDE-ADDENDUM、`student_wrapper.py`、`prepare_eval.py`、`verify.py`、`hidden/oracle.py` 与本人 T30 STATUS/JOURNAL；核 `v1.4.0`/当前 SKILL 与 `dist/lfz.exe` SHA；写 V2 对照计划、两状态机题面、NEW 组 V2 速查增量；明确 OLD/NEW 双指南、4 会话、行为-only 评分、22–24 hidden、token 不强制、抽签顺序、R304 窗口错开、与 T30 的 10 点差异。
+- 产出: `docs/validation/v2-agent-eval/PLAN.md` 24,620 B SHA `65A41B9D…A568`；`TASKS-v2.md` 7,891 B SHA `80B69965…1C38`；`GUIDE-ADDENDUM-v2.md` 10,189 B SHA `7C5EB89A…0B9C`。未创建 hidden/verify/wrapper/DISPATCH/PROTOCOL/freeze/manifest；未派学生/未运行 LFZ/未构建。
+- 证据: OLD `git cat-file blob v1.4.0:.opencode/skills/lfz-programming/SKILL.md` = 93,310 B / `6AB24E3A…64CB`，`enum`/`switch`/`命名实参` 词面 0，含 `§6.9`；NEW 当前 SKILL 115,414 B / `53234CB7…6F4F`；候选 `dist/lfz.exe` 1,488,384 B / `7088DB02…FBD39`；三文件无行尾空白；`git -c core.whitespace=cr-at-eol diff --check` exit 0（仅既有文件 LF→CRLF 警告）。
+- 决策: OLD 用 v1.4.0 指南、NEW 用当前 V2 指南 + addendum；共享 TASKS 只保留“V2 已删除旧 `;;`、最终不得有调试输出”的兼容说明，不向 OLD 泄露 `; … ;`/enum/switch/命名实参；评分只测行为，不检查源码形状；token 预算不可强制，`budget_ok=null`；不预设收益，结论只写“对照执行完毕，结果如实报告”。
+- 下一步: 等 team-lead 审阅批准；下一轮建快照/hidden/verify/wrapper/dispatch/freeze，掷币定序后派 4 个 DeepSeek flash 学生，评分交 verifier 独立复核。
+- 阻塞: 无（V2 Agent 对照未运行，等待批准）。
+
+
+## [2026-12-06 22:47] V2 Agent 对照材料建设：guides/PROTOCOL/DISPATCH/hidden/wrapper/verify/prepare/sandboxes（未冻结/未派学生）
+
+- 来源: team-lead「PLAN 已批准，执行 §12 第 2–5 步；只建材料，不冻结、不派学生」。
+- 完成: 生成 OLD/NEW 指南原字节快照；写 `PROTOCOL-v2.md`/`DISPATCH-v2.md`；建 `hidden-v2/`（24 case = 12 CSV + 12 函数 probe、README、HIDDEN.sha256）；写 V2 `student_wrapper.py`/`verify.py`/`prepare_eval.py`（含 `--check`）；更新四个学生 agent 权限；建四个沙箱与公开 CSV；跑 oracle/verify self-check、probe 注入验证、好/坏样例 dry-run、wrapper dry-run。
+- 产出: `guides/OLD/SKILL.md` 93,310 B `6AB24E3A…64CB`；`guides/NEW/SKILL.md` 115,414 B `53234CB7…6F4F`；`PROTOCOL-v2.md` 12,680 B `1374BFA9…CE82`；`DISPATCH-v2.md` 11,194 B `940D3B44…C9ED`；`hidden-v2/oracle.py` 10,090 B `DAD91EC3…1979`；`HIDDEN.sha256` 1,110 B `595F2739…67AA`；`student_wrapper.py` 15,980 B `BACB9E16…4098`；`verify.py` 31,474 B `94A6BE11…5784`；`prepare_eval.py` 6,582 B `C32848D8…377A`。
+- 证据: `oracle.py --self-check` PASS（24/12/12，hidden `595F2739…`）；`verify.py --self-check` PASS；probe 注入在 `dist/lfz.exe` 实跑（enum+嵌套 switch+命名实参+attempt，marker 可解析）；好样例 A/B 各 12/12 PASS、field_misuse 0；坏样例 A 6/12 FAIL、field_misuse 6；wrapper A-OLD 首次 check/run exit0、sealed 使用、首次后 events=2/rejects=0，第二次 run 使用 solution，`../input.csv` 拒绝只写 rejects；`prepare_eval.py --check` `CHECK_OK` files=11/hidden=14；dry-run 证据 `Temp/V2-agent-eval/dryrun/`（SUMMARY.md）。
+- 决策: 隐藏 24 条（不是 22）以保持每任务 12 条矩阵；probe 只测 `next*` 标量参数，CSV 测 `summarize*`；`field_misuse` 保留 T30 键名并细分 state_transition/field_validation/csv_rejections/function_rejections；token `NOT_ENFORCED`、`budget_ok=null`；不检查源码是否使用 enum/switch/命名实参。
+- 下一步: team-lead 复核 SHA/R304 窗口；批准后 `prepare_eval.py --out` 写 freeze receipt、掷币定序、派 4 学生；评分交 verifier。
+- 阻塞: 无（未冻结/未派学生/未评分，等待批准）。
+
+
+## [2026-12-06 23:06] V2 Agent 对照评分：4/4 PASS、12/12、未观察到防错优势
+
+- 来源: team-lead「V2 Agent 对照 4 名受控学生已全部交卷；按 PROTOCOL/PLAN §6 评分、写结果报告；不重跑学生/不改 hidden/verify/solution」。
+- 完成: 从 opencode session API 导出 4 份 raw transcript（`Temp/V2-agent-eval/transcripts/<ID>.messages.json` + `*.session.json` + `index.json`）；从 ledger/sealed/solution/transcript 建 `Temp/V2-agent-eval/manifest-v2.json`（候选/材料/hidden/model/budgets/order/4 sessions/events/rejects/usage）；运行冻结 `verify.py --manifest`；写 `docs/reports/V2-agent-eval-results.md`；生成 4 个 per-session JSON 与 summary。
+- 结果: 4/4 会话 PASS；每会话 12/12 hidden（6 CSV + 6 函数 probe）；first_run 4/4；field_misuse=0；源码首稿=终稿（debug_iterations=0）。OLD 2/2、NEW 2/2 全对，**未观察到 V2 指南的防错优势**；N=4 个案，不做统计/因果/普遍提升。
+- 逐会话: A-OLD 12/12/2 calls/49,017 token/7,110 output；A-NEW 12/12/2/47,967/8,414；B-OLD 12/12/2/45,545/5,371；B-NEW 12/12/3/40,249/8,456。所有会话产品调用 ≤6、wall ≤44 s、steps ≤10；token 均 >32k、3/4 输出 >6k，但 token 不可强制，`budget_ok=null`。
+- 证据: manifest 13,056 B SHA `f1838a1b…85b64`；verify 输出 11,574 B SHA `4eeda00f…3a905`；summary SHA `fa53a947…93db`；报告 10,465 B SHA `a6986ef6…cad0c`；候选 SHA 前后 `7088DB02…FBD39`；`verify.py`/`oracle.py` SHA 未变（`94A6BE11…` / `DAD91EC3…`）。
+- B-NEW 遗留: `bad.csv` 自建负向自查；第 3 次调用 `run solution.lfz -- bad.csv` exit2、stderr 522 B（`non-transition: closed + assign`），未改源码；评分只复制 solution + hidden CSV，`bad.csv` 不进入评分目录，不影响 12/12。
+- 披露: 实际并发派发、声明顺序不等同受控顺序；wrapper 非 OS 沙箱；NEW 指南 115,414 B vs OLD 93,310 B 存在长度/版本混杂；hidden 24 非穷尽；freeze receipt 的 status 字段仍为工具生成的 `PREPARED_NOT_FROZEN`，本轮按用户给的 seed/bit/order 评分。
+- 下一步: verifier 独立复核 manifest/verify/transcript；requirements/PPT/交付清单同步“对照执行完毕、未观察到防错优势”；不重跑学生、不改评分器。
+- 阻塞: 无。

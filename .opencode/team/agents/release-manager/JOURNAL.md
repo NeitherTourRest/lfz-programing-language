@@ -1039,3 +1039,13 @@
 - push：`git push origin v2-language-identity`（普通推送，非 force）；`v2.0.0` tag 未动、未推送 tag、未 merge main。
 - 终验：见本次汇报（`git status --short` 空；`git rev-parse v2.0.0` = `2a74af32…c9de`；`git ls-remote --heads origin` 的 v2 = 本地 HEAD；`git grep '18 页（验收稿）'` 0 命中；`git grep -I 'Temp/V2|ZS' -- docs/slides` 0 命中）。
 - 边界：未改产品代码；未动 tag；未提交 Temp/dist/target/`__pycache__`；未在项目外创建/修改文件。
+
+## [2026-12-06 23:57] 收尾轮 6 组提交 + push + 终验
+
+- 来源：team-lead 子会话任务书（2026-12-06 收尾轮全部完成，工作树大量改动；要求按 6 组逻辑提交后 push `v2-language-identity`，不 force-push、不动 tag、不 merge main）。
+- 预检：分支 `v2-language-identity`，base HEAD `aa6c471`（远端同 SHA）；`git status --short --untracked-files=all` 逐项与任务书 5 组文件对应；`Temp/`、`dist/`、`target/`、`__pycache__/` 均被 `.gitignore` 忽略且无入库项。
+- 抽查：`LFZ-defense.pptx` SHA-256 `011BD11C32607E4422D41BBF3BDECB1C029F157DFF107FD0F7970CC4997532F2`（113,344 B）；`LFZ-defense.pdf` 398,277 B。
+- 提交：组 1 `a3dbcb9` docs(slides) PDF/visual-check；组 2 `bb45234` feat(validation) V2 agent eval（32 文件）；组 3 `fc8403b` perf Python/R304；组 4 `c6951c2` verify rebuild review；组 5 `7a1f548` docs sync；组 6 `team: closure round records`（DECISIONS/TEAM_BOARD/PROJECT_STATE、各角色 STATUS+JOURNAL，含本文件）。
+- push：`git push origin v2-language-identity`（普通推送，非 force）；未推 tag、未 merge main。
+- 终验：`git status --short` 空；`git rev-parse v2.0.0` 仍 `2a74af32…c9de`；`git ls-remote --heads origin` v2 = 本地 HEAD；`git grep -I -n -E 'Temp/V2|ZS' -- docs/slides docs/validation/v2-agent-eval` 0 命中（PPT 二进制除外）；`git grep -n '18 页（验收稿）' -- README.md docs/reports` 0 命中。
+- 边界：未改产品代码；未动 tag；未提交 Temp/dist/target/`__pycache__`；未在项目外创建/修改文件。

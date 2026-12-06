@@ -1,5 +1,21 @@
 # verifier — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-06 23:25] V2 Agent 对照独立复核（评分与结论；只验证不修复）
+- 来源: 子任务（完整启动），独立复核 ai-dx-engineer 的 V2 Agent 对照评分与结论；输入为 PLAN/PROTOCOL/TASKS/freeze receipt/verify.py/oracle/HIDDEN/作者评分物/四学生提交。
+- 完成: ① 不读作者 manifest，用 `Temp/verifier-v2-eval/build_manifest_independent.py` 从 freeze receipt + 实文件重算全部 SHA 重建 manifest（SHA `0bb4af99…`），断言 materials 6/6、candidate、oracle、HIDDEN、14 个 hidden 文件与 receipt 一致；② 独立 `verify.py --manifest` exit 0（11,586 B，SHA `ded54bfd…`），聚合 4/4 PASS、first_run_pass 4、field_misuse_total 0；③ 与作者输出递归 leaf diff **仅 manifest.path 与 manifest.sha256 不同**；用作者 manifest 复跑两次与存档 11,574 B / `4eeda00f…` 逐字节相同；④ 逐会话核 sealed==solution（`ca71d1f0…`/`e3dd6783…`/`3bb3a117…`/`a8d4f093…`）、events 字节 SHA、ledger product_calls 2/2/2/3、candidate 前后 `7088DB02…` 不变；⑤ 从 transcript 独立重算 token（49,017/47,967/45,545/40,249，输出 7,110/8,414/5,371/8,456）、tools 10/11/9/12、steps 9/10/8/10、span 36.6/42.9/25.5/43.7s，与报告一致；⑥ 4 份 solution 静态检查（首行 `#42`、仅末行 1 次 print、`;;`=0、独占 `;`=0、OLD enum/switch/strict:=0）并实跑抽查 8 个 CSV + 2 组函数探针（拒绝 exit2/stdout 空，合法精确 JSON+LF）；⑦ 两份指南与 `v1.4.0` blob/当前 SKILL 逐字节同；⑧ 核 `bad.csv` 不在评分路径且 B-NEW 仍 12/12；⑨ 对报告做 PLAN §9 口径逐条判定。
+- 产出: `docs/reports/V2-agent-eval-independent-review.md`（0 摘要 / 1 方法 / 2 独立结果 / 3 逐会话对照 / 4 V-1…V-9 PASS / 5 口径合规 / 6 O-1…O-8 / 7 缺陷单=0 / 8 证据 / 9 限制 / 10 结论）。
+- 证据: 独立 manifest `0bb4af99…`；独立输出 11,586 B `ded54bfd…` exit0；作者输出复跑 11,574 B `4eeda00f…` == 存档；输入 SHA 复核前后全部不变；`git -c core.whitespace=cr-at-eol diff --check` exit 0。
+- 决策: 判定 **PASS**（结果可复现、数据真实、评分无旁路、口径合规），无阻断/中/高缺陷；O-1 build_manifest 硬编码 version、O-2 summary 省略 cases、O-3 receipt 占位状态、O-4 缺 RNG 出处、O-5 非 string event 无论 strict 均拒绝、O-6 canonical JSON 逐字节、O-7 被拒的非 wrapper shell 尝试、O-8 token 超限措辞，均列低危观察。
+- 下一步: team-lead 收 PASS；若材料/提交/候选字节再变需重建 manifest 与复跑。
+- 阻塞: 无。未改学生文件/评分器/hidden/manifest/回执/作者报告；未重跑学生；未提交/委派。
+## [2026-12-06 23:05] V2 重建/跨平台证据独立复核（Windows 825 + Linux 789）
+- 来源: team-lead 子任务（完整启动），独立复核两项闭合证据：A. 本机 Windows 便携工具链复跑 825；B. Linux 789 证据审计。只验证不修复。
+- 完成: A. 用 `Temp/rust-toolchain`（RUSTUP_HOME/CARGO_HOME/CARGO_TARGET_DIR 同作者）独立跑 `cargo test --release --offline` 并行+串行各一遍，逐目标计数 618/68/32/12/12/7/5/9/6/3/7/5/15/26/0=825，exit0；核 exe SHA `57F0163C…20CA6`、`--version=lfz 2.0.0`、`test --json` 248/248（stdout/stderr 与作者证据逐字节同）、sortviz 自定义 1654B（SHA `88B11430…` 同）。B. 读 `Temp/linux-v2-evidence.md`（SHA `b50c437d…7e90`）与 `Temp/linux-wsl/`；独立在 WSL 重跑 `cargo test` 789/0（分目标同），重跑 `lfz test --json` 248/248（与作者 JSON 逐字节同、与 Windows golden missing/extra/verdict_mismatch=0）；3 golden stdout LF 归一 identical=True；核 `825−789=36`=源码 cfg(windows) 门禁 27(lib)+6+3（csv1+evaluator2+line_reader7+process_control10+http_control7）。
+- 产出: `docs/reports/V2-rebuild-independent-review.md`（0 结论总表 / A / B / 3 注意事项 / 4 环境 / 5 总结）；一次性工件 `Temp/verifier-review/`（并行/串行日志、Linux 重跑日志、test-json 原始、compare_fresh.py）。
+- 证据: A 并行 825/0、串行 825/0、exit0；`test --json` stdout 25,269B SHA `98884AC4…`（== 作者 == Linux）、stderr 23B SHA `E337B3A2…`；sortviz 1654B SHA `88B11430…`。B 独立 cargo 789/0（15 目标 sum=789）、Linux `test --json` 25,269B SHA `98884AC4…`、golden compare 0/0/0 COMMON=248、binary SHA `FF6CAEE6…230A`、`SRC_DIFF_EXIT=0`、`git status -- src tests Cargo.toml Cargo.lock` 空、dist `7088DB02…FBD39` 未动、全仓 `-c core.whitespace=cr-at-eol diff --check` exit 0。
+- 决策: 两项均 PASS，与作者一致，无阻塞缺陷单；仅 3 条非阻塞注意事项（N-1 linux §4.1 叙述枚举不全但总数 27/36 正确；N-2 `test×3` 中第 3 次未以 `$` 行回显；N-3 复核时并发会话多出 3 个未跟踪文档）。
+- 下一步: team-lead 收“A PASS / B PASS”；若源码/候选再变需重跑。
+- 阻塞: 无。仅新增报告/本人 STATUS/JOURNAL/项目内 Temp/verifier-review；未改 src/tests/Cargo/dist/作者文件，未提交/委派。
 ## [2026-12-03 23:16] R-512 候选02 绑定复核（只重跑）
 - 来源: team-lead 轻量启动；app-dev 已将 verify.py 默认 EXPECTED_SHA/evidence 改为候选02 并自跑 15/15，要求只重跑绑定、不重做全审。
 - 完成: 独立用候选02 跑 verify.py（--work 新目录）15/15 PASS、exit0；前后核 SHA；与 01 证据逐例对照成功例字节/错误例 exit2；核 verify.py 变更范围与 main/sample 未变。
@@ -547,3 +563,12 @@ cea78b7原始窗口，dist76ac4cb，684样本/19阈值/9能力/交付路径证�
 - 证据: git diff --stat -- 该文件 = 1 file, +2 行；`git -c core.whitespace=cr-at-eol diff --check` 全仓 exit 0。
 - 决策: 只补页数/节奏变化事实，不改数字与 GO/R304 结论；未提交、未委派、未改他人文件。
 - 阻塞: 无。
+
+
+## [2026-12-06] R304 重建基线窗（2026-12-06）独立复核（只验证不修复）
+- 来源: team-lead 任务书（完整启动，DeepSeek 子会话）；用户已授权基线重建，verifier 独立核证作者数字与合规性。
+- 完成: 独立从 Temp/perf-20261206/r304/window.json 原始样本重算，未复制作者 summary。协议不变性：运行副本 vs 冻结运行器仅 2 处 diff（baseline 覆盖 + preflight addendum 记录；9+/1-）；window.json.protocol vs protocol.json 递归 diff 仅 baselines 4 字段。19 项每组 7 formal+2 warmup；18 PASS/0 ENV/1 FAIL；FAIL=numeric_loop 10000 new 18.6215 vs 线 17.9676，old 17.4404<=线 → FAIL 非 ENV（规则正确）；532 正式+152 预热=684，exit≠0=0、stdout≠oracle=0；struct_ops 8000 22.5382<=62.62186 降 74.8063%；能力组 126+36、dist 探针 7+2 median 105.8144。基线重建：old=lfz 1.0.1/732,672/8606FBF0…35BC（源码 53e6d88 v1.3.0，tag 注解自证原 SHA 149B184E…D5AB）；t12=lfz 1.4.0/739,840/547A94BD…A73A（源码 9fe5e40）；rustc/cargo 1.98.1；worktree detached+clean；smoke 57/57 all_ok；独立实跑 numeric_loop 10000 三枚正确。原 SHA 不可恢复：协议路径不存在、项目/D:\XUE 精确大小 0 命中、21 ref 可达对象 .exe=0、archive 仅 T29/v1.4.0。quiet CPU 20.5163%<30%、重建 old noop median 15.1801<=16.3071。口径合规：重建基线窗、不与历史 A/B 混算、R304 OPEN、不写本窗 PASS；单窗无重跑/挑样本。
+- 产出: docs/reports/R304-window-20261206-independent-review.md（§0 摘要…§12 未改声明）；临时复核物 Temp/verifier-r304-20261206/recompute.py。
+- 决策: 独立复算一致（CONSISTENT），0 缺陷，5 项非阻塞观察；R304 仍 OPEN（18/19），不得据此关闭。O-1：任务书给的作者报告 SHA 8BADE1A1…24AF 与当前文件实算 B8E69F15…8F369 不一致（perf JOURNAL 显示曾为 19/19 NOT_RUN 中间版，23:48 更新为完成版），建议 team-lead 以 B8E69F15…8F369 重钉；O-2 addendum 阈值/判定为文字改写；O-3 重建 old 源码树与原构建树非字节可证等价；O-4 §8 未列 2026-12-04 d 窗；O-5 dist 探针与主路径数值差异。
+- 证据: window.json 3379B44B…FA6A/401,381B；summary 6CF8A3D3…；table19 68E53619…；smoke 7BFF3415…；quiet EAF83326…；addendum 9C7AAC30…；runner F751740D…；author report B8E69F15…；git -c core.whitespace=cr-at-eol diff --check exit 0。
+- 阻塞: 无。未改 protocol/addendum/运行副本/window.json/作者报告；未重跑窗口；未提交/委派。

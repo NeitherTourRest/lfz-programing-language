@@ -1,20 +1,21 @@
-# ai-dx-engineer — 当前状态（2026-12-06 发布后路径清理）
+# ai-dx-engineer — 当前状态（2026-12-06 V2 Agent 对照已评分：4/4 PASS，未观察到防错优势）
 
-- 当前状态：active AI skill/AI 指南已从已删除的 `Temp/` 路径切换到发布产物 `dist/lfz.exe` / T30 历史归档 `dist/archive/lfz-v1.4.0.exe`；未改 SKILL 语义/示例逻辑；未改 src/tests/spec/需求/看板/人类指南/PPT/app；未提交/委派。
-- 发布候选：`dist/lfz.exe`，`lfz 2.0.0`，1,488,384 B，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`；T30 历史归档 `dist/archive/lfz-v1.4.0.exe`，1,209,344 B，SHA-256 `E7C2CD40…CEA8194`。
-- 路径清理：
-  - 当前候选 → `dist/lfz.exe`（SKILL/README/VERIFICATION/AI 指南头）。
-  - T30 历史候选 → `dist/archive/lfz-v1.4.0.exe`，明确“历史归档”。
-  - `Temp/V2/app-verify/skill-l2-repro.txt` → `app/DEV_RECORD.md` §9.7 + `docs/reports/V2-app.md`。
-  - `Temp/V2-skill/transcript-candidate-02.txt` → `docs/reports/V2-skill-evidence.md`（含 §10 发布后 dist 复跑）。
-  - `Temp/T30-skill-candidate-02/transcript.txt` → `docs/reports/T30-skill-evidence.md` / 标历史。
-  - T30 CSV 示例的 scratch 文件 `Temp/T30-skill/orders.csv` → `Temp/lfz-skill-orders.csv`（仍为可创建的单文件，不依赖已删目录）。
-- 发布后 dist 复跑（2026-12-06）：
-  - 7 示例：`01`–`05`、`07` check/run 全 exit0；`06` check0、`--max-steps 10000` run exit2（`ExecutionLimitError`，设计如此）。
-  - 1 负例：`#42`+`let x=1`+`;;`+`print(x)` → exit2，消息 `SyntaxError: ';;' 已废弃…`。
-  - 输出与候选02 一致；`dist` SHA 前后一致。
-- `git grep -n 'Temp/V2\|Temp/T30' -- .opencode/skills/lfz-programming docs/guide/ai` → **0 命中**（不再有当前命令指向已删路径）。
-- 旧 `;;` 示例：`docs/guide/ai/examples/*.lfz` = 0；仅迁移说明/负例。
-- diff-check：`git -c core.whitespace=cr-at-eol diff --check -- .opencode/skills/lfz-programming docs/guide/ai docs/reports/V2-skill-evidence.md` exit0。
-- 未覆盖：**V2 Agent 对照仍未跑**；R304/性能/Linux 未重跑；全量测试属 test-engineer/verifier。
-- 下一步：若 lead 派 V2 同题 Agent 对照，按实记录；dist 再变时同步当前路径与 §10。
+- 当前状态：V2 Agent 对照 4 名受控学生已全部交卷并完成评分；**4/4 会话 PASS，每会话 12/12 hidden，first_run 4/4，field_misuse=0**。结论按预注册口径：“**对照执行完毕，结果如实报告**；两条件均全对，未观察到 V2 指南的防错优势；N=4 个案，不能推断普遍收益/因果”。未重跑学生、未改学生 solution、未改 hidden/oracle/verify。
+- 候选：`dist/lfz.exe`，`lfz 2.0.0`，1,488,384 B，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`（评分前后一致）。
+- 冻结：`docs/validation/v2-agent-eval/freeze-receipt-v2.json`，seed `5977646989002178936`、bit=0、声明顺序 `[A-OLD, B-NEW, B-OLD, A-NEW]`；实际并发派发，不宣称顺序受控。
+- 评分：
+  - manifest：`Temp/V2-agent-eval/manifest-v2.json`，13,056 B，SHA `f1838a1b90d3430d5c750962453e26cdd3da494b5adf781c88aa284639f85b64`。
+  - 评分器输出：`Temp/V2-agent-eval/verify-v2-output.json`，11,574 B，SHA `4eeda00f956604ca2ac01a66841db4f03f42b1b2beb5025af3d29ff96913a905`；`verify.py` exit 0，`aggregate.status=PASS`。
+  - per-session：`Temp/V2-agent-eval/results/{A-OLD,A-NEW,B-OLD,B-NEW}.json`；summary `results/summary.json` SHA `fa53a947…93db`。
+  - 结果报告：`docs/reports/V2-agent-eval-results.md`，10,465 B，SHA `a6986ef6fa9124f18c55bb88fffde3df7d3ca5c3d0f90c486dfd8131e05cad0c`。
+- 逐会话关键数：
+  - A-OLD：12/12，首跑 RUN，field_misuse 0，产品调用 2，wall 37 s / wrapper 1.38 s，tools 10，steps 9，total token 49,017，output 7,110，PASS。
+  - A-NEW：12/12，首跑 RUN，field_misuse 0，产品调用 2，wall 43 s / wrapper 1.77 s，tools 11，steps 10，total token 47,967，output 8,414，PASS。
+  - B-OLD：12/12，首跑 RUN，field_misuse 0，产品调用 2，wall 26 s / wrapper 1.24 s，tools 9，steps 8，total token 45,545，output 5,371，PASS。
+  - B-NEW：12/12，首跑 RUN，field_misuse 0，产品调用 3，wall 44 s / wrapper 15.86 s，tools 12，steps 10，total token 40,249，output 8,456，PASS。
+- OLD vs NEW：OLD 2/2、NEW 2/2；两组均 24/24 hidden、first 2/2、field_misuse 0。**未观察到差异**；token/wall/tools 仅描述性，N=2/组，不能当效率结论。
+- 遗留夹具：B-NEW `bad.csv` 是学生自建负向自查；第 3 次产品调用 `run solution.lfz -- bad.csv` exit 2（`AssertionError: non-transition: closed + assign`），未改源码；评分只复制 `solution.lfz` + hidden CSV，`bad.csv` 不进入评分目录，不影响 12/12。
+- 预算/披露：4 会话总 token 均 >32k（40,249–49,017），输出 3/4 >6k；token 不可强制，`tokens.status=NOT_ENFORCED`、`budget_ok=null`；可观测产品调用/wall/steps 均通过（`budget_observable_ok=true`）。NEW 指南 115,414 B vs OLD 93,310 B，存在指南长度/版本混杂；wrapper 非 OS 沙箱；隐藏 24 case 非穷尽。
+- 证据保留：学生原件、`sealed/first.lfz`、`ledger.json`、`events/` 未删；transcript raw 导出在 `Temp/V2-agent-eval/transcripts/<ID>.messages.json`（另存 `*.session.json` 与 `index.json`）。
+- 未覆盖/阻塞：无阻塞；V2 Agent 对照已完成。R304/性能/Linux 未重跑；全量测试属 test-engineer/verifier。建议 verifier 独立复核 manifest/verify/transcript，并由 requirements/PPT/交付清单同步“对照执行完毕、未观察到防错优势”。
+- 下一步：等待 verifier 独立审计与 team-lead 记录；不重跑学生、不改评分器、不重写结果。

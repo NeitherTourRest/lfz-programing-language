@@ -1533,3 +1533,54 @@ findIndex 加入现有高阶内置表，延续局部、捕获、全局绑定优�
   `python -B app/t30_orders/verify.py --binary dist/lfz.exe` → 15/15、exit 0。
 - 范围：只改 app 脚本/README/DEV_RECORD/golden README 与 `docs/reports/V2-app.md`、本人
   STATUS/JOURNAL；未改 src/tests/spec/需求/看板/guide/skill/PPT；未提交/委派。
+
+### [2026-12-06 22:40] [ai-dx-engineer] V2 Agent 对照采用双指南快照与行为-only 评分
+
+- 来源：team-lead 子任务「闭合缺口『V2 Agent 对照未跑』；本轮只做准备，不派学生」。本轮只新增 `docs/validation/v2-agent-eval/{PLAN,TASKS-v2,GUIDE-ADDENDUM-v2}.md`；未派学生/未运行 LFZ/未构建/未创建 oracle/verify/wrapper/成绩。
+- 决策 1（指南干预）：`OLD` 组使用 `v1.4.0` tag 的 `SKILL.md` 逐字节快照（93,310 B，SHA-256 `6AB24E3A…64CB`，无 `enum`/`switch`/命名实参）；`NEW` 组使用当前 V2 `SKILL.md` 逐字节快照（115,414 B，SHA-256 `53234CB7…6F4F`）+ `GUIDE-ADDENDUM-v2.md`。两条件题面、公开/隐藏输入、判分标准完全相同；只有指南版本与 `DISPATCH-v2.md` 指定的实现手段不同。
+- 决策 2（评分口径）：隐藏 oracle 只测运行行为（状态机迁移/拒绝/字段校验），**不检查源码是否出现 `enum`/`switch`/命名实参**；OLD 手写正确等价实现同样可满分。目标 22–24 条 hidden（每任务 12 条：6 CSV + 6 函数 probe；可压缩到 11/任务）；输出 `first_run`/`functional`/`field_misuse`/`budget`。
+- 决策 3（预算诚实）：token 预算在当前环境不可强制；wrapper 只强制 6 次产品调用 + 1200 s wall，`tokens.status="NOT_ENFORCED"`、`budget_ok=null`；不把配置上限当实际用量、不写“预算 PASS”（T30 审计 D4 教训）。N=4 只报个案，结论只写“对照执行完毕，结果如实报告”，不预设收益。
+- 决策 4（旧 `;;` 冲突）：OLD 指南仍教 `;;`，V2 已删除；共享 `TASKS-v2.md` 只说明“`;;` 已删除、用 `print`、最终不得有调试输出”，不向 OLD 泄露 `; … ;`/V2 三项；NEW 的 V2 速查只在 addendum。
+- 边界：`docs/validation/t30-agent-eval/` 只读；候选固定 `dist/lfz.exe`（`7088DB02…FBD39`）；4 会话 = 2 任务 × 2 条件（每组 2 名学生分别做 A/B），不是每格 2 名；默认顺序执行，必须在 R304 性能窗口开始前完成；本轮不提交/不委派。
+- 证据：`docs/validation/v2-agent-eval/PLAN.md` 24,620 B SHA `65A41B9D…A568`；`TASKS-v2.md` 7,891 B SHA `80B69965…1C38`；`GUIDE-ADDENDUM-v2.md` 10,189 B SHA `7C5EB89A…0B9C`；三文件无行尾空白；`git -c core.whitespace=cr-at-eol diff --check` exit 0。
+- 状态：准备态；V2 Agent 对照仍未运行，待 team-lead 审阅批准后下一轮建 hidden/verify/wrapper/dispatch 并派学生。
+
+### [2026-12-06 22:45] [tooling-dev] 本机 Windows 便携 Rust 工具链与 825 测试复跑口径
+
+- 来源：team-lead 子任务「闭合缺口：825 Rust 测试本次环境未复跑」。本机无全局 rustc/cargo；VS 2022 安装在 `D:\app\VS`（MSVC 14.44.35207 + SDK 10.0.26100.0 可用）。
+- 决定 1（工具链落点）：下载官方 `rustup-init.exe`（12,839,424 B，SHA-256 `38027D51…C7DB`）到 `Temp/rust-toolchain/`，以 `RUSTUP_HOME=Temp/rust-toolchain/.rustup`、`CARGO_HOME=Temp/rust-toolchain/.cargo`、`--no-modify-path --profile minimal --default-toolchain stable-x86_64-pc-windows-msvc` 安装。**MSVC** 工具链（未退回 GNU），`rustc 1.100.1`、`cargo 1.100.1`。未写用户目录/PATH/注册表；用户级 `.cargo`(12-04)/`.rustup`(10-30) 均为既有。
+- 决定 2（target 隔离）：`CARGO_TARGET_DIR=Temp/rust-toolchain/target`，与并发 WSL 的 `Temp/target-wsl`（本次开始时不存在，22:40:29 由 WSL 会话创建）完全分离。
+- 决定 3（夹具口径）：首次运行因 `Temp/T30`、`Temp/T19-tooling`、`Temp/T18-B-tooling` 等夹具目录缺失，`589 passed/29 failed`，29 条全为 `Os code 3 NotFound`；补齐 Temp 目录后通过。另有 8 项 `process_control` 测试硬编码 `Temp/toolchain/cargo/bin/rustc.exe`，故建立**目录 junction** `Temp/toolchain/cargo` → `Temp/rust-toolchain/.cargo`（reparse point，零字节复制，目标仍在 `Temp/rust-toolchain/`）。该路径落在字面「只写 rust-toolchain」之外但在项目目录内，作为既有测试夹具依赖披露；若 team-lead 不接受，可删 junction，代价是 8 项测试不可跑（817/825）。
+- 决定 4（结果口径）：离线 `cargo test --release --offline` 默认并行 **825/825**、`-- --test-threads=1` 串行 **825/825**，均 exit 0（分目标 618 lib + 68 main + 139 integration/unit + 0 doc）。`cargo build --release` exit 0，4 条既有 dead_code 警告。
+- 决定 5（新 exe 定位）：`Temp/rust-toolchain/target/release/lfz.exe`（1,472,512 B，SHA `57F0163C…20CA6`）**不是候选 02 的字节复现**（rustc 版本不同），只主张功能等价：`--version=lfz 2.0.0`、`test --json` 248/248、debug_scope_story、state_machine、sortviz 自定义 1654 B（golden SHA 一致）、`verify_sortviz.py` 16/16。未动 `dist/lfz.exe`、未提交。
+- 影响：verifier 可在本机用同一便携工具链独立复跑（命令与 env 见 `Temp/rust-toolchain/evidence.md`）；release-manager 不得把该 Temp 构建当作候选 03 或发布物；后续如需发布级 Windows 构建，应另行冻结候选并记录 rustc 版本。
+
+### [2026-12-06 23:00] [tooling-dev] Linux V2 复跑口径与「WSL 工作树全 M」的 CRLF 假象
+
+- 来源：team-lead 子任务「闭合缺口『Linux 未复跑』」。WSL2 Ubuntu（`6.6.87.2-microsoft-standard-WSL2`）、root、cargo/rustc 1.100.1；HEAD `aa6c471`；原地 `/mnt/d` 构建，`CARGO_TARGET_DIR=$PWD/Temp/target-wsl`。
+- 决定 1（口径）：Linux Rust 测试为 **789/0**（默认并行与 `--test-threads=1` 各一遍、均 exit 0、`--offline` 一次成功）；**不是** 825。差额 36 = 27 个 `cfg(windows)` 库内单测 + `tests/cli_t18a.rs` 6 + `tests/cli_t18b.rs` 3，全部为编译期平台门禁（T29 引入，断言未删）。引用时必须区分 Windows 825/248 与 Linux 789/248 两套口径。
+- 决定 2（LFZ 黑盒）：Linux `lfz test --json` = **248/248**，`failed=0/errored=0`，exit 0；与 Windows 候选 02 golden 逐例对比 missing=0 / extra=0 / verdict_mismatch=0（COMMON=248），3 个 golden stdout LF 归一化后逐字节相同 → **路径与行尾未造成任何用例差异**。
+- 决定 3（产物）：`Temp/target-wsl/release/lfz`，1,296,752 B，SHA-256 `ff6caee6534471ab586cc4aff460bc1eb004f1e1c883ebfc38166e1ff8dc230a`（ELF x86-64 stripped）。**不**进入 `dist/`、不替换 Windows 候选 02、不打 tag、不提交；仅保留在 Temp 供复跑。
+- 决定 4（跨角色警告——CRLF 假象）：仓库工作树在 Windows 签出为 CRLF，而 blob 为 LF；Windows 侧 `core.autocrlf=true`，WSL 侧未设置 → **WSL 中 `git status --short` 会把几乎全部 tracked 文件显示为 `M`，这是行尾假象，不是内容变更**。判定源码是否真的漂移，必须用：`git -c core.whitespace=cr-at-eol diff --exit-code --ignore-cr-at-eol -- src tests Cargo.toml Cargo.lock`（本轮 exit 0）。verifier/release-manager 在 WSL 下不得据此判「工作树脏 / 源码漂移」。
+- 决定 5（证据落点）：本轮证据只写 `Temp/linux-v2-evidence.md` 与 `Temp/linux-wsl/**`（`Temp/` 已 gitignore），**不**改 `docs/reports/linux-compatibility.md`（该文件为 T29 作者报告，写权不在 tooling）；是否并入正式交付文档由 team-lead/docs-writer 决定。
+- 影响：`exec`/`httpRequest` 在 Linux 仍为设计内 Unsupported（未授权「能力未启用」、已授权「当前平台不支持…」，exit 2），不得据此推断两平台功能等价；Linux 未跑性能（R304/T25/CSV），性能结论仍以 Windows 冻结协议为准。
+
+### [2026-12-06 23:18] [perf-engineer] 2026-12-06 R304 窗口因双基线缺失不开启；Python 六对复跑按会话噪声披露
+
+- 来源：用户子任务（新鲜 Python 对照 + R304 独占窗口）；候选固定 `dist/lfz.exe`（1,488,384 B，`7088DB02…BD39`，`lfz 2.0.0`）。
+- 决策 1（R304 阻塞）：按原协议 `74934A4E…F1BB` 准备，协议绑定的 `old`（`Temp/t12-perf/lfz-before.exe`，766,464 B，`149B184E…D5AB`）与 `t12`（`Temp/t13-perf/lfz-t12.exe`，759,808 B，`47ED2BFE…261F`）在本机不存在；项目内按精确大小/文件名、git objects、归档及 `D:\XUE`/Downloads/Desktop/`D:\tmp` 均未找到。运行器 `--preflight` 在 `r304_run_frozen.py:121` `FileNotFoundError`（协议/冻结输入/候选断言均已通过）。**决定：不开启窗口、0 样本、19 项 NOT_RUN，R304 保持 OPEN**；不把历史 16/19 重贴成新窗。
+- 决策 2（不重建/不换门槛）：历史基线由 rustc 1.98.1 构建（记录见 `docs/reports/performance.md`、`docs/reports/T11-reverification.md`），本机唯一工具链为 1.100.1，无法保证逐字节一致；改基线 SHA 或判定规则=变更冻结协议。除非 team-lead/verifier 书面授权，否则不重建、不用 T29/v1.4.0 归档或其它近似二进制冒充，也不跑 “new-only” 假冒 R304。
+- 决策 3（冻结输入复核）：`benchmarks/t12/{process_measure.py,results/before.json,results/before-small.json}` 与 `benchmarks/t13/run.py` 今日字节全部等于协议 SHA（今日为 LF，无 2026-12-03 的 CRLF 检出差异）；按既定做法重建 `Temp/T30-r304/frozen/` 只读副本，路径差异已在报告注明。
+- 决策 4（Python 六对口径）：2026-12-06 按 2026-12-04 完全相同口径复跑（6×3、2+5、noop 2+7、整进程 wall、每轮 stdout 逐字节）。18/18 一致；启动 11.354/50.711 ms（4.47×）；总耗时 14/18，失败集合与 12-04 相同；net `fib 28` 9.615×、`function 1M` 2.931×、`numeric 1M` 1.703×。候选二进制与 12-04 同字节，但两轮小规模绝对值差异大（如 struct 5k net 9.329→0.805、string 10k 36.540→22.374 ms）——**决定按会话噪声披露，不据此宣称提速或回归**；不宣称全面领先/落后。
+- 影响：R304 需恢复两个精确基线字节后由 verifier 独立复算；`V2-python-comparison-fresh.md` 与 `V2-python-comparison.md` 并列引用，不得混算；不改历史报告/阈值/看板。
+- 证据：`docs/reports/V2-python-comparison-fresh.md`、`docs/reports/R304-window-20261206.md`；`Temp/perf-20261206/**`（含 `SHA256SUMS.txt`、`r304/facts.json`、`r304/preflight-r01.log`）；`Temp/T30-r304/frozen/**`。未改 `src/tests/spec/benchmarks`（协议/运行器未动）、`dist/`；未提交/委派。
+### [2026-12-06 23:55] [perf-engineer] R304 基线重建授权（用户批准）
+
+- 来源：用户 2026-12-06 授权（经 team-lead 下达）：原冻结基线不可恢复，重建两枚基线并另开 R304 窗；本条目记录批准、范围与结果口径。
+- 事实：old `149B184E…D5AB`（766,464 B）与 t12 `47ED2BFE…261F`（759,808 B）在本机与 Git 历史中均不可恢复（Temp 已清理；`git rev-list --objects --all` 无二进制；项目/`D:\XUE`/Downloads/Desktop/`D:\tmp` 按精确大小与文件名搜索 0；`dist/archive` 仅有 T29 与 v1.4.0，均非基线）。
+- 决策 1（源码/工具链）：old 源码 `53e6d88aeb2467f04e0118ee408459eaf86f3a5c`（v1.3.0 tag 对象 `39d17f3a…`，tag 注明解释器 1.0.1 / 冻结 SHA 149B）；t12 源码 `9fe5e401ad4cfa7d623ec1e872558165027a9e48`；用便携 rustup 安装 `1.98.1-x86_64-pc-windows-msvc`（rustc `1.98.1 (48a229cea 2026-09-01)`、cargo `1.98.1 (797e8a9bc 2026-08-05)`），`RUSTUP_HOME`/`CARGO_HOME` 均在 `Temp/rust-toolchain/`；各自 `cargo build --release --locked --offline`，不改仓库文件。
+- 决策 2（结果披露）：重建 old = 732,672 B / `8606FBF092B1B9C065E9B2D7C258751F92D2CB15DCB6D846DEEEABC02F0C35BC`（比原字节 −33,792），t12 = 739,840 B / `547A94BD3597733CF98B39ACC75DFE9F484A1CE8EB627994103249233FFCA73A`（−19,968）；`--version` 分别为 `lfz 1.0.1`/`lfz 1.4.0`，协议 19 案例 × 3 标签 smoke **57/57** 输出正确。字节/SHA 不符**已记录、未强行凑字节**，不冒充原 SHA。
+- 决策 3（协议增补）：新增 `benchmarks/t13/protocol-addendum-20261206.json` 绑定基线新路径/SHA，并声明原 SHA 不可恢复、19 项阈值/组序/冻结输入/2+7/5 s/15 s/判定规则**零改动**；运行副本 `benchmarks/t30/r304_run_rebuilt.py` 仅增加“从增补覆盖 baselines”与 preflight 记录 addendum SHA 两处，其余与冻结运行器逐行相同（diff 保留在报告）。
+- 决策 4（窗口分离）：2026-12-06 窗使用重建基线，**单独成档，不与 2026-12-04 A/B 或 2026-12-03 窗混算**；历史 16/19 结论不变。
+- 结果：本窗 **18 PASS / 0 ENV / 1 FAIL**（`numeric_loop 10000`，new 18.6215 ms vs 线 17.9676，contemporaneous old 17.4404 未超线 → FAIL）；532 正式 + 152 预热全部 exit 0、输出符合 oracle；`struct_ops 8000` 22.5382 ms ≤ 62.62186（降 74.8063%）。**R304 保持 OPEN**，待 verifier 独立复算。
+- 证据：`docs/reports/R304-window-20261206.md`；`Temp/perf-20261206/r304/{window.json 3379B44B…FA6A, summary.json 6CF8A3D3…26D7, window-run.log, quiet/quiet-r01.json}`；重建目录 `Temp/r304-baselines-rebuild/`。

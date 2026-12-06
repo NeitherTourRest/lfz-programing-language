@@ -1,3 +1,25 @@
+## 2026-12-06 收尾轮：缺口闭环（R304 仍 OPEN）
+
+用户要求把「未跑/未完善」的缺口全部闭环。结果：
+- **Windows 825 复跑**（便携 rustc/cargo 1.100.1 全装项目内，MSVC）：并行/串行各 825/825；新 exe `57F0163C…` 功能等价（248/248、sortviz 16/16）；verifier 独立复跑双 PASS → `docs/reports/V2-rebuild-independent-review.md`。
+- **Linux 复跑**（WSL2 Ubuntu，rustc 1.100.1）：cargo test 并行/串行各 789/789；825−789=36=cfg(windows) 门禁逐项核对；`lfz test` 248/248 与 Windows golden 0 差异；exec/httpRequest Unsupported；verifier 独立重跑一致；ADR「WSL 全 M 行尾假象」。
+- **V2 Agent 对照已执行**：材料（OLD=v1.4.0 SKILL 快照 / NEW=当前 V2 SKILL + addendum；hidden 24=12 CSV+12 函数）自检+好/坏 dry-run 全过；冻结回执 + 掷币（seed=5977646989002178936、bit=0、order=[A-OLD,B-NEW,B-OLD,A-NEW]，实际并发披露）；4 学生全部首稿即终稿；评分 4/4 会话 PASS、各 12/12、first_run 4/4、field_misuse 0；OLD 2/2、NEW 2/2 → 结论「对照执行完毕，结果如实报告；未观察到 V2 指南防错优势；N=4 个案」；verifier 独立重建 manifest 复评分一致 → `V2-agent-eval-results.md` / `V2-agent-eval-independent-review.md`。
+- **PPT PDF/目检（V2-G5 闭合）**：13 页 PDF（`docs/slides/LFZ-defense.pdf` 398,277 B）+ 逐页 PNG 目检 13/13 PASS（修 P3/P7/P8）；PPT 新 SHA `011BD11C…`；`visual-check.md`。
+- **新鲜 Python 对照**（2026-12-06）：18/18 一致、启动 4.47×（历史 4.54×）、总耗时 14/18 更快、失败集合与 12-04 相同 → `V2-python-comparison-fresh.md`。
+- **R304 重建基线窗**：两枚冻结基线二进制（old `149B184E…`/766,464 B、t12 `47ED2BFE…`/759,808 B）本机/GitHub 均不可恢复；用户授权协议增补：按钉住源码提交（old=53e6d88 v1.3.0、t12=9fe5e40）用同版本 rustc 1.98.1 重建（新 SHA `8606FBF0…`/`547A94BD…`），ADR + `benchmarks/t13/protocol-addendum-20261206.json`（19 阈值/组序/冻结输入零改动）；完整窗 684 样本全 exit0/oracle → **18 PASS / 0 ENV / 1 FAIL**（`numeric_loop 10000` 18.6215 vs 线 17.9676）→ **R304 仍 OPEN**；verifier 独立复算一致 → `R304-window-20261206.md` / `-independent-review.md`。
+- 需求矩阵 R-613/614/615/418 补录、R-304/R-306 增量；README/delivery-checklist/linux-compatibility 同步。
+- 唯一剩余诚实缺口：R304 OPEN；macOS/原生 Linux 未测；V2 Agent 对照 N=4 未证实收益。tag v2.0.0 不动；本轮回合提交由 release-manager 执行。
+
+## 2026-12-06 答辩材料压缩为 10 分钟版（13 页 PPT + 设计决策预案）
+
+用户要求 PPT 与验收大纲控制在 10 分钟内（少形式、重 task-info 要求与现场实跑），并给出含设计决策原因的提问预案。第二轮优化完成并已提交推送：
+- PPT 18 页 → **13 页 10 分钟版**（`docs/slides/LFZ-defense.pptx`，113,341 B，SHA `5A96F54DF8FF26A281A6CCC49145D39E0AFCD056334B155067386E196F2EC6BC`）；演示穿插页间：P5 debug_scope_story、P6 state_machine、P8 lfz test --json、P11 sortviz --small（页内带命令+预期）。
+- `acceptance-outline.md` 改 10 分钟版：时间轴 9:00（0:40 验收地图 → 1:40 语言/解释器 → 3:40 三个 V2 亮点+演示 → 4:40 test --json → 5:40 性能 → 6:30 指南 → 7:30 sortviz → 8:30 交付物/边界 → 9:00 结尾），另附 5 分钟极限版。
+- `qa-prep.md` 24 问：新增 11 条设计决策问答（Rust/std 选型、`#42`、`;` 独占行而非 `;;`/关键字/注释、enum string-backed、switch 表达式无贯穿 ValueError、命名实参仅用户函数、树遍历 vs 字节码 VM、无 truthiness/隐式转换/i64、attempt vs try/catch、黑盒 LFZ+runner Rust 一条命令、Python 对照口径），来源 DECISIONS.md/docs/spec。
+- docs-writer 同步 README/delivery-checklist（13 页/113,341 B/24 问）；verifier 独立复测 PPT 并在 V2-final-verification §7 追加第二次审计注（仅页数/节奏变化，指标/GO/R304 OPEN 不变）。
+- 提交 `6555fb5`、`aa6c471`；HEAD `aa6c471f54c73e01e088e67b6974833c2e2479c5`；已 push `v2-language-identity`；`v2.0.0` tag 未动（tag 后修订保持普通提交追加）。
+- 剩余真实缺口不变：R304 OPEN；825 未复跑；V2 Agent 未对照；Linux 未复跑；PPT 未视觉目检/PDF。
+
 ## 2026-12-04 V2 语言身份迭代启动
 
 用户决定在 T30 之后做一次语言身份迭代：新分支 **`v2-language-identity`**（基线 HEAD `2f91ce9`，v1.4.0 tag 保持不动），单分号 `;` 独占一行作为调试范围开/关，打印格式 `文件名.(作用域).变量名: 值`；分号只用于该功能；不保留旧 `;;` 语义，全面重写测试；同时缝合 C/C++/Python/Java 中服务于“Agent coding 友好 + 场景特化”的语法。

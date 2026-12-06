@@ -1,5 +1,27 @@
 # team-lead — 工作日志
 > 只追加，最新条目在最上方。
+
+## [2026-12-06] 收尾轮：全部缺口闭环（R304 仍 OPEN）
+- 来源: 用户「没跑的你不跑？不完善你不会继续完善？」
+- 完成:
+  - 环境探查：无 Windows Rust → 便携 rustup 装进项目 Temp（MSVC 1.100.1，项目外零写入）；WSL Ubuntu 有 Rust 1.100.1；PowerPoint COM 可用；VS 2022 在 D:\app\VS。
+  - 四路并行闭合：ppt PDF+目检 13/13；Windows 825 双跑（tooling 装工具链）；WSL Linux 789/789+248 golden 0 差异；ai-dx V2 Agent 材料（审 PLAN 后放行）。
+  - V2 Agent 对照：我执行 freeze + 掷币（seed=5977646989002178936、bit=0、A-OLD→B-NEW→B-OLD→A-NEW、实际并发披露）；4 学生并发派发全部首稿即终稿 12/12；ai-dx 评分 4/4 PASS、OLD/NEW 均 2/2；verifier 独立重建 manifest 复评分一致 → 结论「对照执行完毕、未观察到防错优势、N=4」。
+  - 性能：perf 新鲜 Python 对照（4.47×/14/18、失败集合与历史同）；R304 基线不可恢复 → 我全盘/GitHub 检索确认后请示用户，**获授权重建基线**（old=53e6d88/t12=9fe5e40、rustc 1.98.1、ADR+addendum、阈值零改动）→ 完整窗 18/19（numeric_loop 10000 FAIL）→ R304 仍 OPEN；verifier 独立复算一致。
+  - requirements（R-613/614/615/418 + R-304/306 增量）、docs（README/checklist/linux）、我的 STATUS/JOURNAL/看板/状态已同步；待 release-manager 提交推送。
+- 决策: R304 基线重建经用户批准（ADR+增补+独立复算三重记录）；重建窗不与历史 16/19 混算；tag v2.0.0 不动。
+- 下一步: 提交推送收口；答辩按 13 页 10 分钟大纲预演。
+- 阻塞: 无。
+
+## [2026-12-06] 答辩材料压缩为 10 分钟版（13 页 PPT + 设计决策预案）
+- 来源: 用户「优化 PPT 与验收大纲，控制在 10 分钟内，并给出含设计决策原因的提问预案」
+- 完成:
+  - ppt-presenter（复用 18 页版会话）：PPT 18→13 页（113,341 B / SHA `5A96F54D…2EC6BC`）；演示穿插页间（P5/P6/P8/P11 页内带命令+预期）；`acceptance-outline.md` 重写为 10 分钟版（时间轴 9:00，另附 5 分钟极限版）；`demo-script.md` 同步 13 页/4 组现场演示；`qa-prep.md` 21→24 问，新增 11 条设计决策问答（来源 DECISIONS.md/docs/spec）。
+  - 我亲核：python-pptx SLIDES=13、SHA/字节一致；README/checklist 残留「18 页」定位并派 docs-writer 同步（13 页/113,341 B/24 问）；verifier 独立复测 PPT 并追加 V2-final-verification §7 第二次审计注（+2 行）。
+  - release-manager：两组提交 `6555fb5` + `aa6c471`，push `v2-language-identity`（HEAD `aa6c471…`）；tag v2.0.0 未动；`git grep '18 页（验收稿）'` 与 slide 文本 `Temp/V2|ZS` 均 0 命中；工作树干净。
+- 决策: v2.0.0 tag 保持原位置（tag 后修订以普通提交追加，延续既定决策，不再重打）。
+- 下一步: 答辩前人工目检 PPT/导出 PDF；按 10 分钟时间轴预演；备预录输出。
+- 阻塞: 无。
 ### [2026-11-21 10:47] 项目结构与架构导读
 
 验收 `docs/guide/architecture.md`，核对文中 22 个本地链接、模块调用关系与管道改写。用 `dist/lfz.exe` 执行 JSON 路由脚本，三条规则中的第二条命中，得到 `index=1`、`checked=2`；用 `check --json` 检查同一文件返回 `executed=false`。

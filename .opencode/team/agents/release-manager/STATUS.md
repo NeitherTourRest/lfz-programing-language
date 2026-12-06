@@ -1,31 +1,34 @@
 # release-manager — 工作状态
 
-> 最后更新：2026-12-06 by release-manager（子会话任务：答辩 PPT 13 页版两组提交 + push）
+> 最后更新：2026-12-06 23:57 by release-manager（子会话任务：收尾轮分组提交 + push）
 
-## 当前状态：PPT 13 页 10 分钟版两组提交完成、已 push `v2-language-identity`
+## 当前状态：收尾轮 6 组提交完成、已 push `v2-language-identity`
 
-- 分支：`v2-language-identity`。本次 base HEAD `89223dd`（`docs: sync PPT page count and acceptance outline`），远端当时同为 `89223dd`。
-- 第 1 组：`docs(slides): compress defense deck to 13-page 10-minute version` → commit **`6555fb5`**
-  - `docs/slides/LFZ-defense.pptx`、`demo-script.md`、`qa-prep.md`（24 问）、`acceptance-outline.md`（10 分钟版，含 5 分钟极限版）
-- 第 2 组：`docs: sync deck page count, outline and audit notes`（本次提交，含本文件）
-  - `README.md`、`docs/reports/delivery-checklist.md`、`docs/reports/V2-final-verification.md`（第二次审计注）
-  - `.opencode/team/agents/{ppt-presenter,docs-writer,verifier}/{STATUS,JOURNAL}.md`
-  - 另并入 release-manager 自身 `STATUS/JOURNAL.md`（收工协议 + 保持工作树干净）
-- 版本锚点未动：annotated tag **`v2.0.0`** 仍 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`（peel `e9b4519`）；`v1.4.0` 未移动。
-- 推送：`git push origin v2-language-identity`（普通推送，非 force；未推 tag、未 merge main）。
+- 分支：`v2-language-identity`；本次 base HEAD `aa6c471`（`docs: sync deck page count, outline and audit notes`），远端当时同为 `aa6c471`。
+- 组 1 `docs(slides): export PDF and visual check (13/13)` → **`a3dbcb9`**
+  - `docs/slides/LFZ-defense.pptx`、`LFZ-defense.pdf`（新增）、`visual-check.md`、`demo-script.md`
+- 组 2 `feat(validation): V2 agent eval materials, sessions and results` → **`bb45234`**
+  - `docs/validation/v2-agent-eval/**`（PLAN/TASKS/GUIDE-ADDENDUM/guides/OLD+NEW/PROTOCOL/DISPATCH/hidden-v2/wrapper/verify/prepare/freeze-receipt-v2.json）、`docs/reports/V2-agent-eval-results.md`、`V2-agent-eval-independent-review.md`、`.opencode/agents/t30-student-{a,b}-{old,new}.md`
+- 组 3 `perf: fresh Python comparison and R304 rebuilt-baseline window` → **`fc8403b`**
+  - `docs/reports/V2-python-comparison-fresh.md`、`R304-window-20261206.md`、`R304-window-20261206-independent-review.md`、`benchmarks/t13/protocol-addendum-20261206.json`、`benchmarks/t30/r304_run_rebuilt.py`
+- 组 4 `verify: independent Windows 825 and Linux 789 rebuild review` → **`c6951c2`**
+  - `docs/reports/V2-rebuild-independent-review.md`
+- 组 5 `docs: sync README, delivery checklist, linux compatibility, requirements` → **`7a1f548`**
+  - `README.md`、`docs/reports/delivery-checklist.md`、`docs/reports/linux-compatibility.md`、`.opencode/team/REQUIREMENTS.md`
+- 组 6 `team: closure round records` → 见最终回执（DECISIONS/TEAM_BOARD/PROJECT_STATE、各角色 STATUS+JOURNAL，含本文件）
+- 版本锚点未动：annotated tag **`v2.0.0`** 仍 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`；未推 tag、未 merge main、非 force-push。
 
-## PPT 交付物核验（本机，提交前实测）
+## 提交物抽查（提交前）
 
 | 项 | 结果 |
 |---|---|
-| 页数 | `python-pptx` → **SLIDES=13** |
-| 字节 | **113,341 B**（`131,570 → 113,341`） |
-| SHA-256 | **`5A96F54DF8FF26A281A6CCC49145D39E0AFCD056334B155067386E196F2EC6BC`** |
-| 文本残留 | 逐页 shape 扫描 `Temp/V2|ZS` → **0 命中**；`19/19`、旧页数（30/18）表述已清 |
+| `LFZ-defense.pptx` SHA-256 | **`011BD11C32607E4422D41BBF3BDECB1C029F157DFF107FD0F7970CC4997532F2`**（113,344 B） |
+| `LFZ-defense.pdf` | **398,277 B** |
+| 未跟踪清单 | 与任务书 5 组文件逐一对应，无 `Temp/`、`dist/`、`target/`、`__pycache__` |
 
 ## 进行中
 
-- 无。两组提交、push、终验在本任务内闭环。
+- 无。6 组提交、push、终验在本任务内闭环。
 
 ## 阻塞
 
@@ -33,14 +36,13 @@
 
 ## 下一步（建议）
 
-1. `v2.0.0` tag 仍在 `e9b4519`（早于本次两个 docs 提交）——若需 tag 覆盖 13 页 PPT，须由 team-lead 明确授权决定是**重打/移动 tag**还是**保持 tag 不动、仅分支前进**（我默认保持不动）。
-2. 答辩前 PPT 仍需人工视觉目检 + 导出 PDF 备份（V2-G5 缺口未变）。
-3. Linux / V2 Agent 对照未跑、R304 两窗 16/19 OPEN 口径不变。
+1. `v2.0.0` tag 仍指 `e9b4519`（早于本次收尾提交）——是否移动 tag 由 team-lead 明确授权，我默认不动。
+2. 答辩前 PPT 人工视觉目检已完成记录（`visual-check.md`），PDF 已备份。
+3. Linux / Agent 对照本轮已完成独立复核报告，口径以 verifier/team-lead 汇总为准。
 
 ## 关键经验
 
-- **PPT 压缩不改结论**：页数从 30→18→13 只是节奏与页数变化，评分项指标、8 项提交物覆盖、功能 GO、R304 OPEN 均不变；审计注必须写清"仅页数/节奏变化"。
-- **口径同步点**：PPT 页数在 `README.md` 交付物表与 `docs/reports/delivery-checklist.md` 交付物 8 行、缺口 V2-G5 共三处；`acceptance-outline.md` 的"15 分钟"同步改为"10 分钟（含 5 分钟极限版）"。
-- **验收 grep 口径**：`git grep -I`（`-I` 跳过二进制）用于排除 PPTX 压缩流假阳性；PPT 文本残留须用 `python-pptx` 逐页扫描另证。
-- **工作树干净优先**：把本人 STATUS/JOURNAL 并入同组提交，可同时满足收工协议与"`git status --short` 为空"的终验要求，避免额外收尾提交。
-- **tag 自指限制**：tag 对象 SHA 不能写入被 tag 的提交；本次 tag 未动，无需回执提交。
+- **分组提交按任务书路径显式 `git add`**：禁止 `git add .`；提交前用 `git status --short --untracked-files=all` 逐项比对分组。
+- **PowerShell 5.1 不支持 `&&`**：多命令用 `;` 分句，避免解析错误中断提交链。
+- **Windows 行尾警告无碍**：`core.autocrlf` 下 `LF will be replaced by CRLF` 属提示，不影响提交内容。
+- **收工记录并入末组提交**：本人 STATUS/JOURNAL 在组 6 前更新并一并提交，满足收工协议同时保证终态工作树干净。

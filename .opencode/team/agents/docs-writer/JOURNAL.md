@@ -220,3 +220,11 @@ team-lead 实跑最终候选 4816058d，check、主示例及预算终止 3/3。�
 - 2026-12-06：README“趣味 Demo”节补 Tkinter GUI 入口 `python app\gui\lfz_studio.py`；README diff-check exit 0。
 - 2026-12-06：README PPT 交付物页数 30→18（验收稿），并补验收大纲 `docs/slides/acceptance-outline.md`；README diff-check exit 0。
 - 2026-12-06：PPT 再优化同步（18 页→13 页）。`README.md` L253 `18 页（验收稿）`→`13 页（10 分钟版）`、L393 `15 分钟时间轴`→`10 分钟时间轴（含 5 分钟极限版）`；`docs/reports/delivery-checklist.md` L47 `18 页（验收稿），131,570 B`→`13 页（10 分钟版），113,341 B`、`qa-prep.md`（21 问）→（24 问），L87 V2-G5 `18 页结构/文本断言`→`13 页结构/文本断言`。历史快照行（25 页/30 页/18 页验收稿历史）未动。实测 `docs/slides/LFZ-defense.pptx` = 113,341 B、SHA-256 `5A96F54D…2EC6BC`，与文档一致；`git -c core.whitespace=cr-at-eol diff --check` exit 0。
+
+## [2026-12-06] V2 收尾轮：README / 交付清单 / Linux 报告当前 V2 口径同步
+- 来源: team-lead 收尾轮任务书（轻量启动；历史快照保留，只改当前 V2 段）
+- 完成: ① `README.md` 发布物段改 2026-12-06 Windows 便携 rustc/cargo 1.100.1 复跑（并行/串行各 825、新 exe `57F0163C…20CA6` 功能等价、248/248、sortviz 16/16）与 Linux 789/789 证据；性能口径改启动 4.47×（历史 4.54×）、14/18 更快、R304 OPEN（重建基线窗 18/19、独立复算一致）；新增「诚实边界」四条闭合（825/Linux/Agent 对照/PPT 目检）并删去旧的“未复跑/未跑/未目检”表述；交付索引补 PDF 与新报告，验收表补 6 行新证据。② `docs/reports/delivery-checklist.md` 当前 V2 节：B 表 #2/#4/#8、C 节、E 表 V2-G1/G3/G4/G5、F 节同步；G3/G4/G5 标 ✅ 闭合并注证据，R304 保持 OPEN。③ `docs/reports/linux-compatibility.md` 末尾追加「9. 2026-12-06 V2 Linux 复跑」：789/789、248 golden 0 差异、36=27+6+3 门禁构成、WSL 全 M 行尾假象提示。
+- 产出: 三个文件；`git -c core.whitespace=cr-at-eol diff --check` → exit 0（仅 LF→CRLF autocrlf 提示，无空白错误）；`git diff --stat` README 31 行、delivery-checklist 25 行、linux-compatibility 51 行。
+- 决策: 只改当前 V2 段，历史快照（T29/T30/T12 等）不动；不提交、不委派；不改 src/tests/spec/PPT/app/dist。
+- 下一步: 交 team-lead/verifier 复核。
+- 阻塞: 无。

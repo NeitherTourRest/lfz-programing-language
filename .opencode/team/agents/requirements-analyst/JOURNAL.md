@@ -196,3 +196,20 @@
 - 决策: 采纳审计建议措辞；不写收益/预算/顺序 PASS；R-306/R-144/R-512/R-141/R-142/R-143 及其余条目不动
 - 下一步: 看板/PROJECT_STATE 由 team-lead 更新
 - 阻塞: 无
+
+## [2026-12-06 23:15] V2 证据条目补录（R-613/R-614/R-615/R-418）
+- 来源: team-lead 2026-12-06 收尾轮指令（825 重建、Linux 复跑、V2 Agent 对照、PPT 目检/PDF 四项缺口证据写入 REQUIREMENTS.md）
+- 完成: 先核 R-ID 全集与 git log，确认 REQUIREMENTS.md 此前**没有 V2 条目**（只有 `V2-contract.md` §12 与 `V2-final-verification.md`）；读 `V2-rebuild-independent-review.md` §A/§B、`V2-agent-eval-results.md`、`V2-agent-eval-independent-review.md`、`visual-check.md`、`Temp/linux-v2-evidence.md`；重算 pptx/pdf SHA 与字节；在文末追加「V2 增量需求（补录）」4 条，历史原文不改
+- 产出: `.opencode/team/REQUIREMENTS.md` 560–571 行：R-614（Windows 便携 rustc 1.100.1 下 825/825 双跑、新 exe `57F0163C…20CA6` 1,472,512 B、248/248、sortviz 16/16；只主张功能等价）状态「通过（已执行，限本机/本工具链）」；R-615（WSL2 Ubuntu 789/789 双跑、248 与 Windows golden 0 差异、36=27+6+3、3 golden identical、exec/httpRequest Unsupported）同状态；R-418（4/4、12/12、first_run 4/4、field_misuse 0、OLD/NEW 2/2、token NOT_ENFORCED、并发/指南长度混杂）状态「对照已执行（未证实收益）」；R-613（13 页 PDF 398,277 B/SHA `955C0F99…8D8442`、13/13 PNG、修 P3/P7/P8、pptx SHA `011BD11C…97532F2`）状态「通过（已目检，限本机 PowerPoint COM）」。文末 2026-12-06 修订注记明说补录与边界
+- 决策: V2 条目按 team-lead 缺口闭合指令补录，不改写历史；R-304 仍 OPEN 且本轮**未动**任何性能条目；R-306/R-417 与 T30 条目不动；R-417（T30 4/4、21/21）与 V2 Agent（4/4、12/12）不混用；新 exe 与 dist 候选 02 字节不同，只写功能等价
+- 证据: `git -c core.whitespace=cr-at-eol diff --check` → exit 0；REQUIREMENTS.md 571 行全 CRLF（143,086 B）；`git diff --stat` 仅该文件 13 行新增；STATUS 覆盖式更新
+- 下一步: team-lead 更新看板/PROJECT_STATE；如决定为 V2 语言特性本身建 R-ID，另开需求条目
+- 阻塞: 无
+
+## [2026-12-06 23:55] 性能收尾轮：R-304 重建基线窗 18/19 与 R-306 Python 对照复跑写入
+- 来源: team-lead 2026-12-06 性能收尾轮指令（只改 R-304/R-306 条目；保留历史原文/旧证据；不提交/不委派）
+- 完成: 读 `R304-window-20261206.md`、`R304-window-20261206-independent-review.md`、`V2-python-comparison-fresh.md`；用 `Get-FileHash` 实算证据 SHA（R304 报告 `B8E69F15…F369`、独立复核 `6DD48F5B…D8370`、协议增补 `9C7AAC30…83F4`、Python 对照 `5A609849…27EAF`）；在文首新增「2026-12-06 性能收尾轮增量」节：R-304 记 18 PASS/0 ENV/1 FAIL（唯一 FAIL `numeric_loop 10000` 18.6215 > 17.9676，7 样本全超线、old 17.4404 未超线→FAIL 非 ENV；684 样本 exit0/oracle；`struct_ops 8000` 22.5382 ≤ 62.62186、降 74.8063%；与历史 A/B 不混算；状态「进行中（重建基线窗 18/19，仍 OPEN；未通过）」）；R-306 补 12-06 六对语言基准新鲜复跑（18/18 输出一致、启动 11.354/50.711=4.47×、总耗时更快 14/18 且慢项集合同历史、fib28 9.615×；描述性、不设收益门槛、不作 R-304 证据；状态「通过（限候选02；补描述性复跑）」）；T12 行 R-304 状态与 T30 行 R-306 加指向新节的指针；文末追加修订注记
+- 产出: `.opencode/team/REQUIREMENTS.md`：头部 v19、新增节 8–41 行、两处指针、文末注记；608 行全 CRLF（149,258 B）；`git -c core.whitespace=cr-at-eol diff --check` → exit 0；`git diff --stat` 仅该文件（54 insertions / 4 deletions）
+- 决策: R-304 不写通过、不关闭，历史 A(16/0/3)/B(16/2/1) 原文保留且不混算；R-306 原 CSV 正式窗口结论不变，新增语言基准复跑明确为描述性；未提交、未委派、未改他人文件
+- 下一步: team-lead 更新看板/PROJECT_STATE；R-304 最终关闭仍需新的可复现 19/19 窗口与独立复算
+- 阻塞: 无

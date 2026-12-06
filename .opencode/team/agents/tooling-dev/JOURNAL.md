@@ -309,3 +309,21 @@ reader/lib实现，reader11+runtime5+core新测试同编全验；首515/1新增�
 - 验证: git -c core.whitespace=cr-at-eol diff --check -- docs/reports/V2-candidate-02.md exit 0。
 - 下一步: 最终发布状态以 docs/reports/delivery-checklist.md 顶部为准。
 - 阻塞: 无。
+
+## [2026-12-06 22:45] 本机 Windows 便携 Rust 工具链：825/825 复跑 + 新 exe 功能验证
+- 来源: team-lead 子任务「闭合缺口：825 Rust 测试本次环境未复跑」（本机无全局 Rust；只用项目 Temp，禁写项目外）。
+- 完成: ① 下载官方 `rustup-init.exe`（12,839,424 B，SHA `38027D51…C7DB`）到 `Temp/rust-toolchain/`。② 以 `RUSTUP_HOME=.rustup`、`CARGO_HOME=.cargo`、`--no-modify-path --profile minimal --default-toolchain stable-x86_64-pc-windows-msvc` 安装；探测到 VS 在 `D:\app\VS`，MSVC link.exe 14.44.35207 可用，故保持 **MSVC**（未退 GNU）；链接探针 `link-ok`。③ 首次 `cargo test` 589/29，全部 `Os code 3 NotFound`（缺 Temp 夹具目录 + 8 项硬编码 `Temp/toolchain/cargo/bin/rustc.exe`）；补 Temp 目录并建 junction `Temp/toolchain/cargo` → `Temp/rust-toolchain/.cargo`。④ `cargo test --release --offline` 默认并行 **825/825**、串行 `-- --test-threads=1` **825/825**，均 exit 0。⑤ `cargo build --release` 得新 exe 1,472,512 B / SHA `57F0163C…20CA6`。⑥ 新 exe 实跑：`--version=lfz 2.0.0`、`test --json` 248/248、debug_scope_story、state_machine、sortviz 自定义、`verify_sortviz.py` 16/16。
+- 产出: `Temp/rust-toolchain/evidence.md`；`Temp/rust-toolchain/{cargo-test-parallel-offline.txt,cargo-test-serial-offline.txt,cargo-build-release.txt}`；`Temp/rust-toolchain/evidence/`（原始 stdout/stderr + sortviz-check.json）；`Temp/rust-toolchain/lfz.exe`。
+- 证据: 并行/串行均 `825 passed; 0 failed`，分目标 618/68/32/12/12/7/5/9/6/3/7/5/15/26；`test --json` = `{"ok":true,"total":248,"passed":248,"failed":0,"errored":0}`；sortviz custom 1,654 B SHA `88b11430…5531`；`git status --short -- src tests Cargo.toml Cargo.lock` 为空。
+- 决策: 新 exe 与候选 02 字节不同（rustc 1.100.1 全新构建），只主张功能等价；junction 为零字节 reparse point、项目内、作为既有测试夹具依赖披露（撤销则 817/825）。ADR 已追加 DECISIONS.md。
+- 下一步: verifier 可用 evidence.md 中命令独立复跑；发布级构建应另建候选 03。
+- 阻塞: 无（`Temp/target-wsl` 由并发 WSL 会话 22:40:29 创建，本会话未触碰）。
+
+## [2026-12-06 23:00] Linux V2 复跑：789/0 + 248/248 + 三演示（闭合「Linux 未复跑」）
+- 来源: team-lead 子任务「闭合缺口：Linux 未复跑」；WSL2 Ubuntu root，cargo/rustc 1.100.1；项目在 /mnt/d 原地构建，target 隔离到 Temp/target-wsl。
+- 完成: ① 核 HEAD `aa6c471`；发现 WSL 侧 git status 全仓 M 是 CRLF/autocrlf 假象，用 `diff --exit-code --ignore-cr-at-eol -- src tests Cargo.toml Cargo.lock` 证明源码内容零漂移（exit 0）。② `cargo test --release --offline` 默认并行 **789/0 exit 0**（14:40:29→14:42:32Z）；`-- --test-threads=1` 串行 **789/0 exit 0**（14:44:05→14:45:57Z）；offline 一次成功（无三方依赖）。③ `cargo build --release --offline` exit 0 → Temp/target-wsl/release/lfz 1,296,752 B SHA `ff6caee6534471ab586cc4aff460bc1eb004f1e1c883ebfc38166e1ff8dc230a`。④ 功能：`--version=lfz 2.0.0`、`test --json` 248/248（ok=true）、debug_scope_story（标签 `文件名.(作用域).变量名`，早退不打印）、state_machine、sortviz `--small 4 --big 30 --seed 7 --no-frames`（5 算法校验通过、150 次自测 0 失败）全 exit 0。⑤ 与 Windows 候选 02 golden 逐例对比 missing/extra/mismatch 全 0（COMMON=248），3 个 golden stdout LF 归一化后逐字节同。⑥ exec/httpRequest：未授权「能力未启用」、已授权「当前平台不支持…」，exit 2（预期）。
+- 产出: `Temp/linux-v2-evidence.md`（15,583 B，T29 报告格式）；`Temp/linux-wsl/`（env、两遍 cargo-test 日志与分目标、build、functional、probes、windows-compare、git-src-check、6 个可复现脚本）；`Temp/target-wsl/release/lfz` 保留。
+- 证据: 789 = lib 591 + main 68 + cli 32 + t12 12 + t14 12 + t16b 7 + t16c 5 + t17 9 + t18a 0 + t18b 0 + t20 7 + t21 5 + test_runner 15 + unit 26；Windows 825 − Linux 789 = 36 = 27 个 cfg(windows) 库内单测 + cli_t18a 6 + cli_t18b 3。T29：Linux 693→789（+96）、Windows 726→825（+99）、黑盒 182→248、门禁 33→36。
+- 决策: 只在 Temp 写证据，不把 Linux 结论写进 `docs/reports/linux-compatibility.md`（非本角色写权，交 team-lead/docs-writer 决定）；Linux 产物不进 dist、不动 Windows 候选与 dist/lfz.exe、不 commit/push/tag。
+- 下一步: verifier 可按 evidence.md §10 独立复跑；引用时区分 Windows 825/248 与 Linux 789/248 口径。
+- 阻塞: 无。未跑 Linux 性能（R304/T25/CSV）、未跑 T30 扩展 56 例与 docs/AI 示例，已在证据 §11 披露。

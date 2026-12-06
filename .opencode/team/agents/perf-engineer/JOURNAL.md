@@ -174,3 +174,18 @@ benchmarks/t19/measure.py、stream.lfz、whole.lfz、reference.py已落。prepar
 - 决策: 历史计时与“当前日期认证”分离；若需 2026-12-06 当前认证，必须重跑并另写报告，本次不冒充。
 - 下一步: 若最终审计要求当前计时，重跑 R304/T25/Python；verifier 独立复算历史窗口。
 - 阻塞: 无。
+
+## [2026-12-06 23:18] 新鲜 Python 对照复跑完成；R304 窗口因双基线缺失阻塞
+- 来源: 用户子任务（完整启动）；先用冻结候选 dist/lfz.exe 复跑六对基准，再做 R304 独占窗口。
+- 完成: 任务一按 2026-12-04 同口径（6 对×3 规模，2 预热+5 正式，noop 2+7，整进程 wall，每次运行 stdout 逐字节比较）复跑；quiet CPU 21.85%/old noop 12.5917ms 通过（v2_quiet.py 两行路径副本，原 Temp 旧副本已清理，改指同字节 dist/archive/lfz-v1.4.0.exe）。任务二按原协议/原阈值/原冻结输入准备，冻结输入 4/4 匹配；运行器 --preflight 在第 121 行因缺 Temp/t12-perf/lfz-before.exe 失败，窗口未开启、0 样本。
+- 产出: docs/reports/V2-python-comparison-fresh.md（启动 11.354/50.711ms=4.47×；总耗时 14/18；net fib28 9.615×、function1M 2.931×、numeric1M 1.703×；18/18 一致）；docs/reports/R304-window-20261206.md（19/19 NOT_RUN，R304 OPEN 不变）；证据 Temp/perf-20261206/**（raw.json 0A0560D9…6AFF、consistency 5293056A…53F9、facts 59FAA6DD…A896、preflight 5E393635…99F8、SHA256SUMS.txt）。
+- 决策: R304 不用近似二进制/不重建冒充（历史 rustc 1.98.1 vs 本机 1.100.1），不跑 new-only 假窗；六对差异按会话噪声披露，不称提速。
+- 下一步: 恢复 old/t12 精确字节（149B184E…D5AB、47ED2BFE…261F）后开新完整窗；或 team-lead 授权协议变更。
+- 阻塞: R304 双基线二进制缺失（详见报告 §4/§9）。
+## [2026-12-06 23:48] R304 重建基线窗口：18/19，R304 OPEN；Python 六对同日复跑
+- 来源: 用户 2026-12-06 授权（经 team-lead）：原冻结基线不可恢复，安装 rustc 1.98.1 重建 old/t12 并另开一窗。
+- 完成: 便携 rustup 装 1.98.1-x86_64-pc-windows-msvc（rustc 1.98.1 / cargo 1.98.1）；v1.3.0 `53e6d88` 重建 old 732,672 B `8606FBF0…35BC`（原 766,464/`149B184E…`），`9fe5e40` 重建 t12 739,840 B `547A94BD…A73A`（原 759,808/`47ED2BFE…`）；`--version` 1.0.1/1.4.0，19×3 smoke 57/57。新增 `benchmarks/t13/protocol-addendum-20261206.json`（`9C7AAC30…83F4`）只绑定基线新路径/SHA；`benchmarks/t30/r304_run_rebuilt.py`（`F751740D…6262`）仅 2 处 diff。quiet CPU 20.5163%、重建 old noop 15.1801≤16.3071。单窗 19 项：18 PASS/0 ENV/1 FAIL；532 正式+152 预热全 exit0/输出对；FAIL=numeric_loop 10000 new 18.6215 vs 线 17.9676（old 17.4404 未超线→FAIL）；struct8 22.5382≤62.62186（降 74.8063%）。
+- 产出: `docs/reports/R304-window-20261206.md`；`Temp/perf-20261206/r304/{window.json 3379B44B…FA6A,summary.json,window-run.log,smoke.json,quiet/quiet-r01.json,preflight-rebuilt.log}`；`Temp/r304-baselines-rebuild/{old,t12}/lfz.exe`；ADR `[2026-12-06 23:55]`。
+- 决策: 原 SHA 不可恢复，不强行凑字节；增补只改基线配置，阈值/组序/冻结输入/判定零改动；本窗与历史 A/B 不混算；18/19 → **R304 OPEN**，不重跑择窗。
+- 下一步: 若需关闭 R304，由 team-lead 决定是否在更安静窗口重跑或由 verifier 独立复算本窗；重建基线的接受范围需书面结论。
+- 阻塞: 无（窗口完成）；R304 因 1 项超线仍 OPEN。
