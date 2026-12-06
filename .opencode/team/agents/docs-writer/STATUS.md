@@ -55,3 +55,4 @@
 2026-12-06：README 交付索引/当前计数同步（src 26、tests 248、sortviz 370、PPT 30 页）；补 V2 审计口径与“趣味 Demo”；testing.md 改 248/2026-12-06；reference.md 修正结构体字面量写法；diff-check exit 0。
 2026-12-06：README“趣味 Demo”节补 Tkinter GUI 入口 `python app\gui\lfz_studio.py`；README diff-check exit 0。
 2026-12-06：README PPT 交付物页数 30→18（验收稿），并补验收大纲 `docs/slides/acceptance-outline.md`；README diff-check exit 0。
+2026-12-06：PPT 再优化到 13 页（10 分钟版）后同步当前 V2 引用：README L253 `18 页（验收稿）`→`13 页（10 分钟版）`、L393 `15 分钟时间轴`→`10 分钟时间轴（含 5 分钟极限版）`；`docs/reports/delivery-checklist.md` L47 `18 页（验收稿），131,570 B`→`13 页（10 分钟版），113,341 B`、`qa-prep.md`（21 问→24 问），L87 V2-G5 `18 页结构/文本断言`→`13 页`。仅改当前 V2 引用，历史快照行（25/30 页）未动；实测 PPT 113,341 B / SHA-256 `5A96F54D…2EC6BC`；`git -c core.whitespace=cr-at-eol diff --check` exit 0（仅 LF→CRLF 提示，无空白错误）。无提交、无委派。

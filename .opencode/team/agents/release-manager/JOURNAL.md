@@ -1027,3 +1027,15 @@
 - 执行：唯一一次 post-tag 普通提交 `chore(release): record v2.0.0 receipt`；补记交付清单 §G 与 V2-release-evidence §4 的 tag 对象 SHA `2a74af32…c9de`、peel `e9b4519`、dist SHA `7088DB02…BD39`、归档 `E7C2CD40…A8194`、四命令回执；同提交含本人与 team-lead 的 STATUS/JOURNAL、TEAM_BOARD、PROJECT_STATE。
 - 校验：`git status --short` 干净（仅忽略项）；`git rev-parse v2.0.0` 仍 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`；peel 仍 `e9b4519`；`v1.4.0` 未动；`git -c core.whitespace=cr-at-eol diff --check 75faa0d..HEAD` exit 0。
 - 边界：tag 未移动/未重打；未 push、未 merge `main`、未改项目外文件。
+
+## [2026-12-06 00:00] 答辩 PPT 13 页 10 分钟版：两组提交 + push + 终验
+
+- 来源：team-lead 子会话任务书（PPT 已压缩为 13 页 10 分钟版并同步；要求两组提交后 push `v2-language-identity`，不提交 Temp/dist/target/`__pycache__`，不 force-push、不动 tag、不 merge main）。
+- 预检：分支 `v2-language-identity`，base HEAD `89223dd`（远端同 SHA）；`git status` 13 项已跟踪修改、0 未跟踪；`Temp/`、`dist/`、`target/`、`__pycache__/` 无入库项。
+- PPT 核验（提交前）：`python-pptx` → `SLIDES=13`；`113,341 B`；SHA-256 `5A96F54DF8FF26A281A6CCC49145D39E0AFCD056334B155067386E196F2EC6BC`；逐页文本扫描 `Temp/V2|ZS` 命中 0。
+- 第 1 组：`docs(slides): compress defense deck to 13-page 10-minute version`（4 文件：PPTX + demo-script + qa-prep + acceptance-outline），commit `6555fb5`。
+- 第 2 组：`docs: sync deck page count, outline and audit notes`（README、delivery-checklist、V2-final-verification 审计注、ppt-presenter/docs-writer/verifier 的 STATUS+JOURNAL，另并入本人 STATUS/JOURNAL 以满足收工协议与干净工作树）。
+- 文档口径核验：README/交付清单中的 `18 页（验收稿）` 已全部改为 `13 页（10 分钟版）`；QA 问数记为 24 问；`V2-final-verification.md` 追加第二次审计注（仅页数/节奏变化，指标、功能 GO、R304 OPEN 不变）。
+- push：`git push origin v2-language-identity`（普通推送，非 force）；`v2.0.0` tag 未动、未推送 tag、未 merge main。
+- 终验：见本次汇报（`git status --short` 空；`git rev-parse v2.0.0` = `2a74af32…c9de`；`git ls-remote --heads origin` 的 v2 = 本地 HEAD；`git grep '18 页（验收稿）'` 0 命中；`git grep -I 'Temp/V2|ZS' -- docs/slides` 0 命中）。
+- 边界：未改产品代码；未动 tag；未提交 Temp/dist/target/`__pycache__`；未在项目外创建/修改文件。

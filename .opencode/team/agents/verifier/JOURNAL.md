@@ -539,3 +539,11 @@ cea78b7原始窗口，dist76ac4cb，684样本/19阈值/9能力/交付路径证�
 - 证据: git diff --stat = 1 file, +2 行；plain `git diff --check` exit0、`-c core.whitespace=cr-at-eol diff --check` exit0、全仓 cr-at-eol diff-check exit0。
 - 决策: 只加页数变化说明，不改数字/结论；未改其它文件/未提交/未委派。
 - 阻塞: 无。
+
+## [2026-12-06] V2-final-verification.md §7 追加 PPT 13 页（10 分钟版）第二次审计注
+- 来源: team-lead 轻量启动；18 页验收稿之后再次压缩为 13 页（10 分钟版），SHA 5A96F54D…。
+- 完成: 仅改 docs/reports/V2-final-verification.md 一处——§7 在既有 18 页审计注之后追加“2026-12-06 第二次审计注”：13 页、113,341 B、SHA-256 5A96F54D…F2EC6BC、16:9、页脚 2–13；仅页数/节奏变化，指标、数据、提交物覆盖、功能 GO、R304 OPEN 均不变。未改 30 页/18 页历史快照与其它结论。
+- 核实（只读独立复测）: python-pptx SLIDES=13；size 12191695x6858000（16:9）；ZIP testzip()=None；SHA 5A96F54DF8FF26A281A6CCC49145D39E0AFCD056334B155067386E196F2EC6BC、113,341 B；页脚 LFZ·2…LFZ·13 连续；全文文本扫描无 ZS / Temp/V2 / 19/19 / “30 页” / “18 页”（“全面提速”仅见“不宣称全面提速”否定语）；dist/lfz.exe 仍 1,488,384 B、SHA 7088DB02…FBD39。
+- 证据: git diff --stat -- 该文件 = 1 file, +2 行；`git -c core.whitespace=cr-at-eol diff --check` 全仓 exit 0。
+- 决策: 只补页数/节奏变化事实，不改数字与 GO/R304 结论；未提交、未委派、未改他人文件。
+- 阻塞: 无。

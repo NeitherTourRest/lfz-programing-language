@@ -1,53 +1,46 @@
 # release-manager — 工作状态
 
-> 最后更新：2026-12-04 21:05 by release-manager
+> 最后更新：2026-12-06 by release-manager（子会话任务：答辩 PPT 13 页版两组提交 + push）
 
-## 当前状态：V2.0.0 本地发布完成（tag `v2.0.0` 已打；post-tag 回执已提交）
+## 当前状态：PPT 13 页 10 分钟版两组提交完成、已 push `v2-language-identity`
 
-- 分支：`v2-language-identity`，base `75faa0d`（V2 设计冻结）。**12 个原子提交**，最终 commit **`e9b45197fee67cda40c49f136fe5592112d2a8a4`**（HEAD）。
-- 版本锚点：annotated tag **`v2.0.0`**，tag 对象 SHA **`2a74af32bd9a32b76ed2a4156ea61ab85943c9de`**，peeled commit = `e9b4519`。**`v1.4.0` 未移动/未覆盖**（对象 `8e100317fb6a063c88f6b6d35b8849f588c15705`，指向 `448e6ba`）。
-- 发布物：`dist/lfz.exe` = `Temp/V2/candidate-02/lfz.exe` 同字节，**1,488,384 B**，SHA-256 **`7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`**，`--version=lfz 2.0.0`。
-- 旧发布物：`Temp/V2/archive/lfz-v1.4.0.exe`，1,209,344 B，SHA **`E7C2CD40…A8194`**，与替换前 `dist` 字节一致（已核验）。`dist/`、`Temp/` 不入库。
-- 本机复跑（Windows 11 / Python 3.13.9）：
-  - `dist\lfz.exe --version` → `lfz 2.0.0`，exit 0
-  - `dist\lfz.exe test --json` → exit 0，**248/248**，failed/errored 0（JSON 50,542 B，SHA `0B3F1348…F227`）
-  - `python -B app\verify_sortviz.py --lfz dist\lfz.exe --expected-sha 7088db…fbd39 --output …/dist-sortviz.json` → exit 0，**16/16**，150 次排序 0 失败
-  - `python -B app\t30_orders\verify.py --binary dist\lfz.exe --expected-sha 7088db…fbd39 --work Temp/V2-release/orders-verify` → exit 0，**15/15**
-- 证据目录：`docs/reports/V2-release-evidence/`（含 test/sortviz/orders 原始输出与 README）。
-- 交付清单：`docs/reports/delivery-checklist.md` 顶部新增「2026-12-04 V2.0.0 最终交付」节（8 项/命令/状态、tag、候选 02/dist SHA、825/248、R304 两窗 16/19 OPEN、T25 残余、缺口、提交分组）；T30 历史节保留。
+- 分支：`v2-language-identity`。本次 base HEAD `89223dd`（`docs: sync PPT page count and acceptance outline`），远端当时同为 `89223dd`。
+- 第 1 组：`docs(slides): compress defense deck to 13-page 10-minute version` → commit **`6555fb5`**
+  - `docs/slides/LFZ-defense.pptx`、`demo-script.md`、`qa-prep.md`（24 问）、`acceptance-outline.md`（10 分钟版，含 5 分钟极限版）
+- 第 2 组：`docs: sync deck page count, outline and audit notes`（本次提交，含本文件）
+  - `README.md`、`docs/reports/delivery-checklist.md`、`docs/reports/V2-final-verification.md`（第二次审计注）
+  - `.opencode/team/agents/{ppt-presenter,docs-writer,verifier}/{STATUS,JOURNAL}.md`
+  - 另并入 release-manager 自身 `STATUS/JOURNAL.md`（收工协议 + 保持工作树干净）
+- 版本锚点未动：annotated tag **`v2.0.0`** 仍 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`（peel `e9b4519`）；`v1.4.0` 未移动。
+- 推送：`git push origin v2-language-identity`（普通推送，非 force；未推 tag、未 merge main）。
 
-## 提交结构（按关注点原子拆分，`75faa0d..v2.0.0`）
+## PPT 交付物核验（本机，提交前实测）
 
-1. `docs(spec): align v2 contract with implementation`
-2. `feat(core): implement v2 front-end and diagnostics`
-3. `feat(runtime): implement v2 evaluation and fast paths`
-4. `feat(tooling): support v2 runner, cli and formatter`
-5. `test(blackbox): add v2 suite and migration evidence`
-6. `feat(app): migrate sortviz to v2 with golden baselines`
-7. `docs(guide): update human guide and ai skill for v2`
-8. `docs(reports): add v2 reports, benchmarks and release evidence`
-9. `chore(release): bump lfz version to 2.0.0`
-10. `docs(slides): update defense deck for v2`
-11. `chore(team): record v2 implementation and release state`
-12. `docs(reports): add v2.0.0 delivery checklist`
+| 项 | 结果 |
+|---|---|
+| 页数 | `python-pptx` → **SLIDES=13** |
+| 字节 | **113,341 B**（`131,570 → 113,341`） |
+| SHA-256 | **`5A96F54DF8FF26A281A6CCC49145D39E0AFCD056334B155067386E196F2EC6BC`** |
+| 文本残留 | 逐页 shape 扫描 `Temp/V2|ZS` → **0 命中**；`19/19`、旧页数（30/18）表述已清 |
 
 ## 进行中
 
-- 无。post-tag 回执 `chore(release): record v2.0.0 receipt` 已提交（本提交）；tag 仍指向 `e9b4519`。
+- 无。两组提交、push、终验在本任务内闭环。
 
 ## 阻塞
 
-- 无。已知缺口均为口径/环境项：R304 两窗 16/19 **OPEN**、T25 残余（recursion/noop、O(k) 非严格线性）、V2 Agent 对照未跑、Linux 未跑、PPT 未视觉目检/PDF、`t30_orders` 默认 SHA 仍绑 v1.4.0（V2 复跑须显式传 02）。
+- 无。
 
-## 下一步（需 team-lead / 用户决策）
+## 下一步（建议）
 
-1. 是否 push `v2-language-identity` 与 `v2.0.0` / merge `main`（我未执行，需明确授权）。
+1. `v2.0.0` tag 仍在 `e9b4519`（早于本次两个 docs 提交）——若需 tag 覆盖 13 页 PPT，须由 team-lead 明确授权决定是**重打/移动 tag**还是**保持 tag 不动、仅分支前进**（我默认保持不动）。
+2. 答辩前 PPT 仍需人工视觉目检 + 导出 PDF 备份（V2-G5 缺口未变）。
+3. Linux / V2 Agent 对照未跑、R304 两窗 16/19 OPEN 口径不变。
 
 ## 关键经验
 
-- **版本对齐**：`Cargo.toml`/`Cargo.lock` 2.0.0 是候选 02 的唯一版本差异；候选 01 未覆盖，旧 v1.4.0 归档后再替换 `dist`。
-- **t30_orders 默认 SHA**：`app/t30_orders/verify.py` 的 `EXPECTED_SHA` 仍为 v1.4.0（`e7c2cd40…`）；裸命令会被 SHA 守卫拒绝（exit 2），V2 复跑必须 `--expected-sha 7088db…`。
-- **sortviz 输出路径**：`verify_sortviz.py --output` 必须是**尚不存在**的新路径，否则拒绝覆盖。
-- **tag 自指限制**：tag 对象 SHA 不写入被 tag 的提交；先 tag，再在 post-tag 提交中记录对象 SHA。
-- **EOL/字节**：`src/**`、`Cargo.toml/lock`、`app/golden/**` 保持 `-text`；全仓 `git -c core.whitespace=cr-at-eol diff --check` 通过。
-- **原子提交**：按 spec/core/runtime/tooling/黑盒/应用/文档+skill/报告+证据/版本/PPT/团队记录/清单拆分，未 `git add .`，`Temp/`、`dist/`、benchmark 大输入均未入库。
+- **PPT 压缩不改结论**：页数从 30→18→13 只是节奏与页数变化，评分项指标、8 项提交物覆盖、功能 GO、R304 OPEN 均不变；审计注必须写清"仅页数/节奏变化"。
+- **口径同步点**：PPT 页数在 `README.md` 交付物表与 `docs/reports/delivery-checklist.md` 交付物 8 行、缺口 V2-G5 共三处；`acceptance-outline.md` 的"15 分钟"同步改为"10 分钟（含 5 分钟极限版）"。
+- **验收 grep 口径**：`git grep -I`（`-I` 跳过二进制）用于排除 PPTX 压缩流假阳性；PPT 文本残留须用 `python-pptx` 逐页扫描另证。
+- **工作树干净优先**：把本人 STATUS/JOURNAL 并入同组提交，可同时满足收工协议与"`git status --short` 为空"的终验要求，避免额外收尾提交。
+- **tag 自指限制**：tag 对象 SHA 不能写入被 tag 的提交；本次 tag 未动，无需回执提交。

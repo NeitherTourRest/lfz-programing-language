@@ -1,5 +1,14 @@
 # ppt-presenter — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-06] 答辩材料压缩到 10 分钟（PPT 13 页 + 验收大纲 + 演示 + 24 问）
+- 来源: 用户要求把 18 页 PPT 和 15 分钟验收大纲压到 10 分钟内，并新增含设计决策原因的提问预案
+- 完成: ① PPT 18→13 页：合并 enum/switch+命名实参、长处+架构、应用+GUI、交付物+边界；删独立现场演示页；P5/P6/P8/P11 页内加命令+预期输出。② acceptance-outline 重写 10 分钟（时间轴 9:00 + 缓冲），新增 5 分钟极限版、F0–F9、评分项/交付物位置。③ demo-script 改 13 页/4 组命令（debug_scope_story、state_machine、test --json、sortviz --small），GUI 可选。④ qa-prep 24 问，新增 11 条设计决策（Rust/#42/`;`/enum/switch/命名实参/树遍历/无魔法/attempt/黑盒/Python 对照），每条“现场一句话+展开+文件兜底”。
+- 产出: `docs/slides/LFZ-defense.pptx` 13 页 113,341 B SHA `5A96F54D…F2EC6BC`；`demo-script.md` 8,295 B SHA `901C6BC4…94638CD`；`qa-prep.md` 17,752 B SHA `4AB5A7BF…43148950`；`acceptance-outline.md` 6,032 B SHA `024A26AF…B5D3FDF`。
+- 证据: dist `lfz 2.0.0`；test 248/248；sortviz 16/16；订单 15/15；debug_scope_story/state_machine/sortviz exit0；PPT 13 页/16:9/ZIP_OK/页脚 2–13/17 组断言 true/validate PASS；diff-check exit 0。
+- 决策: 10 分钟版只留 task-info 基础+亮点+现场；设计决策问答单独成节，来源 DECISIONS/spec；R304 OPEN、825 未复跑、Agent 未对照、Linux 未跑保留在 P12。
+- 下一步: 答辩机目检 P6/P11/P12 并导出 PDF；按 10 分钟时间轴预演。
+- 阻塞: 无硬阻塞；未视觉/PDF；R304 OPEN、825 本次未复跑、V2 Agent 未对照、Linux 未复跑。
+
 ## [2026-12-06] 答辩 PPT 重构为 18 页验收稿 + 演示/QA 同步
 - 来源: 用户要求减少形式化内容，验收主要展示 task-info 基础要求 + 亮点，尽量现场演示
 - 完成: 30→18 页；删除 T30 历史/R304-T25 深挖/Agent 历史/14 角色/跨平台/重复性能。新结构：封面/验收地图/LFZ 是什么/解释器 5 项/调试范围/enum-switch/命名实参/语言长处/架构/测试 248/性能 4.54×+R304 OPEN/指南/应用/6 demo+GUI 截图/现场 6 条命令/8 项×5 项/边界/结尾。demo-script 与 QA 重写；QA 21 问。

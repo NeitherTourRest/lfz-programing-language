@@ -2,7 +2,7 @@
 > 最后更新: 2026-12-06 by ppt-presenter
 
 ## 当前状态
-**答辩 PPT 已从 30 页流程稿重构为 18 页验收稿。** 删除 T30 历史页、R304/T25 深挖、Agent 评测历史、14 角色流程、跨平台、重复性能页；保留现有视觉主题/16:9，重点改为「task-info 基础要求 + V2 亮点 + 现场演示」。新增 P14 GUI Studio 截图页、P15 现场演示页；P2/P16 覆盖 5 个评分项 + 8 项提交物；P17 保留真实边界（R304 OPEN、825 未复跑、V2 Agent 未对照、Linux 未跑、未目检/PDF）。同步重写 demo-script（18 页地图 + 7 条现场命令）与 QA（21 问，聚焦基础/亮点/测试/性能/应用/指南/Git）。
+**答辩材料已压缩到 10 分钟版。** `LFZ-defense.pptx` 从 18 页合并为 **13 页**；`acceptance-outline.md` 重写为 **10 分钟版（8.5–9.5 min）** 并新增 **5 分钟极限压缩版**；`demo-script.md` 改为 13 页/4 组现场命令；`qa-prep.md` 改为 **24 问**，新增 **11 条设计决策问答**（为什么 Rust/#42/`;`/enum/switch/命名实参/树遍历/无魔法/attempt/测试/Python 对照），每条含“现场一句话 + 展开 + 文件兜底”。R304 OPEN、825 未复跑、V2 Agent 未对照、Linux 未复跑等真实缺口保留。
 
 ## 进行中
 - （无）
@@ -10,44 +10,45 @@
 ## 产出（本次）
 | 文件 | 大小 | SHA-256 | 说明 |
 |---|---:|---|---|
-| `docs/slides/LFZ-defense.pptx` | 131,570 B | `02013D43BDCBA6813AD4574C04B36E689A5A0E191CC2745B8E5F6512E1C59378` | **18 页**、16:9；含 GUI 截图；页脚 2–18 连续 |
-| `docs/slides/demo-script.md` | 11,390 B | `40B0371C232931142BDA33DFBC76AC52790BDA18F79BB2D24A5D9A3CFBF4C16A` | 18 页地图 + 7 条 dist 命令；每步真实输出/回退 |
-| `docs/slides/qa-prep.md` | 17,644 B | `0075D478A380D6AF52E15B639CF91B28BFB0846A8DC85CC738B2BB7023AB699D` | **21 问**；基础/V2/测试/性能/应用/指南/Git；少团队流程 |
+| `docs/slides/LFZ-defense.pptx` | 113,341 B | `5A96F54DF8FF26A281A6CCC49145D39E0AFCD056334B155067386E196F2EC6BC` | **13 页**、16:9；P5/P6/P8/P11 带现场命令；P11 GUI 截图 |
+| `docs/slides/demo-script.md` | 8,295 B | `901C6BC4E73CA7549071E5BB034BA8ABEE480888956E616B4F34C9BF694638CD` | 13 页时间表；4 组现场命令；F0–F9 |
+| `docs/slides/qa-prep.md` | 17,752 B | `4AB5A7BF029DFEB54CEE6A3C8E93C930C0B900A4236D30F6000D69D043148950` | **24 问**，含 11 条设计决策 |
+| `docs/slides/acceptance-outline.md` | 6,032 B | `024A26AFF5F24AF1865BC8EED5FC557972347B602A882BC06D9B0BC83B5D3FDF` | 10 分钟时间轴 + 5 分钟极限版 + F0–F9 |
 
-**18 页结构**：
-1 封面｜2 验收地图（5 评分项+8 提交物）｜3 LFZ 是什么（#42+代码）｜4 解释器 5 项基本功能｜5 调试范围（行车记录仪/A1）｜6 enum+switch 状态机｜7 命名实参+管道｜8 语言长处四词｜9 架构｜10 测试 248/248｜11 性能 4.54×/R304 OPEN｜12 指南人+AI｜13 Agent 应用 sortviz+订单｜14 更多 demo+GUI 截图｜**15 现场演示 6 条命令**｜16 8 提交物×5 评分项｜17 诚实边界｜18 结尾。
+**13 页结构**：
+1 封面｜2 验收地图（5 评分项+8 提交物）｜3 LFZ 是什么（#42+代码）｜4 解释器 5 项基本功能｜5 调试范围（现场 debug_scope_story）｜6 enum+switch+命名实参（现场 state_machine）｜7 语言长处+架构一行｜8 测试 248（现场 lfz test --json）｜9 性能 4.54×/R304 OPEN｜10 指南人+AI｜11 Agent 应用 sortviz+GUI（现场 sortviz --small）｜12 8 提交物×5 评分项+边界｜13 结尾。
 
 ## 本次修改点
-- **PPT 18 页重建**：从 30 页选择/克隆模板，删除 15 页流程/历史内容；P2 表改为 5 评分项 + 8 提交物 + 现场看什么；P14 加入 `app/gui/screenshot.png`；P15 为现场演示重点页；P16 一页收口 8 项/5 项。
-- **demo-script 重写**：18 页地图；7 条命令（version、test 248、debug_scope_story、state_machine、tic_tac_toe、sortviz、GUI）；真实输出与失败回退；全部 `dist\lfz.exe`。
-- **qa-prep 重写**：21 问；Q1–Q4 基础要求、Q5–Q9 V2 亮点、Q10–Q14 测试/性能、Q15–Q18 指南/应用/Git、Q19–Q21 现场/边界/GUI。
-- **保留真实缺口**：R304 OPEN 16/19；825 为 2026-12-04 verifier 重跑、本次无 Rust 未复跑；V2 Agent 未对照；Linux/macOS 未复跑；未视觉/PDF。
+- **PPT 18→13**：合并 enum/switch 与命名实参（P6）、语言长处与架构（P7）、Agent 应用与 GUI（P11）、交付物与边界（P12）；删除独立现场演示页/多余历史页；P5/P6/P8/P11 页内加命令与预期输出。
+- **acceptance-outline**：15 分钟→10 分钟；时间轴 9:00 + 缓冲；新增 5 分钟极限版；F0–F9；评分项/交付物位置。
+- **demo-script**：13 页时间表；4 组命令（debug_scope_story、state_machine、test --json、sortviz --small）；GUI 可选；F0–F9/备份/核对。
+- **qa-prep**：24 问；11 条设计决策（Rust/#42/`;`/enum/switch/命名实参/树遍历/无魔法/attempt/黑盒/Python 对照）；保留准确数字。
 
 ## 实测证据（2026-12-06）
 - **dist**：`dist\lfz.exe` 1,488,384 B，SHA `7088DB02…5FBD39`，`lfz 2.0.0`。
 - **测试**：`dist\lfz.exe test --json` → **248/248**，exit 0。
 - **应用**：`verify_sortviz.py` → **16/16**；`t30_orders\verify.py` → **15/15**；sortviz 150 次 0 失败。
-- **demo**：`debug_scope_story`、`state_machine`、`tic_tac_toe`（1/4/2/5/3）、`sortviz` 均 exit 0；GUI 截图存在（1040×720）。
-- **PPT 检查**：python-pptx `SLIDES=18`、16:9、ZIP `testzip()=None`、无重复 ZIP 条目、页脚 2–18 连续；14 组断言 true（无 Temp/V2、无 ZS、无 19/19 全面提速、R304 OPEN、SHA、248、825、指南同步、GUI 图、8 项/5 项、现场演示）；`validate.py` PASS。
+- **demo**：`debug_scope_story`、`state_machine`、`sortviz` 均 exit 0；GUI 截图 1040×720。
+- **PPT 检查**：python-pptx `SLIDES=13`、16:9、ZIP `testzip()=None`、页脚 2–13 连续、1 张截图；17 组断言 true（无 Temp/V2、无 ZS、无 19/19 全面、无 30/18 页、R304 OPEN、SHA、248、825、指南同步、GUI、8 项/5 项、P5/P6/P8/P11 命令）；`validate.py` PASS。
 - **diff-check**：`git -c core.whitespace=cr-at-eol diff --check -- docs/slides` exit 0（仅 LF/CRLF 提示）。
 
 ## 未做 / 不能声称
 - **未做视觉目检/PDF**（本机无 LibreOffice）；只做结构/文本/schema 检查。
-- **R304 OPEN**（两窗 16/19）；**825 未在本次环境复跑**；**V2 Agent 未对照**；**Linux/macOS 未复跑**。
+- R304 OPEN（两窗 16/19）；**825 为 2026-12-04 verifier 重跑，本次无 Rust 未复跑**；V2 Agent 未对照；Linux/macOS 未复跑。
 - 未改 `src`/`tests`/`spec`/需求/看板/`docs guide`/`app`；未提交/委派。
 
 ## 阻塞 / 需要支持
 - （无硬阻塞）
-- **需答辩机**：目检 18 页（尤其 P14 截图、P15 命令、P16 表格）并导出 PDF。
+- **需答辩机**：目检 13 页（P6 合并页、P11 截图、P12 表格）并导出 PDF。
 
 ## 下一步计划
-1. 答辩机打开 `.pptx` 目检字体/截图/表格，导出 PDF。
-2. 按 demo-script P15 预演 7 条命令，记录耗时；超时按 §4 压缩。
-3. 若 verifier 独立复算 R304，再更新 P11/P17；否则保持 OPEN。
+1. 答辩机打开 `.pptx` 目检字体/排版，导出 PDF。
+2. 按 demo-script 预演 4 组命令，计时 8.5–9.5 min；超时按 5 分钟极限版。
+3. 若 verifier 独立复算 R304，再更新 P9/P12；否则保持 OPEN。
 
 ## 关键经验（写给未来的自己）
-- **验收稿不是流程稿**：18 页优先 task-info 基础要求 + 亮点 + 现场演示；团队/历史/T30 深挖删掉。
-- **现场页必须可执行**：全部 `dist\lfz.exe`，7 条命令，真实输出/回退；不依赖 Temp 候选。
-- **8 项/5 项一页收口**：P16 用左右两栏，不写流水账。
-- **诚实边界单独一页**：R304 OPEN、825 未复跑、Agent 未对照、Linux 未跑、未 PDF；不要混进“全部完成”。
-- **GUI 只是宿主**：P14 用截图 + 一句话说明业务逻辑仍在 LFZ；不宣称原生 GUI。
+- **10 分钟版必须合并**：enum/switch+命名、长处+架构、应用+GUI、交付+边界；不要保留独立现场演示页。
+- **现场命令放页内**：P5/P6/P8/P11 各一行命令+预期输出，评审一眼能看到。
+- **设计决策问答是新增重点**：每条给“为什么”原因链 + 文件兜底，不只是罗列特性。
+- **极限压缩版**：只保留验收地图一句 → debug_scope_story → test 248 → sortviz → 交付物收口。
+- **诚实边界不合并掉**：R304 OPEN、825 未复跑、V2 Agent 未对照、Linux 未跑必须留在 P12。
