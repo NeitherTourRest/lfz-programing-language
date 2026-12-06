@@ -180,7 +180,7 @@ python app\gui\lfz_studio.py
 
 | 备份 | 内容 |
 |---|---|
-| ① PPT | `docs/slides/LFZ-defense.pptx`（13 页）+ 答辩机导出 PDF |
+| ① PPT | `docs/slides/LFZ-defense.pptx`（13 页）+ `docs/slides/LFZ-defense.pdf`（13 页，已导出） |
 | ② dist | `dist\lfz.exe`（1,488,384 B，SHA `7088DB02…5FBD39`） |
 | ③ demo | `examples/demos/*.lfz`、`app/sortviz.lfz`、`app/gui/screenshot.png` |
 | ④ 命令 | 本文件 §3 |
