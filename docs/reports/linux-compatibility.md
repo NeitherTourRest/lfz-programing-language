@@ -151,3 +151,54 @@ bash docs/reports/linux-compatibility-evidence/run.sh
 ```
 
 脚本会重新复制当前工作树到 `~/lfz-verify`、构建、跑 693 项 Rust 测试、182 项黑盒、sortviz 与探针，并把日志写回本目录（覆盖同名文件）。
+
+---
+
+## 9. 2026-12-06 V2 Linux 复跑（补充）
+
+> 本节为 2026-12-06 收尾轮补记：V2.0.0 源码（HEAD `aa6c471`）在 WSL2 Ubuntu 上重新构建并复跑。上文 §1–§8 是 **2026-12-01 T29 基线**记录，保留原文；本节 **789/248** 与上文 **693/182** 口径不同，不可混用。
+> 性质：作者实测（WSL 脚本 + 日志），并已由 verifier 独立复核（[`V2-rebuild-independent-review.md`](V2-rebuild-independent-review.md) §B，结论 **PASS**）。
+
+### 9.1 结果
+
+| 项 | 结果 |
+|---|---|
+| 平台 / 工具链 | WSL2 Ubuntu 24.04.1（`6.6.87.2-microsoft-standard-WSL2` x86_64），rustc / cargo **1.100.1**，24 核 |
+| `cargo test`（默认并行） | **789 passed / 0 failed / exit 0** |
+| `cargo test -- --test-threads=1`（串行） | **789 passed / 0 failed / exit 0**（逐目标计数与并行一致） |
+| `lfz test`（黑盒） | **248/248 PASS**、`failed=0`、`errored=0`、exit 0；共执行 3 次（`test --json` ×2 + 人类可读 ×1） |
+| 与 Windows golden 逐例对比 | **missing=0、extra=0、verdict_mismatch=0**（COMMON=248） |
+| Linux 构建产物 | 1,296,752 B，SHA-256 `FF6CAEE6534471AB586CC4AFF460BC1EB004F1E1C883EBFC38166E1FF8DC230A` |
+| `exec` / `httpRequest` | Linux **Unsupported**（设计行为）：未授权 → `能力未启用`；已授权 → `当前平台不支持…`，均 exit 2 |
+| 演示脚本 | `debug_scope_story`、`state_machine` 与 `sortviz`（150 次自测 0 失败）正常运行（见 `Temp/linux-v2-evidence.md`） |
+
+### 9.2 789 与 825 的差额构成
+
+`825（Windows）− 789（Linux）= 36`，全部是编译期 `cfg(windows)` 门禁，**断言未删、不是 skip**：
+
+| 来源 | 数量 |
+|---|---:|
+| lib 内 `cfg(windows)` 测试（`csv.rs` 1 + `evaluator.rs` 2 + `line_reader.rs` 7 + `process_control/windows.rs` 10 + `http_control/windows.rs` 7） | 27 |
+| `tests/cli_t18a.rs` 整文件 `#![cfg(windows)]` | 6 |
+| `tests/cli_t18b.rs` 整文件 `#![cfg(windows)]` | 3 |
+| **合计** | **36** |
+
+该构成已由 verifier 按源码逐项核对，与实测差额完全吻合；`main.rs`、其余 CLI、`test_runner`、`unit` 两侧相等，Doc-tests 均为 0。
+
+### 9.3 证据
+
+- `Temp/linux-v2-evidence.md`（15,583 B，SHA-256 `B50C437D6BFE057852BAF5E7FC01AF504A44E4405ED4AB185B97824C13357E90`）
+- `Temp/linux-wsl/{cargo-test-parallel.txt,cargo-test-serial.txt,lfz-test.json,compare-windows.py,run-functional.sh,git-src-check.txt}`
+- 独立复核：[`V2-rebuild-independent-review.md`](V2-rebuild-independent-review.md) §B（独立重跑 789/0、248×3、golden 0 差异、36 项门禁逐项核对）
+
+### 9.4 行尾注意事项（WSL 侧 `git status` 全 `M` 假象）
+
+在 WSL 内执行 `git status --short` 可能显示整仓文件为 ` M`，这是**行尾呈现差异，不是内容变更**：Windows 检出为 CRLF、Git blob 为 LF，WSL 侧 `core.autocrlf` 未设置，逐字节比较即判定整文件修改。判定真实改动应使用：
+
+```bash
+git -c core.whitespace=cr-at-eol diff --exit-code --ignore-cr-at-eol -- src tests Cargo.toml Cargo.lock
+```
+
+本次该命令 **exit 0**（`Temp/linux-wsl/git-src-check.txt`），证明源码零漂移；忽略 CR 后 diff 仅剩团队记录/文档文件。不要因全 `M` 误判为「复跑改了源码」。
+
+> 边界不变：仅实测该 WSL2 环境；`exec`/`httpRequest` 为 Windows 专属后端，Linux 的 Unsupported 是设计行为，**不代表 Linux 与 Windows 功能等价**。

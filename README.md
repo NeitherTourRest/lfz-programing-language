@@ -19,9 +19,9 @@ V2 把 v1 的 `;;` 全量变量快照改为**调试范围** `; … ;`，并新�
 
 权威规范见 [V2 契约](docs/spec/V2-contract.md) 与 `docs/spec/` 三份 spec 的 §31–§33；人类向讲解见 [开发者指南](docs/guide/README.md)、[语言参考](docs/guide/reference.md) 与 [单页教程](docs/guide/lfz-tutorial.html)。
 
-> 发布物：`dist/lfz.exe` 由 V2 候选 02 同字节复制（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）。annotated tag **`v2.0.0`**（tag 对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`），已推送 origin（4 个分支 + `v1.4.0`/`v2.0.0` tags；2026-12-06 `git ls-remote` 已核验）。回归为 Rust **825/825**、黑盒 **248/248**；其中 **825/825 为 verifier 2026-12-04 在候选 02 上的独立重跑记录，本次 2026-12-06 最终审计环境未安装 `cargo`/`rustc`，未复跑**。R304 性能数字为历史窗口记录，本次未重测；**R304 OPEN，不作全面提速声明**。发布复跑证据见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)，示例证据见 [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)。
+> 发布物：`dist/lfz.exe` 由 V2 候选 02 同字节复制（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）。annotated tag **`v2.0.0`**（tag 对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`），已推送 origin（4 个分支 + `v1.4.0`/`v2.0.0` tags；2026-12-06 `git ls-remote` 已核验）。回归为 Rust **825/825**、黑盒 **248/248**。2026-12-06 已用项目内便携 rustc/cargo 1.100.1 在 Windows 复跑：并行/串行各 **825/825**，新 exe SHA-256 `57F0163CA4DEB3FDC39F71072610FE6D6334A013A411DE5D48F668366DB20CA6`（工具链不同，与发布物**字节不同、仅功能等价**），`lfz test` **248/248**、sortviz **16/16**；verifier 独立复跑双 PASS，见 [V2 重建/跨平台证据独立复核](docs/reports/V2-rebuild-independent-review.md) §A。Linux（WSL2 Ubuntu）同日复跑 Rust **789/789**、黑盒 **248/248** 且与 Windows golden 零差异（同报告 §B）。**R304 OPEN，不作全面提速声明**。发布复跑证据见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)，示例证据见 [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)。
 >
-> **性能口径**：R304 **OPEN**（两完整窗均 **16/19**，A 窗 16 PASS/0 ENV/3 FAIL、B 窗 16 PASS/2 ENV/1 FAIL；没有一项在两窗同时 FAIL，但绝对门槛未达）。**不宣称 19/19 或“全面提速”**。详见 [V2 最终验收](docs/reports/V2-final-verification.md) 与 [R304 最终复验](docs/reports/V2-performance-final.md)。
+> **性能口径**：启动 **4.47×**（2026-12-06 fresh；历史 2026-12-04 为 4.54×）、总耗时 **14/18 更快**；R304 **OPEN**（重建基线窗 **18/19**，`numeric_loop 10000` FAIL，verifier 独立复算一致）。**不宣称 19/19 或“全面提速”**。详见 [V2 Python 对照（fresh）](docs/reports/V2-python-comparison-fresh.md)、[R304 2026-12-06 窗口](docs/reports/R304-window-20261206.md)、[独立复核](docs/reports/R304-window-20261206-independent-review.md) 与 [V2 最终验收](docs/reports/V2-final-verification.md)。
 
 ## T30 记录解构与 CSV 内置（历史能力，已在 V2 中保留）
 
@@ -216,12 +216,14 @@ T12 历史工作快照为 **1.4.0 候选、72 内置，非正式发布**；当�
 | -- | -- | -- |
 | 版本 | `dist\lfz.exe --version` | `lfz 2.0.0`（exit 0） |
 | dist | `dist\lfz.exe` | **1,488,384 B**，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`；由候选 02 同字节复制 |
-| Rust 回归 | 候选 02 官方报告 | **825/825** |
-| 黑盒 | `dist\lfz.exe test` | **248/248**，exit 0 |
-| 性能 | R304 两完整窗 | **OPEN，16/19**；无稳定 FAIL，不宣称 19/19 或全面提速 |
+| Rust 回归 | 便携 rustc/cargo 1.100.1（2026-12-06） | **825/825**（并行、串行各一遍；新 exe SHA `57F0163C…20CA6`，功能等价） |
+| 黑盒 | `dist\lfz.exe test` | **248/248**，exit 0（Windows 与 Linux 结果逐字节一致） |
+| 性能 | R304 重建基线窗（2026-12-06） | **OPEN，18/19**（`numeric_loop 10000` FAIL）；启动 4.47×、14/18 更快；独立复算一致 |
 | 标签 | `git tag` | annotated `v2.0.0`（对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`）；已推送 origin（4 个分支 + `v1.4.0`/`v2.0.0` tags） |
 
-> 发布复跑见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)；详细验收见 [V2 最终验收](docs/reports/V2-final-verification.md) 与 [R304 最终复验](docs/reports/V2-performance-final.md)。
+> 发布复跑见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)；详细验收见 [V2 最终验收](docs/reports/V2-final-verification.md)、[V2 重建/跨平台独立复核](docs/reports/V2-rebuild-independent-review.md)、[R304 2026-12-06 窗口](docs/reports/R304-window-20261206.md) 与[独立复核](docs/reports/R304-window-20261206-independent-review.md)。
+
+> **诚实边界（2026-12-06 收尾口径）**：① Windows 825 已用便携工具链复跑（§A，verifier 独立 PASS）；② Linux 已复跑 789/789，36 项差额为 `cfg(windows)` 门禁（§B）；③ V2 Agent 对照已执行（4/4 会话、每会话 12/12 hidden、首跑 4/4、`field_misuse` 0；OLD/NEW 均 2/2 全对，**未观察到防错优势**，N=4 个案），verifier 独立复核 PASS；④ PPT 已导出 PDF 并逐页目检 **13/13 PASS**。R304 仍 **OPEN**，不得宣传 19/19 或全面提速。证据：[Agent 对照结果](docs/reports/V2-agent-eval-results.md) · [独立复核](docs/reports/V2-agent-eval-independent-review.md) · [PPT 目检](docs/slides/visual-check.md)。
 
 ## T12 历史功能验证（候选 47ED，非当前）
 | 项 | 命令 | 实测结果 |
@@ -246,18 +248,23 @@ T12 历史工作快照为 **1.4.0 候选、72 内置，非正式发布**；当�
 | 1 | LFZ 语法规则文档 | `docs/spec/`（syntax / semantics / interface-contract；V2 增量见 `V2-contract.md`） | — |
 | 2 | LFZ 解释器源程序 | `src/`（**26 个 `.rs`** 文件，Rust 仅 std；2026-12-06 实测） | 1（20 分） |
 | 3 | LFZ 完整黑盒测试集 | `tests/`（**248 用例** = `tests/lfz` 47（含 3 个 `attach`）+ `tests/csv` 29 + `cases.json` 172 条 fixture 用例；`coverage-matrix.md` + `REPORT.md`） | 2（20 分） |
-| 4 | LFZ 性能测试报告 | `benchmarks/` + `docs/reports/performance.md` | 3（10 分） |
+| 4 | LFZ 性能测试报告 | `benchmarks/` + `docs/reports/performance.md` + `V2-python-comparison-fresh.md` + `R304-window-20261206.md`（+ 独立复核） | 3（10 分） |
 | 5 | 开发指南（人 + AI） | `docs/guide/` + `docs/guide/ai/` + `.opencode/skills/lfz-programming/` | 4（20 分） |
 | 6 | 应用源代码 + 开发记录 | `app/sortviz.lfz`（**370 行**，`wc -l` 实测；5 算法；2026-12-06）+ `app/jsonflow.lfz` + `app/DEV_RECORD.md` | 5（30 分） |
 | 7 | Git 历史记录 | `.git/`（仓库历史 + 版本标签） | — |
-| 8 | 系统介绍 PPT | `docs/slides/`（`LFZ-defense.pptx` **13 页（10 分钟版）**，含 V2 调试范围/enum/switch/命名实参、R304 OPEN 与历史页 + `demo-script.md` + `qa-prep.md`） | — |
+| 8 | 系统介绍 PPT | `docs/slides/`（`LFZ-defense.pptx` **13 页（10 分钟版）** + `LFZ-defense.pdf` 同名 13 页（**已导出，398,277 B**）+ `demo-script.md` + `qa-prep.md` + `acceptance-outline.md` + `visual-check.md`（**逐页目检 13/13 PASS**）；含 V2 调试范围/enum/switch/命名实参、R304 OPEN 与诚实边界） | — |
 
 ## 验收与证据
 | 证据 | 位置 |
 | -- | -- |
 | V2 人类向指南示例（候选 02，命令/stdout/exit/SHA） | [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)（2026-12-04） |
 | T30 记录解构与 CSV 人类指南示例（候选 02，命令/stdout/exit/SHA） | [T30 人类指南证据](docs/reports/T30-human-guide-evidence.md)（2026-12-03） |
-| Linux 兼容性实测（WSL2 Ubuntu 24.04：构建成功、693/726 Rust、182 黑盒、sortviz、exec/http Unsupported） | [Linux 兼容性报告](docs/reports/linux-compatibility.md)（2026-12-01） |
+| V2 重建 / 跨平台证据独立复核（Windows 825 复跑 §A、Linux 789 复跑 §B，双 PASS） | [V2 重建独立复核](docs/reports/V2-rebuild-independent-review.md)（2026-12-06） |
+| V2 Agent 对照结果与独立复核（4/4 会话、12/12 hidden、首跑 4/4、`field_misuse` 0；未观察到防错优势，N=4） | [对照结果](docs/reports/V2-agent-eval-results.md)、[独立复核](docs/reports/V2-agent-eval-independent-review.md)（2026-12-06） |
+| V2 Python 对照 fresh（18/18 一致、启动 4.47×、14/18 更快） | [V2 Python 对照（fresh）](docs/reports/V2-python-comparison-fresh.md)（2026-12-06） |
+| R304 重建基线窗 18/19（`numeric_loop 10000` FAIL，R304 OPEN）+ 独立复算 | [窗口报告](docs/reports/R304-window-20261206.md)、[独立复核](docs/reports/R304-window-20261206-independent-review.md)（2026-12-06） |
+| PPT 视觉目检（13 页逐页，13/13 PASS；PDF 已导出） | [PPT 目检记录](docs/slides/visual-check.md)（2026-12-06） |
+| Linux 兼容性实测（WSL2 Ubuntu 24.04：2026-12-01 T29 基线 693/726 Rust、182 黑盒；2026-12-06 V2 复跑 789/789 Rust、248 黑盒零差异、sortviz、exec/http Unsupported） | [Linux 兼容性报告](docs/reports/linux-compatibility.md)（2026-12-01，末节 2026-12-06 补记） |
 | T29 候选独立验收与性能证据 | [独立验收](docs/reports/T29-independent-verification.md)、[回调帧实现与实测](docs/reports/T29-callback-frames.md) |
 | T12 最终47ED独立功能验收（不含效率通过结论） | [独立报告](docs/reports/T12-independent-verification.md)、[最终原始材料](docs/reports/T12-independent-final/)；522/166/91、应用37+11、140witness、16旧新while差分 |
 | T12 应用、指南与构建 | [应用 37+11 项](docs/reports/T12-app.md)、[人类指南 35 代码块+10 探针](docs/reports/T12-guide-evidence.md)、[AI 30 探针](docs/reports/T12-skill-evidence.md)、[最终候选构建证据](docs/reports/T12-release-evidence/final-opt2/build-final.json) |
@@ -327,11 +334,11 @@ powershell -File scripts\build-release.ps1
 # 安装到用户 PATH（scripts\install-lfz.ps1 默认 dry-run，带 PATH 备份与 -Uninstall）
 powershell -File scripts\install-lfz.ps1
 
-# 运行 Rust release 测试（V2 候选 02 Windows 实测 825 passed / 0 failed；T29 历史为 726）
+# 运行 Rust release 测试（V2：2026-12-06 便携工具链并行/串行各 825 passed / 0 failed；T29 历史为 726）
 cargo test --release
 
-# Linux（WSL2 Ubuntu 24.04，T29 历史实测）用同一条命令：693 passed / 0 failed
-# T29 历史 726 项中的 33 项 Windows 专属测试不参与；V2 未在本轮 Linux 复跑
+# Linux（WSL2 Ubuntu 24.04）用同一条命令：V2 实测 789 passed / 0 failed（2026-12-06）；T29 历史为 693
+# V2 的 825 − 789 = 36 项为 cfg(windows) 门禁（lib 27 + cli_t18a 6 + cli_t18b 3）
 
 # 运行黑盒测试集（一个命令跑全部，2026-12-06 V2 实测 248 用例；T29 历史为 182）
 cargo run -- test
