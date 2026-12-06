@@ -1,7 +1,11 @@
 #42
 // LFZ demo：CSV 读取 + 分组聚合 + JSON 输出
 // 支持从 examples/demos 或项目根目录运行；也可把 CSV 路径作为第一个 argv 传入。
-let candidates = ["data/orders.csv", "examples/demos/data/orders.csv"]
+let candidates = if len(argv()) > 0 {
+    [argv()[0], "data/orders.csv", "examples/demos/data/orders.csv"]
+} else {
+    ["data/orders.csv", "examples/demos/data/orders.csv"]
+}
 var rows = []
 var loaded = false
 for p in candidates {
