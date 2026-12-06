@@ -1,0 +1,93 @@
+{
+  "schema": "r304-baseline-rebuild-addendum-v1",
+  "created_local": "2026-12-06T23:40+08:00",
+  "authorization": "user-approved 2026-12-06 via team-lead: rebuild R304 baselines and run a new window (DECISIONS.md 2026-12-06 entry)",
+  "reason": "The protocol-bound baseline binaries (old 149B184E…D5AB, t12 47ED2BFE…261F) are not recoverable on this machine or from Git; Temp was cleaned. Rebuild from the recorded source commits with the recorded toolchain family.",
+  "original_baselines": {
+    "old": {
+      "path": "Temp/t12-perf/lfz-before.exe",
+      "bytes": 766464,
+      "sha256": "149b184e442ffbf250590431fa0aeffab401eac526faf60b4b435f620725d5ab",
+      "recoverable": false
+    },
+    "t12": {
+      "path": "Temp/t13-perf/lfz-t12.exe",
+      "bytes": 759808,
+      "sha256": "47ed2bfe2a2694b11bd611172cfcf0000d0bfc58e3b9bd809ca95f066dd0261f",
+      "recoverable": false
+    }
+  },
+  "rebuilt_baselines": {
+    "old": {
+      "path": "Temp/r304-baselines-rebuild/old/lfz.exe",
+      "bytes": 732672,
+      "sha256": "8606fbf092b1b9c065e9b2d7c258751f92d2cb15dcb6d846deeeabc02f0c35bc",
+      "source_commit": "53e6d88aeb2467f04e0118ee408459eaf86f3a5c",
+      "source_ref": "v1.3.0 (annotated tag object 39d17f3a7721fbcd3ca8b0dc5bc6bd33193263db)",
+      "source_note": "Dist at v1.3.0 was built 2026-10-24 from '91b65c3 + T11-12/13/14/16 working tree' per docs/reports/T11-v11-release-evidence/artifact.json; tag tree is the recorded release baseline.",
+      "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+      "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+      "build_command": "cargo build --release --locked --offline",
+      "version": "lfz 1.0.1",
+      "byte_delta_vs_original": -33792,
+      "sha_matches_original": false,
+      "mismatch_note": "Byte/SHA mismatch is recorded, not forced. Same source commit and toolchain family; original build environment (exact rustc point release / checkout state) is not fully recorded."
+    },
+    "t12": {
+      "path": "Temp/r304-baselines-rebuild/t12/lfz.exe",
+      "bytes": 739840,
+      "sha256": "547a94bd3597733cf98b39acc75dfe9f484a1ce8eb627994103249233ffca73a",
+      "source_commit": "9fe5e401ad4cfa7d623ec1e872558165027a9e48",
+      "source_ref": "T12 final release commit (TEAM_BOARD T12-08: opt2/47ED/759808B)",
+      "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+      "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+      "build_command": "cargo build --release --locked --offline",
+      "version": "lfz 1.4.0",
+      "byte_delta_vs_original": -19968,
+      "sha_matches_original": false,
+      "mismatch_note": "Byte/SHA mismatch is recorded, not forced."
+    }
+  },
+  "rebuild_environment": {
+    "rustup_home": "Temp/rust-toolchain/.rustup",
+    "cargo_home": "Temp/rust-toolchain/.cargo",
+    "toolchain": "1.98.1-x86_64-pc-windows-msvc",
+    "checkouts": {
+      "old": "Temp/r304-baselines-rebuild/old-src (git worktree detached at 53e6d88)",
+      "t12": "Temp/r304-baselines-rebuild/t12-src (git worktree detached at 9fe5e40)"
+    },
+    "target_dirs": {
+      "old": "Temp/r304-baselines-rebuild/target-old",
+      "t12": "Temp/r304-baselines-rebuild/target-t12"
+    }
+  },
+  "unchanged": {
+    "protocol_sha256": "74934a4ebc1f2eca5a6ea00e8d6e1c39ed5a4de5315a6cb8524d076d84c9f1bb",
+    "cases": 19,
+    "warmup_runs_per_label_case": 2,
+    "formal_runs_per_label_case": 7,
+    "settle_after_copy_seconds": 5,
+    "timeout_seconds": 15,
+    "case_order": "original 19; label blocks rotate old/t12/new by case index mod 3",
+    "label_order": ["old", "t12", "new"],
+    "thresholds": "all 19 original_fixed_limit_ms unchanged; struct_ops 8000 before*0.7 target unchanged",
+    "decision": "unchanged: new <= limit => PASS; else contemporaneous old > limit => ENVIRONMENT_INDETERMINATE; else FAIL",
+    "frozen_inputs": "benchmarks/t12/process_measure.py, benchmarks/t12/results/{before,before-small}.json, benchmarks/t13/run.py byte-identical to protocol SHA",
+    "runner": "benchmarks/t30/r304_run_rebuilt.py = r304_run_frozen.py with baseline path/SHA override from this addendum only; any other diff is shown in the report"
+  },
+  "quiet_gate": {
+    "policy": "CPU < 30% over 500 ms AND rebuilt old noop median <= 16.3071 ms (original line, unchanged)",
+    "result_file": "Temp/perf-20261206/r304/quiet/quiet-r01.json",
+    "system_cpu_percent": 20.516304347826086,
+    "rebuilt_old_noop_median_ms": 15.1801,
+    "ready": true,
+    "note": "The gate is measured on the rebuilt old baseline, as authorized; the original old binary is unavailable."
+  },
+  "candidate": {
+    "path": "dist/lfz.exe",
+    "bytes": 1488384,
+    "sha256": "7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39",
+    "version": "lfz 2.0.0"
+  },
+  "window_separation": "The 2026-12-06 window uses rebuilt baselines. It is reported separately and is not mixed with 2026-12-04 A/B or 2026-12-03 windows; historical ratios remain unchanged."
+}
