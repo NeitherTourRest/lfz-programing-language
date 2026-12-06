@@ -2,6 +2,8 @@
 
 这些 demo 用同一份 `dist/lfz.exe`（V2.0.0）运行，覆盖 V2 的调试范围、enum/switch、命名实参，以及 LFZ 的管道、数组/struct、闭包、JSON、CSV 和错误恢复。
 
+> 想要窗口界面：运行 `python app\gui\lfz_studio.py`（Tkinter 宿主；每个 demo 仍由 LFZ 执行，截图见 `app/gui/screenshot.png`）。
+
 ## 运行
 
 ```powershell

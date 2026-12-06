@@ -388,6 +388,8 @@ dist\lfz.exe run examples\demos\debug_scope_story.lfz
 
 `csv_report.lfz` 读取 `examples/demos/data/orders.csv`；猜数字与井字棋的示例输入见 [`examples/demos/README.md`](examples/demos/README.md)，可复现文档中的输出。
 
+> 想要窗口界面：运行 `python app\gui\lfz_studio.py`（Tkinter 宿主；每个 demo 仍由 LFZ 执行，截图见 `app/gui/screenshot.png`）。
+
 ## 许可证
 本项目采用 **MIT License**，全文见 [`LICENSE`](LICENSE)。
 
