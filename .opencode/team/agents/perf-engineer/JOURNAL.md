@@ -166,3 +166,11 @@ benchmarks/t19/measure.py、stream.lfz、whole.lfz、reference.py已落。prepar
 - 决策: 描述性对照不套 R304 阈值；总耗时与 net 并列，避免用启动优势夸大计算性能；不宣称全面领先或全面落后。未改 src/tests/spec/需求/看板/app/docs guide/skill/PPT，未提交/委派。
 - 下一步: verifier 复算六对 raw 与 R304 A/B；更安静机器复跑边缘 R304 项；不改阈值。
 - 阻塞: 无。
+
+## [2026-12-06 16:05] 两份 V2 性能报告加 2026-12-06 审计注
+- 来源: 用户轻量任务；独立审查指出 R304/T25/Python 计时均为 2026-12-04 历史窗口，2026-12-06 最终审计未重测。
+- 完成: 仅在 `docs/reports/V2-performance-final.md` 与 `docs/reports/V2-python-comparison.md` 顶部各加 2 行审计注：前者注明 R304 A/B 与 T25 为 2026-12-04 历史记录、未重测、R304 仍 OPEN（16/19×2）、不得宣称 19/19 或全面提速；后者注明 LFZ vs Python 为 2026-12-04 历史对照、未重测、结论限当时环境、不作通用吞吐承诺。未改任何数字、未改 R304 OPEN/GO 结论。
+- 产出: 两份报告各 +2 行（`git diff --stat` 2 files changed, 4 insertions）；`STATUS.md` 覆盖更新并追加本 JOURNAL 条。未重跑任何计时。
+- 决策: 历史计时与“当前日期认证”分离；若需 2026-12-06 当前认证，必须重跑并另写报告，本次不冒充。
+- 下一步: 若最终审计要求当前计时，重跑 R304/T25/Python；verifier 独立复算历史窗口。
+- 阻塞: 无。

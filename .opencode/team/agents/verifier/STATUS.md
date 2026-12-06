@@ -9,6 +9,7 @@
 
 ## 2026-12-06 本轮改动（仅 1 文件）
 - `docs/reports/V2-final-verification.md`：新增顶部“发布后补记”；§0 表第9行、§9 交付状态段、§10 第2项、§12“交付前必须”共 5 处标注“快照时未提交/未打 tag → 发布后已提交/tag/push”。未改 GO / R304 / 数字。
+- `docs/reports/V2-final-verification.md`（同日第二项）：§3 开头加“**2026-12-06 审计注**”——825/825 为 2026-12-04 验收时 verifier 本机独立重跑记录；2026-12-06 最终审计环境未安装 Rust/cargo，未再复跑；源码、Cargo `2.0.0`、`dist` 二进制均保留，可按 README 装 Rust 重建；**不改 825 / GO / R304**。
 - diff-check：本文件 plain `git diff --check` exit 0、`-c core.whitespace=cr-at-eol diff --check` exit 0；**全仓 cr-at-eol diff-check exit 0**（默认 plain 全仓 exit2 仅因其他角色未提交的 CRLF 文件，非本文件）。
 
 ## 关键裁定（不变）

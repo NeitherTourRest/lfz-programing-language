@@ -1,5 +1,7 @@
 # V2 LFZ vs Python 六对基准（候选 02，描述性）
 
+> **2026-12-06 审计注**：本文件的 LFZ vs Python 计时是 **2026-12-04 历史对照**；2026-12-06 最终审计**未重测**，不能认证历史计时。结论限当时环境（候选 02、Python 3.13.9、本机），**不作通用吞吐承诺**；以下数字原样保留。
+>
 > 执行者：perf-engineer ｜ 日期：2026-12-04 ｜ 性质：**描述性对照，不套 R304 绝对门槛**。
 > 候选：`Temp/V2/candidate-02/lfz.exe`，1,488,384 B，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` = `lfz 2.0.0`。
 > Python：本机 3.13.9（Anaconda，`D:\app\ANACONDA\python.exe`）。原始数据：`Temp/V2/perf/v2-python/raw.json`（SHA `C206BBEE…D2D8`）。历史 `benchmarks/results/raw.json` 未被覆盖。

@@ -19,7 +19,7 @@ V2 把 v1 的 `;;` 全量变量快照改为**调试范围** `; … ;`，并新�
 
 权威规范见 [V2 契约](docs/spec/V2-contract.md) 与 `docs/spec/` 三份 spec 的 §31–§33；人类向讲解见 [开发者指南](docs/guide/README.md)、[语言参考](docs/guide/reference.md) 与 [单页教程](docs/guide/lfz-tutorial.html)。
 
-> 发布物：`dist/lfz.exe` 由 V2 候选 02 同字节复制（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）。annotated tag **`v2.0.0`**（tag 对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`），已推送 origin（4 个分支 + `v1.4.0`/`v2.0.0` tags）。回归为 Rust **825/825**、黑盒 **248/248**；发布复跑证据见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)，示例证据见 [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)。
+> 发布物：`dist/lfz.exe` 由 V2 候选 02 同字节复制（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）。annotated tag **`v2.0.0`**（tag 对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`），已推送 origin（4 个分支 + `v1.4.0`/`v2.0.0` tags；2026-12-06 `git ls-remote` 已核验）。回归为 Rust **825/825**、黑盒 **248/248**；其中 **825/825 为 verifier 2026-12-04 在候选 02 上的独立重跑记录，本次 2026-12-06 最终审计环境未安装 `cargo`/`rustc`，未复跑**。R304 性能数字为历史窗口记录，本次未重测；**R304 OPEN，不作全面提速声明**。发布复跑证据见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)，示例证据见 [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)。
 >
 > **性能口径**：R304 **OPEN**（两完整窗均 **16/19**，A 窗 16 PASS/0 ENV/3 FAIL、B 窗 16 PASS/2 ENV/1 FAIL；没有一项在两窗同时 FAIL，但绝对门槛未达）。**不宣称 19/19 或“全面提速”**。详见 [V2 最终验收](docs/reports/V2-final-verification.md) 与 [R304 最终复验](docs/reports/V2-performance-final.md)。
 
@@ -204,7 +204,7 @@ T12 历史工作快照为 **1.4.0 候选、72 内置，非正式发布**；当�
 | P5 | 黑盒测试集（35 正向 + 130 负例 + 1 豁免，共 166 用例；覆盖矩阵） | ✅ 已完成 · 里程碑 **`v0.3-tested`** |
 | P6 | 性能基准（LFZ vs Python，预热 + 多轮 + 中位数） | ✅ 已完成 |
 | P7 | 文档（人类手册 5 篇 + AI 指南 / skill） | ✅ 已完成 |
-| P8 | 应用（`app/sortviz.lfz` 362 行，5 算法；JSON 数据脚本 jsonflow） | ✅ 已完成 · 里程碑 **`v0.4-app`** |
+| P8 | 应用（`app/sortviz.lfz` P8 时 362 行；当前 370 行，5 算法；JSON 数据脚本 jsonflow） | ✅ 已完成 · 里程碑 **`v0.4-app`** |
 | P9 | 独立验收（交付物级，verifier） | ✅ 已完成 · 结论 **CONCERNS（无阻塞）** |
 | P10 | 交付完整性（README 刷新 + 交付清单核对 + 提交） | ✅ 已完成 · 里程碑 **`v1.2.1`** |
 
@@ -230,7 +230,7 @@ T12 历史工作快照为 **1.4.0 候选、72 内置，非正式发布**；当�
 | Rust release 回归 | `cargo test --release` | **522 passed / 0 failed / 0 ignored**（lib 404 + main 48 + cli 28 + cli_t12 12 + test_runner 15 + unit 15） |
 | 黑盒测试 | `cargo run -- test` | **166 个用例，通过 166，失败 0，错误 0**（exit 0，一个命令跑全部） |
 | 端到端 | `cargo run -- run examples/hello.lfz` | `Hello, LFZ!`（exit 0） |
-| 应用 | `cargo run -- run app/sortviz.lfz` | exit 0；**5 算法**全部 `[校验通过]`；**362 行**，150 次排序自测无失败 |
+| 应用 | `cargo run -- run app/sortviz.lfz` | exit 0；**5 算法**全部 `[校验通过]`；**T12 时 362 行；当前 370 行**，150 次排序自测无失败 |
 | T12 历史候选构建 | `dist\lfz.exe`（当时） | **759808 B**（`lfz 1.4.0`，release opt-level=2）；**历史记录，非当前发布物** |
 
 > **T11 / v1.3.0 历史发布基线**：当轮已实现 15 个新内置（总计 69）与 `range(lo, hi)`，含获用户追认的 `readFile` / `writeFile` / `appendFile`。独立定向验证 74/74，runner 干净工作目录 130/130；详见 [T11-v11-reverification.md](docs/reports/T11-v11-reverification.md)。用户已授权改用新八题建立 v2 基线，正式首轮结果见下方报告；历史 2/8 保留且不作跨题集提升比较。Cargo 版本仍为 1.0.1，`v1.3.0` 交付里程碑包含上述已验收实现、测试与 v2 正式首轮证据；Git 附注标签为发布凭据，解释器版本保持 1.0.1。
@@ -244,13 +244,13 @@ T12 历史工作快照为 **1.4.0 候选、72 内置，非正式发布**；当�
 | # | 交付物 | 位置 | 评分项 |
 | -- | -- | -- | -- |
 | 1 | LFZ 语法规则文档 | `docs/spec/`（syntax / semantics / interface-contract；V2 增量见 `V2-contract.md`） | — |
-| 2 | LFZ 解释器源程序 | `src/`（25 个 `.rs` 文件，Rust 仅 std） | 1（20 分） |
-| 3 | LFZ 完整黑盒测试集 | `tests/`（182 用例；`lfz/` + `fixtures/` + `cases.json` + `coverage-matrix.md` + `REPORT.md`） | 2（20 分） |
+| 2 | LFZ 解释器源程序 | `src/`（**26 个 `.rs`** 文件，Rust 仅 std；2026-12-06 实测） | 1（20 分） |
+| 3 | LFZ 完整黑盒测试集 | `tests/`（**248 用例** = `tests/lfz` 47（含 3 个 `attach`）+ `tests/csv` 29 + `cases.json` 172 条 fixture 用例；`coverage-matrix.md` + `REPORT.md`） | 2（20 分） |
 | 4 | LFZ 性能测试报告 | `benchmarks/` + `docs/reports/performance.md` | 3（10 分） |
 | 5 | 开发指南（人 + AI） | `docs/guide/` + `docs/guide/ai/` + `.opencode/skills/lfz-programming/` | 4（20 分） |
-| 6 | 应用源代码 + 开发记录 | `app/sortviz.lfz`（362 行，`wc -l` 实测；5 算法；2026-12-01）+ `app/jsonflow.lfz` + `app/DEV_RECORD.md` | 5（30 分） |
+| 6 | 应用源代码 + 开发记录 | `app/sortviz.lfz`（**370 行**，`wc -l` 实测；5 算法；2026-12-06）+ `app/jsonflow.lfz` + `app/DEV_RECORD.md` | 5（30 分） |
 | 7 | Git 历史记录 | `.git/`（仓库历史 + 版本标签） | — |
-| 8 | 系统介绍 PPT | `docs/slides/`（`LFZ-defense.pptx` 16 页，含 T29 性能页与 Linux 实测页 + `demo-script.md` + `qa-prep.md`） | — |
+| 8 | 系统介绍 PPT | `docs/slides/`（`LFZ-defense.pptx` **30 页**，含 V2 调试范围/enum/switch/命名实参、R304 OPEN 与历史页 + `demo-script.md` + `qa-prep.md`） | — |
 
 ## 验收与证据
 | 证据 | 位置 |
@@ -327,13 +327,13 @@ powershell -File scripts\build-release.ps1
 # 安装到用户 PATH（scripts\install-lfz.ps1 默认 dry-run，带 PATH 备份与 -Uninstall）
 powershell -File scripts\install-lfz.ps1
 
-# 运行 Rust release 测试（Windows 实测 726 passed / 0 failed）
+# 运行 Rust release 测试（V2 候选 02 Windows 实测 825 passed / 0 failed；T29 历史为 726）
 cargo test --release
 
-# Linux（WSL2 Ubuntu 24.04 实测）用同一条命令：693 passed / 0 failed
-# 726 项中的 33 项 Windows 专属测试不参与
+# Linux（WSL2 Ubuntu 24.04，T29 历史实测）用同一条命令：693 passed / 0 failed
+# T29 历史 726 项中的 33 项 Windows 专属测试不参与；V2 未在本轮 Linux 复跑
 
-# 运行黑盒测试集（一个命令跑全部，2026-12-01 实测 182 用例）
+# 运行黑盒测试集（一个命令跑全部，2026-12-06 V2 实测 248 用例；T29 历史为 182）
 cargo run -- test
 
 # 运行示例应用（排序算法可视化）
@@ -363,6 +363,30 @@ New-Item -ItemType Directory -Force Temp | Out-Null
 `--json` 是解释器状态协议：stdout 为单个状态对象，程序输出转到 stderr。业务 JSON 可在普通模式调用 `print(jsonStringify(value))`。stdin 源码会读到 EOF，不能同时从同一 stdin 再读业务输入。`argv` 是本轮唯一新增可一等取值的内置；JSON 内置用作高阶回调时须由 lambda 包裹。jsonflow 输出路径须与输入、配置实际指向不同文件；其路径别名识别与非原子写入限制见应用 README。
 
 旧 v2 首轮的题目、manifest、成绩及原始 ZIP 保持不变。开发版 skill/二进制已变化，旧 manifest 在当前开发目录中拒绝校验是预期；复现旧基线须从归档在项目 Temp 中恢复旧输入，不重写旧 manifest，不以旧 8/8 作为新版本盲测成绩。
+
+## 趣味 Demo（`examples/demos/`）
+
+`examples/demos/README.md` 提供 6 个可运行 demo，均用发布物 `dist\lfz.exe`（V2.0.0）运行：
+
+| 文件 | 展示 |
+| --- | --- |
+| `guess_number.lfz` | 猜数字；`while`/`input`/`attempt`/`randInt`/`seed` |
+| `tic_tac_toe.lfz` | 井字棋；`enum`/`switch`/数组/函数/输入校验 |
+| `state_machine.lfz` | enum/switch 状态机、命名实参、`attempt`、`; … ;` 调试日志 |
+| `pipeline_report.lfz` | data-last 管道、filter/map/sortBy/reduce、struct 当字典、JSON |
+| `csv_report.lfz` | `csvRead`、字符串→int、分组聚合、确定性 JSON |
+| `debug_scope_story.lfz` | A1 透明、`return` 穿出范围不打印、只记录数据写入 |
+
+```powershell
+dist\lfz.exe run examples\demos\guess_number.lfz
+dist\lfz.exe run examples\demos\tic_tac_toe.lfz
+dist\lfz.exe run examples\demos\state_machine.lfz
+dist\lfz.exe run examples\demos\pipeline_report.lfz
+dist\lfz.exe run examples\demos\csv_report.lfz
+dist\lfz.exe run examples\demos\debug_scope_story.lfz
+```
+
+`csv_report.lfz` 读取 `examples/demos/data/orders.csv`；猜数字与井字棋的示例输入见 [`examples/demos/README.md`](examples/demos/README.md)，可复现文档中的输出。
 
 ## 许可证
 本项目采用 **MIT License**，全文见 [`LICENSE`](LICENSE)。

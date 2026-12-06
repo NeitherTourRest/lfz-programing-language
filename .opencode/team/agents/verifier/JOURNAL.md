@@ -524,3 +524,10 @@ cea78b7原始窗口，dist76ac4cb，684样本/19阈值/9能力/交付路径证�
 - 证据: 本文件 plain `git diff --check` exit 0、`-c core.whitespace=cr-at-eol diff --check` exit 0、全仓 cr-at-eol diff-check exit 0；默认 plain 全仓 exit2 仅因其他角色未提交的 CRLF 文件（非本文件）。
 - 注意: delivery-checklist.md 顶部 V2.0.0 节仍写“本轮未 push”，与已推送状态可能不一致，属 release-manager 维护，建议对齐。
 - 阻塞: 无。
+
+## [2026-12-06] V2-final-verification.md 加 Rust 825 审计注（不改结论/数字）
+- 来源: team-lead 轻量启动；独立审查指出 825/825 在当前 2026-12-06 审计环境无法重跑（无 cargo/rustc），数字依赖 2026-12-04 历史。
+- 完成: 仅改 docs/reports/V2-final-verification.md 一处——§3 开头加“2026-12-06 审计注”：825/825 为 2026-12-04 候选02验收时 verifier 本机独立重跑记录；2026-12-06 最终审计环境未安装 Rust/cargo，未再复跑；源码、Cargo 2.0.0、dist 二进制均保留，可按 README 装 Rust 重建；不改功能 GO / R304 OPEN 结论。825 数字与其它章节未动。
+- 证据: 本文件 git diff --stat = 1 file, +2 行；plain `git diff --check` exit0、`-c core.whitespace=cr-at-eol diff --check` exit0、全仓 cr-at-eol diff-check exit0。
+- 决策: 只加限制说明，不改数字/结论；未改其它文件/未提交/未委派。
+- 阻塞: 无。

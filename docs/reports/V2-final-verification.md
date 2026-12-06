@@ -104,6 +104,8 @@ test_enum_import.lfz exit=0  actual= 24  golden= 24  BYTE_IDENTICAL=True
 
 ## 3. 任务项 3 — Rust 825（读日志 + 独立重跑）
 
+> **2026-12-06 审计注**：825/825 是 **2026-12-04 候选 02 验收时 verifier 的本机独立重跑记录**；2026-12-06 最终审计环境未安装 Rust/cargo，未能再次复跑；源码、Cargo `2.0.0` 与 `dist` 二进制均已保留，可按 `README` 安装 Rust 重建。该限制**不改变功能 GO / R304 OPEN 结论**。
+
 日志（4 份）：`Temp/V2/tooling/candidate02-test-{serial,parallel}-final.txt`、`Temp/V2/runtime/perf-fix-full-{serial,parallel}.txt` —— 各目标均 `0 ignored; 0 filtered out`，合计 **825**。
 
 **独立重跑串行**（工具链 `Temp/T30/rustup-home`，RUSTUP_TOOLCHAIN=1.90.0-x86_64-pc-windows-msvc）：
