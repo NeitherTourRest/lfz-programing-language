@@ -1,0 +1,35 @@
+#42
+// LFZ demo：struct + 数组 + 管道 + 高阶函数 + JSON
+struct Sale { region: "", amount: 0, rep: "" }
+
+fn sale(region, amount, rep) {
+    return Sale { region: region, amount: amount, rep: rep }
+}
+
+let sales = [
+    sale(region: "North", amount: 120, rep: "Ada"),
+    sale(region: "South", amount: 80, rep: "Bob"),
+    sale(region: "North", amount: 60, rep: "Ada"),
+    sale(region: "East", amount: 200, rep: "Cid"),
+    sale(region: "South", amount: 40, rep: "Bob"),
+    sale(region: "East", amount: 30, rep: "Cid")
+]
+
+let big = sales |> filter((s) => s.amount >= 100) |> sortBy((s) => 0 - s.amount) |> map((s) => "${s.rep}@${s.region}: ${s.amount}")
+
+print("== 大单 Top ==")
+for line in big {
+    print(line)
+}
+
+let total = sales |> map((s) => s.amount) |> reduce((a, b) => a + b, 0)
+print("total=${total}")
+
+let byRegion = reduce((acc, s) => {
+    let k = s.region
+    let prev = if has(k, acc) { acc[k] } else { 0 }
+    acc[k] = prev + s.amount
+    return acc
+}, {}, sales)
+
+print("byRegion=" + jsonStringify(byRegion))

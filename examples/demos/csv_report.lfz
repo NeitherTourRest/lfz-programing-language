@@ -1,0 +1,14 @@
+#42
+// LFZ demo：CSV 读取 + 分组聚合 + JSON 输出
+let rows = csvRead("examples/demos/data/orders.csv")
+let total = rows |> map((r) => int(r.amount)) |> reduce((a, b) => a + b, 0)
+
+let byRegion = reduce((acc, r) => {
+    let k = r.region
+    let prev = if has(k, acc) { acc[k] } else { 0 }
+    acc[k] = prev + int(r.amount)
+    return acc
+}, {}, rows)
+
+print("rows=${len(rows)} total=${total}")
+print("byRegion=" + jsonStringify(byRegion))

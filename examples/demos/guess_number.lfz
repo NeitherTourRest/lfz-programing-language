@@ -1,0 +1,33 @@
+#42
+// LFZ 趣味 demo：猜数字（固定 seed，便于复现；交互输入）
+seed(7)
+let secret = randInt(1, 101)
+let maxTries = 7
+var tries = 0
+var won = false
+
+print("== LFZ 猜数字 ==")
+print("我想了一个 1..100 的数，你有 7 次机会。")
+
+while tries < maxTries && !won {
+    let raw = input("第 ${tries + 1} 次猜: ")
+    let parsed = attempt(() => int(raw))
+    if !parsed.ok {
+        print("请输入一个整数。")
+    } else {
+        tries += 1
+        if parsed.value == secret {
+            won = true
+        } else if parsed.value < secret {
+            print("小了")
+        } else {
+            print("大了")
+        }
+    }
+}
+
+if won {
+    print("猜中！答案是 ${secret}，用了 ${tries} 次。")
+} else {
+    print("机会用完，答案是 ${secret}。")
+}

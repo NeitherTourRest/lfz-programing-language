@@ -1,0 +1,31 @@
+#42
+// LFZ V2 demo：调试范围 `; ... ;` 是写入日志，不是全量快照
+fn earlyReturn(n) {
+    ;
+    if n > 0 {
+        return "early"
+    }
+    let x = 1
+    ;
+    return "late"
+}
+
+fn sumTo(n) {
+    var total = 0
+    ;
+    for i in range(1, n + 1) {
+        total += i
+    }
+    ;
+    return total
+}
+
+print("earlyReturn(1) = " + earlyReturn(1))
+print("sumTo(5) = " + str(sumTo(5)))
+
+;
+var count = 0
+count = count + 1
+count = count + 1
+;
+print("count=" + str(count))

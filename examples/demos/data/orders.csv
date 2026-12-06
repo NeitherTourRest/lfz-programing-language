@@ -1,0 +1,7 @@
+region,rep,amount
+North,Ada,120
+South,Bob,80
+North,Ada,60
+East,Cid,200
+South,Bob,40
+East,Cid,30

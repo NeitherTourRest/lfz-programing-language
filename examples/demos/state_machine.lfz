@@ -1,0 +1,46 @@
+#42
+// LFZ V2 demo：enum + switch + 命名实参 + attempt 错误恢复
+enum OrderState { Draft = "draft", Paid = "paid", Shipped = "shipped", Cancelled = "cancelled" }
+
+struct Order { id: 0, state: OrderState.Draft, total: 0.0 }
+
+fn makeOrder(id, state, total) {
+    return Order { id: id, state: state, total: total }
+}
+
+fn nextStates(state) => switch state {
+    case OrderState.Draft { [OrderState.Paid, OrderState.Cancelled] }
+    case OrderState.Paid { [OrderState.Shipped] }
+    default { [] }
+}
+
+fn transition(order, next) {
+    let allowed = nextStates(order.state)
+    if findIndex((x) => x == next, allowed) == nil {
+        fail("不允许从 ${order.state} 迁移到 ${next}")
+    }
+    order.state = next
+    return order.state
+}
+
+let order = makeOrder(total: 99.5, state: OrderState.Draft, id: 7)
+
+let paid = transition(order, OrderState.Paid)
+print("after pay: ${paid}, total=${order.total}")
+
+let shipped = transition(order, OrderState.Shipped)
+print("after ship: ${shipped}")
+
+let bad = attempt(() => transition(order, OrderState.Draft))
+print("illegal move caught: ok=${bad.ok}, class=${bad.error["class"]}")
+
+// 调试范围只记录数据写入，且不创建作用域
+var auditState = OrderState.Draft
+;
+auditState = OrderState.Paid
+;
+print("auditState=${auditState}")
+
+let states = [OrderState.Draft, OrderState.Paid, OrderState.Shipped, OrderState.Cancelled]
+let labels = states |> map((s) => "state=${s}") |> join(", ")
+print(labels)

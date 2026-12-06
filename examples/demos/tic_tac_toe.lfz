@@ -1,0 +1,81 @@
+#42
+// LFZ 趣味 demo：井字棋（双人轮流，输入 1..9）
+enum Mark { X = "X", O = "O", Empty = "." }
+
+fn show(board) {
+    print("")
+    print(" ${board[0]} | ${board[1]} | ${board[2]}")
+    print("---+---+---")
+    print(" ${board[3]} | ${board[4]} | ${board[5]}")
+    print("---+---+---")
+    print(" ${board[6]} | ${board[7]} | ${board[8]}")
+}
+
+fn winner(board) {
+    let lines = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8],
+        [0, 3, 6], [1, 4, 7], [2, 5, 8],
+        [0, 4, 8], [2, 4, 6]
+    ]
+    for line in lines {
+        let a = board[line[0]]
+        if a != Mark.Empty && a == board[line[1]] && a == board[line[2]] {
+            return a
+        }
+    }
+    return Mark.Empty
+}
+
+fn full(board) {
+    for cell in board {
+        if cell == Mark.Empty {
+            return false
+        }
+    }
+    return true
+}
+
+fn endMessage(result) => switch result {
+    case Mark.X { "X 获胜！" }
+    case Mark.O { "O 获胜！" }
+    default { "平局。" }
+}
+
+var board = [
+    Mark.Empty, Mark.Empty, Mark.Empty,
+    Mark.Empty, Mark.Empty, Mark.Empty,
+    Mark.Empty, Mark.Empty, Mark.Empty
+]
+let marks = [Mark.X, Mark.O]
+var turn = 0
+
+print("== LFZ 井字棋 ==")
+while winner(board) == Mark.Empty && !full(board) {
+    show(board)
+    let mark = marks[turn % 2]
+    let raw = input("${mark} 落子 (1-9): ")
+    let parsed = attempt(() => int(raw))
+    if !parsed.ok {
+        print("请输入 1-9。")
+        continue
+    }
+    let pos = parsed.value - 1
+    if pos < 0 || pos > 8 {
+        print("位置越界。")
+        continue
+    }
+    if board[pos] != Mark.Empty {
+        print("该位置已占用。")
+        continue
+    }
+    board[pos] = mark
+    turn += 1
+}
+
+show(board)
+let result = winner(board)
+if result != Mark.Empty {
+    print(endMessage(result))
+} else {
+    print("平局。")
+}
