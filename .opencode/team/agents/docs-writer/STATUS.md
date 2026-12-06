@@ -51,3 +51,4 @@
 2026-12-06：`README.md` 与 `docs/guide/README.md` 的 V2 状态改为已推送 GitHub（4 分支 + v1.4.0/v2.0.0 tags），删除“未 push”；两文件 diff-check exit 0。
 2026-12-06：`V2-human-guide-evidence.md` 加发布后补记，并把 §7 的 dist 表述改为“证据快照时为 T30、发布后已替换为 V2 候选02”；该文件 diff-check exit 0。
 2026-12-06：当前人类向文档的候选路径改为 `dist/lfz.exe` / `dist/archive/lfz-v1.4.0.exe`，records-csv 示例路径由 `Temp/T30-docs` 改为 `dist/`；所列文件 `git grep Temp/V2|Temp/T30` 为 0，diff-check exit 0。
+2026-12-06：`docs/guide/architecture.md` 的 `.rs` 计数由 25 改 26（2026-12-06 实测），并补 `csv.rs` 职责行；该文件 diff-check exit 0。
