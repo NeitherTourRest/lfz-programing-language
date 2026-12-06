@@ -1,529 +1,308 @@
-# LFZ 答辩 · 问答预案（V2 版 · 候选 02）
+# LFZ 答辩 · 问答预案（18 页版）
 
-> 交付物 8（系统介绍 PPT 配套）｜ 作者：ppt-presenter ｜ 最后更新：2026-12-04（候选 02）
-> 用法：按「**高概率 × 高杀伤力**」排序，优先打磨前 5 条（★ 为最怕被问到的尖锐问题）。
-> 原则：**答案必须与交付物一致；不确定的、未实现的，如实说明「当前版本未覆盖 / 列为后续工作」——不撒谎比答得漂亮重要。**
-> 统一兜底话术（见文末 §6）：对**任何答不上来的问题**，用「这一点我们记录在 <文件> 中，实现细节以源码为准，会后可以补充」。
+> 交付物 8（系统介绍 PPT 配套）｜ 作者：ppt-presenter ｜ 最后更新：2026-12-06
+> 用法：按「高概率 × 高杀伤力」排序；优先打磨 Q1–Q13。答案与 18 页 PPT、`task-info.md`、`V2-final-verification.md` 一致。
+> 原则：**不确定就说不确定；未实现就说「当前版本未覆盖，列为后续工作」。不撒谎比答得漂亮重要。**
+> 统一兜底：「这一点记录在 `<对应文件>` 中，实现细节以源码为准，会后可以补充。」
 
-**评级图例**：概率 = 被问到的可能性；杀伤力 = 答不好扣分的程度。高/中/低。
-**当前基线（2026-12-04 V2 候选 02）**：spec v2.0.2，`--version` = `lfz 2.0.0`；Rust **825** 测试（串行/并行各 825/0）；默认黑盒 **248/248**（旧 229 零回归，1 条按设计 ERROR→PASS）；T30 CSV 扩展 runner 56/56；79 内置、13 错误类。候选 02 SHA `7088db02…5fbd39`，1,488,384 B。
-**V2 性能基线（候选 02，作者自测）**：R304 两窗均 **16/19、R304 OPEN**；`struct_small 4`、`string_map 8000` 重点回归已修复；T25 `numeric_while` **0.9204**、`map_callback` **0.9923**，`recursion` **1.1844**、`noop` **1.1880** 残余；CSV 窗口未重跑。
-**历史基线（T30 候选 02，仅作历史证据）**：Rust 789、黑盒 229、CSV 窗口 04（1M 498.906 vs 1844.824 ms、峰值约 5.7 vs 15.7 MiB）、R304 19/19（struct 8k 17.9315 ms，-79.96%）、Agent 4/4（未证实收益）。**V2 Agent 未对照。**
+**基线**：V2.0.0；`dist\lfz.exe` 1,488,384 B，SHA `7088db02…5fbd39`；Rust **825/825**（2026-12-04 verifier 重跑；本次环境无 Rust 未复跑）；黑盒 **248/248**（本次实跑）；79 内置、13 错误类；R304 **OPEN**（两窗 16/19）。
 
 ---
 
-## 1. V2 必答难题（★ 高概率 × 高杀伤力，优先打磨）
+## 1. 基础要求（task-info）
 
-### Q1 ★★ 「V2 是什么？为什么叫 V2？四项语法增量到底解决什么问题？」　（概率：高｜杀伤力：高）
+### Q1 ★★ 「task-info 的 5 项基本功能、8 项提交物，你们怎么对应？」　（概率：高｜杀伤力：高）
 
 **答案要点**：
-1. **V2 是一次语言身份迭代，不是推倒重来**：值模型、错误类、79 内置、记录解构/CSV 都保留；只删旧 `;;`，新增四项语法，目标是让 Agent 写代码时**少猜、少踩坑、可检查**。
-2. **四项增量**：① `; … ;` 调试范围（只加日志，不改程序）；② `enum`（string-backed 命名常量）；③ `switch`（表达式、首匹配、无贯穿、`default` 最后）；④ 命名实参（仅用户函数/lambda/方法）。
-3. **为什么是这四项**：它们对应 Agent 最常出错的四类位置——隐式状态、魔法字符串、贯穿分支、位置参数错位；缝合 C/C++/Python/Java 中服务 Agent coding 的语法。
-4. **不新增错误类**（仍 13 类），不改变值模型；规范在 `docs/spec/syntax.md` §31–33 与 `docs/spec/V2-contract.md` v2.0.2。
-5. **候选 02 已冻结**：825 Rust、248 黑盒全绿；SHA `7088db02…5fbd39`。
+1. **5 项基本功能**：基本类型、数组/struct、基本 IO、分支循环、函数定义/调用——见 P4；每项都有黑盒用例与示例。
+2. **8 项提交物**：语法文档 `docs/spec/`、解释器 `src/`、黑盒 `tests/`、性能报告 `docs/reports/`、人/AI 指南 `docs/guide`+SKILL、应用+记录 `app/`、Git 历史 `.git/`、PPT `docs/slides/`——P16 逐项 ✅。
+3. **5 个评分项**：解释器 20、自动测试 20、性能 10、语法/指南 20、Agent 应用 30；P2 是验收地图。
+4. **现场对应**：P15 跑 248 测试、V2 demo、sortviz、GUI；P16 一页收口。
+5. **不凑数**：8 项都有可执行命令或可打开文件；没有“只写文档没实现”。
 
-**兜底话术**：「四项语法、边界与 36 条验收项都在 `docs/spec/V2-contract.md`，可逐条对源码。」
+**兜底**：「`task-info.md` 原文 + `README.md` 交付物索引；P2/P16 是逐项对照。」
 
 ---
 
-### Q2 ★★ 「`; … ;` 调试范围会不会改变程序语义？A1 透明性怎么保证？」　（概率：高｜杀伤力：高）
+### Q2 ★★ 「LFZ 到底是什么？`#42` 有什么意义？」　（概率：高｜杀伤力：中）
 
 **答案要点**：
-1. **不会**。A1 的定义就是：加/删 `;` 只多/少日志行，**变量、控制流、返回值、捕获、生命周期都不变**。范围**不创建作用域**（`StmtKind::DebugScope` 没有 Env 节点）。
-2. **现场证据**：`debug_scope_on.lfz` 输出 `debug_scope_on.lfz.(top).x: 2` + `x=2`；`debug_scope_off.lfz` 只输出 `x=2`；两者 `x=2`、exit 0 完全一致。
-3. **实现保证**：范围体在当前作用域顺序执行；闭合时仅当结果为 `Flow::Value` 才打印；`Return/Break/Continue/Err` 原样返回、不打印；`DebugScope` 自身不扣执行步数。
-4. **已知例外**：`enum` 只能直接位于 Program；顶层 `DebugScope` 是普通语句，放在 `import` 前会使后续 import 报 `ImportOrder`。这两条在 spec §31.2 明确写了。
-5. **不是事务**：范围只记录写日志，不提供回滚；右值副作用仍按原语义发生。
+1. **一句话**：LFZ 是「万物皆值，值皆可流；一种结构，两种面孔」的可观察脚本语言；V2.0.0 用 Rust 实现，仅 std。
+2. **`#42` 是文件前导铁律**：每个 `.lfz` 第一行必须恰好 `#42` + 换行；缺失即 `CosmosAnswerError`；`# 42`、`#42 `、`##42` 全部非法。
+3. **不是注释**：程序中间出现 `#` 是 `SyntaxError`；字符串/注释/格式说明符里的 `#` 才是普通字符。
+4. **设计动机**：辨识度 + 强制文件入口校验 + 好记；`-e`/stdin 片段不要求 `#42`。
+5. **现场**：P3 给最小代码，P15 跑 `hello`/demo。
 
-**兜底话术**：「A1 的规范性定义在 `syntax.md` §31.2、`semantics.md` §3.6 与 `V2-contract.md` §1 I2。」
+**兜底**：「`docs/spec/syntax.md` §1/§2.2；指南 README 置顶第一条。」
 
 ---
 
-### Q3 ★★ 「为什么 `;` 必须独占一行？旧 `;;` 为什么直接删掉、不兼容？」　（概率：高｜杀伤力：中）
+### Q3 ★★ 「解释器的 5 项基本功能真的都实现了吗？」　（概率：高｜杀伤力：高）
 
 **答案要点**：
-1. **避免歧义**：`;` 如果可作语句分隔符，就与 LFZ「一条语句一行」的语法冲突；独占一行让「开/关」没有歧义，也避免 `for(;;)` 这类借来的写法。
-2. **判定在 lexer**：`Token.semi_alone` 由 lexer 计算（它拥有源码与注释信息）；parser 只消费标志，不按 token 邻接猜。`; // note` 合法；`; x`、`; /*x*/ let` 非法；`;;` 报「`;;` 已废弃」。
-3. **旧 `;;` 是 v1 的变量 dump**，与新的「范围日志」语义不同：旧写法没有开/关配对，也没有作用域标签和 A1 透明性。保留会造成两套调试语义，所以 v2.0.0 按破坏性版本处理。
-4. **迁移成本可控**：旧 `;;` 主要用于调试；测试集已全面重写，旧 229 中只有 `test_dump` 按设计从 ERROR 变 PASS，其余 228 条 verdict 不变。
-5. **边界**：顶层 `;` 在 `import` 前会触发 `ImportOrder`；`enum` 不能放进范围。这些是已知例外，不是实现漏洞。
+1. **类型**：`int/float/string/bool/nil`；`i64` 溢出即 `OverflowError`。
+2. **数组/struct**：数组引用语义；struct 同时是对象（`.字段`/方法）和字典（`["键"]`）。
+3. **IO**：`print/input/readFile/writeFile/appendFile`；CSV/JSON 内置。
+4. **分支循环**：`if/else`、`while`、`for`；`if/switch` 是表达式，块值即返回值。
+5. **函数**：`fn`/lambda，可传参/返回；闭包按 cell 捕获；递归超 10000 层转 `RecursionError`。
+6. **证据**：P4 + 248 黑盒 + `examples/demos/*.lfz`。
 
-**兜底话术**：「词法/配对/错误文案在 `syntax.md` §31.1–31.4；迁移清单在 `V2-contract.md` §11。」
+**兜底**：「`docs/spec/interface-contract.md`；`docs/guide/reference.md`；tests/REPORT.md。」
 
 ---
 
-### Q4 ★★ 「调试日志为什么只打印数据变量？形参、for 变量、fn 名为什么不打印？」　（概率：高｜杀伤力：中）
+### Q4 ★ 「解释器架构是什么？为什么这么分层？」　（概率：中｜杀伤力：高）
 
 **答案要点**：
-1. **只记数据写入**：`let`/`var`/解构、裸名重绑定、复合赋值、容器根名写入；这些是 Agent 调试时真正关心的状态。
-2. **不记声明/绑定事件**：`fn`/`struct`/`enum` 名、`import` 别名、形参、`for` 循环变量、`self` 都不打印；它们不是「数据变量」。
-3. **但显式改写仍打印**：形参或 `for` 变量在范围内被 `p = e` / `p += e` 显式赋值，或以其为根的容器写，仍会打印（标签取绑定所在作用域）；`self` 永久排除。
-4. **实现靠 `BindingKind`**：Env 名字槽带 `kind`（Let/Var/Param/For/Fn/Struct/Enum/Import/Self），写日志前按 kind 过滤；捕获变量带 `home_label`，标签取变量 home 作用域，不拿闭包标签冒充。
-5. **现场证据**：`debug_scope_rich.lfz` 记录 `total`、`tags`，不记录 `helper`。
+1. **执行链**：loader（UTF-8/BOM/#42）→ lexer → parser → AST（全节点 Span）→ evaluator → value/env/builtins → CLI/REPL/test。
+2. **modules**：动态图 + 循环检测；`check` 覆盖整图。
+3. **值模型**：`enum Value`；array/struct 引用语义；闭包按 cell 捕获。
+4. **错误**：13 类 + 中文消息 + 位置 + traceback；解析期无 traceback，运行期有。
+5. **限额/能力**：`--max-steps`/`--timeout-ms`/cancel；`exec`/`httpRequest` 仅 Windows。
+6. **契约先行**：`interface-contract.md` 冻结 AST/求值/错误模型，core/runtime 并行。
 
-**兜底话术**：「记账判定表在 `V2-contract.md` §4.3；BindingKind 在 §4.1。」
+**兜底**：「P9；`docs/guide/architecture.md`；src/ 26 个 .rs。」
 
 ---
 
-### Q5 ★ 「`return`/`break`/错误从范围里穿出时，日志去哪了？」　（概率：中｜杀伤力：高）
+## 2. V2 亮点
+
+### Q5 ★★ 「`; … ;` 调试范围会不会改变程序？A1 透明怎么证明？」　（概率：高｜杀伤力：高）
 
 **答案要点**：
-1. **不打印**。闭合 `;` 没有执行，日志丢弃；控制流/错误语义完全不变。
-2. **现场证据**：`debug_scope_return.lfz` 输出 `early=1`，没有日志行，exit 0。
-3. **范围不是函数/循环边界**：它不拦截 `return`/`break`/`continue`；范围内调用的函数里 `return` 只返回该函数，范围继续。
-4. **错误路径也弹出屏障**：实现要求所有退出路径（正常、早退、错误、Rust `?`）都弹出本帧的 `Region`/`Barrier`，避免残留屏障导致后续写入错记。
-5. **打印失败**才是 `IOError`，span = 闭合 `;`。
+1. **不会**。范围不创建作用域；加/删 `;` 只多/少日志行，程序结果不变（A1）。
+2. **现场证据**：`debug_scope_story` 输出 `earlyReturn(1) = early` + 两行日志；日志行不是错误。
+3. **只记数据写入**：`let/var`/解构、裸名重绑定、复合赋值、容器根名；`fn/struct/enum/import` 名、形参、`for` 变量、`self` 不记录。
+4. **早退/错误不打印**：`return/break/continue` 或错误穿出，闭合点没执行，日志丢弃。
+5. **格式**：`file.(scope).name: value`；stdout；`--json` 下 stderr。
 
-**兜底话术**：「控制流表在 `V2-contract.md` §4.5；屏障模型在 §4.2。」
+**兜底**：「P5；`docs/spec/syntax.md` §31；`examples/demos/debug_scope_story.lfz`。」
 
 ---
 
-### Q6 ★★ 「enum 为什么是 string-backed？和 C/Java 的 enum 有什么不同？」　（概率：高｜杀伤力：高）
+### Q6 ★ 「调试范围为什么叫“行车记录仪”，不是全量快照？」　（概率：中｜杀伤力：中）
 
 **答案要点**：
-1. **场景决定**：LFZ 的主场景是 CSV/JSON 数据脚本，字段值是 `string`；string-backed enum 让 `Status.Paid == "paid"` 直接成立，不需要转换。
-2. **成员就是普通 string**：`E.M` / `E["M"]` 返回 string；可比较、拼接、进 CSV/JSON；`jsonStringify(E.M)` 正常。
-3. **不是类型系统**：没有底层整数、没有模式匹配穷尽检查、没有新类型；`type(E)` 是 `"enum"`，`len(E)` 是成员数，`has("M", E)` 查成员。
-4. **不可变**：枚举绑定不能重绑定（`TypeError`），成员不能赋值；成员名/值唯一，值必须是非插值字符串。
-5. **边界**：只能模块顶层；导入枚举不能在 `case m.E.M` 直接用（三段超文法），正确写法是先 `let E = m.E` 再 `case E.M`。
+1. **只录范围内发生的写入**，不是把当前所有变量拍一张快照；旧 `;;` 才是全量快照，V2 已废止。
+2. **同一 `(file,scope,name)` 只一行**，值取最后一次写入；顺序按首次写入。
+3. **跨函数/闭包写入被 Barrier 挡住**：不会记到调用者范围。
+4. **高写入循环有成本**：T25 有范围 `numeric_while` 1.44×、`for_loop` 1.22×、`empty_while` 1.26×（7/7）；低写入 recursion/map 在噪声内。
+5. **k 个不同写入**：k=8000 1.71×，不能宣称严格 O(k)。
 
-**兜底话术**：「enum 文法/语义在 `syntax.md` §32.1–32.3；互操作示例在 `V2-contract.md` §5.3。」
+**兜底**：「`V2-contract.md` §4；`V2-performance-final.md` §7。」
 
 ---
 
-### Q7 ★★ 「switch 为什么做成表达式？为什么无贯穿、不需要 break？」　（概率：高｜杀伤力：高）
+### Q7 ★★ 「enum/switch 为什么这样设计？和 C/Java 有什么不同？」　（概率：高｜杀伤力：高）
 
 **答案要点**：
-1. **表达式更贴合 LFZ**：LFZ 的 `if` 已经是表达式；`switch` 同级放在 `unary` 层，可作语句、右值、函数尾表达式，返回选中块的块值。
-2. **无贯穿是刻意设计**：首匹配后直接返回，避免 C 风格 fallthrough 这种 Agent 高频错误；分支里写 `break` 反而报 `SyntaxError`（`switch 不会贯穿，不需要 break`）。
-3. **`default` 可选、至多一个、必须最后**；无匹配且无 `default` → `ValueError`（值已渲染），不是静默 `nil`。
-4. **case 常量受限**：int/string/bool/nil/enum 成员；重复 case 值 → `ValueError`；被匹配值必须是标量（int/string/bool/nil），否则 `TypeError`。
-5. **现场证据**：`switch_demo.lfz` → `f(a)=1` / `f(z)=0`；无匹配负例 → `ValueError: switch 没有匹配的 case，且缺少 default（值：z）`。
+1. **enum 是 string-backed**：成员就是普通 string，CSV/JSON 直接互操作；没有底层整数、没有新类型。
+2. **switch 是表达式**：可作右值/尾表达式；首匹配、无贯穿、不需要 `break`；`default` 可选、必须最后。
+3. **无匹配**：没有 `default` → `ValueError`（带值），不是静默 `nil`。
+4. **边界**：enum 只能模块顶层；成员名/值唯一；导入 enum 先 `let E = m.E`，不能直接 `case m.E.M`。
+5. **现场**：`state_machine.lfz` 用 enum/switch/命名实参/attempt/`;` 日志管订单状态。
 
-**兜底话术**：「求值顺序与错误在 `syntax.md` §32.4–32.5、`V2-contract.md` §6.2。」
+**兜底**：「P6；`docs/spec/syntax.md` §32；`examples/demos/state_machine.lfz`。」
 
 ---
 
-### Q8 ★★ 「switch 无匹配为什么抛 ValueError，而不是返回 nil 或 false？」　（概率：中｜杀伤力：高）
+### Q8 ★ 「命名实参只支持用户函数？管道怎么交互？」　（概率：中｜杀伤力：中）
 
 **答案要点**：
-1. **漏分支是错误，不是缺省值**：如果静默返回 `nil`，Agent 很容易把「没匹配」当成正常结果继续跑，bug 被掩盖。
-2. **`ValueError` 与现有错误模型一致**：不新增错误类；消息带被匹配值 `（值：z）`，定位直接。
-3. **`default` 是显式兜底**：需要「其它情况」就写 `default { ... }`；不写就表示「我认为不会漏」，漏了就该失败。
-4. **零分支 `switch x { }` 合法**：无匹配且无 `default` 同样 `ValueError`，语义统一。
-5. **不是异常控制流**：case 值求值和重复检查失败时**不执行任何分支**，不会产生半执行副作用。
+1. **仅用户函数/lambda/方法**；内置不支持，`range(3, step: 1)` → `TypeError`。
+2. **位置实参必须全在前**；命名按精确名字绑定；未知/重复/缺参 → `TypeError`；`self:` → `SyntaxError`。
+3. **管道**：`x |> f()` 注入最后一个形参；`_` 显式插位；命名已占用末参 → `PipeArgConflict`。
+4. **可读性**：调用点写参数名，减少位置错；方法 `self` 隐式绑定。
+5. **现场**：P7 代码 + `state_machine`。
 
-**兜底话术**：「`SwitchNoMatch` 模板在 `V2-contract.md` §8 错误总表。」
+**兜底**：「`docs/spec/syntax.md` §33；`V2-contract.md` §7。」
 
 ---
 
-### Q9 ★★ 「命名实参为什么只支持用户函数，内置函数为什么不支持？」　（概率：高｜杀伤力：中）
+### Q9 ★ 「LFZ 的语言长处，用一句话说？」　（概率：中｜杀伤力：中）
 
 **答案要点**：
-1. **内置签名是固定表**：79 个内置是 data-last 约定，参数名不是公开 API；一旦支持命名，就要把每个内置的形参名冻结成契约，成本和破坏面都大。
-2. **用户函数才是 Agent 常写错的地方**：`greet("LFZ", greeting: "Hello")` 直接消除位置错位；lambda/方法同样支持（方法 `self` 隐式绑定）。
-3. **内置拒绝是显式错误**：`range(3, step: 1)` → `TypeError: 内置函数 range 不支持命名参数`，不会静默忽略。
-4. **绑定规则写死**：位置实参全在前；命名按精确名字绑定；未知/重复/缺参 → `TypeError`；`self:` → `SyntaxError`；形参重名 → `SyntaxError`。
-5. **管道交互**：`x |> f(...)` 注入最后一个形参；`_` 只能作位置实参且只在管道 RHS；命名已占用末参 → `PipeArgConflict`；`_` 撞命名 → `DuplicateParam`。
+1. **万物皆值**：`int/string/array/struct/function` 都是一等值。
+2. **值皆可流**：`|>` data-last，把数据穿过 filter/map/reduce。
+3. **一种结构，两种面孔**：struct 同时是对象和字典，同源存储。
+4. **错误是数据**：`attempt` 返回 Result；`assert` 致命、`check` 非致命。
+5. **无魔法**：无 truthiness、无隐式转换、i64 溢出即错。
 
-**兜底话术**：「绑定算法在 `V2-contract.md` §7.2；文法在 `syntax.md` §33.1。」
+**兜底**：「P8；`docs/spec/semantics.md`；`docs/guide/reference.md`。」
 
 ---
 
-### Q10 ★ 「命名实参与管道 `|>`、`_` 占位怎么交互？会不会出现两个值抢同一个形参？」　（概率：中｜杀伤力：高）
+## 3. 测试与性能
+
+### Q10 ★★ 「248 是怎么来的？旧 229 零回归是什么意思？」　（概率：高｜杀伤力：高）
 
 **答案要点**：
-1. **有 `_`**：parser 把管道左值替换到 `_` 的位置，`pipe=None`，之后按普通位置实参绑定；`_` 与命名撞同一形参 → `DuplicateParam`。
-2. **无 `_`**：目标 = 最后一个形参，AST 记 `CallNamed.pipe = Some(PipeInjection::LastParam(x))`；该形参已被位置或命名占用 → `PipeArgConflict`；零个形参 → `ArgCount`。
-3. **求值/绑定顺序不同**：值按 callee → 位置 → pipe → 命名求值；绑定按位置 → 命名 → pipe。所以命名占用末参时是 `PipeArgConflict`。
-4. **纯位置 `Call`（无命名）** 仍走 v1：左值追加到 `args`；欠参报 `ArgCount`。
-5. **`_` 边界**：只能出现在管道 RHS 调用的位置实参位，不能穿 lambda，不能作命名值。
+1. **248**：47 个 `tests/lfz/*.lfz` + 29 个 `tests/csv/*.lfz` + 172 条 `cases.json`；3 条 `attach` 不重复计数。
+2. **旧 229 零回归**：229 个旧 path 全在；228 条 verdict 不变；唯一 `test_dump` 从旧 `;;` 的 ERROR → PASS。
+3. **新增 19**：4 个正向（enum/enum_import/switch/named_args）+ 15 条解析期负例，全部 PASS。
+4. **golden**：`test_dump` 581 B、`test_switch` 35 B、`test_enum_import` 24 B 逐字节一致。
+5. **现场**：`dist\lfz.exe test --json` 一条命令 248/248。
 
-**兜底话术**：「管道注入规则在 `V2-contract.md` §7.1–7.2；验收 T24/T25。」
+**兜底**：「P10；`tests/REPORT.md`；`tests/coverage-matrix.md`；`tests/evidence/2026-12-04-v2/`。」
 
 ---
 
-### Q11 ★★ 「825/248 怎么来的？旧 229 零回归到底是什么意思？」　（概率：高｜杀伤力：高）
+### Q11 ★ 「测试覆盖到什么程度？哪些测不到？」　（概率：高｜杀伤力：高）
 
 **答案要点**：
-1. **825 Rust**：串行 `--test-threads=1` 与默认并行各 **825 passed / 0 failed**，exit 0；分项 lib 618、bin 68、cli 32、cli_t12 12、cli_t14 12、cli_t16b 7、cli_t16c 5、cli_t17 9、cli_t18a 6、cli_t18b 3、cli_t20 7、cli_t21 5、test_runner 15、unit 26。
-2. **248 黑盒**：47 个自动发现 `tests/lfz/*.lfz` + 29 个 `tests/csv/*.lfz` + 172 条 `cases.json`；3 条 `expect.stdout` attach 不重复计数。
-3. **旧 229 零回归**：229 个旧 path 全部存在（missing=0）；228 条 verdict 不变；唯一变化是 `tests/lfz/test_dump.lfz` 从旧 `;;` 的 **ERROR → PASS**，这是按 V2 重写的设计变化，不是回归。
-4. **新增 19**：4 个正向（enum/enum_import/switch/named_args）+ 15 条解析期负例；全部 PASS。
-5. **证据**：`V2-candidate-02.md` §2/§4、`V2-blackbox.md` §5、`tests/evidence/2026-12-04-v2/`；候选 02 的前后 SHA 一致。
+1. **覆盖到的**：248 黑盒；79 builtin；13 错误类；CLI/REPL/fmt；V2 负例覆盖 `;`/enum/switch/命名实参。
+2. **黑盒只断言错误类**：精确消息文本、span、`;` 日志逐字节、REPL 跨 cell 由 Rust 单测/CLI e2e/现场实跑补充。
+3. **不可断言项**：`input()` 端到端、traceback 折叠、`--json` 字段逐字符；报告 §6 明列。
+4. **边界**：hidden/黑盒不是穷尽证明；旧 229 对比是 path/verdict 级。
+5. **结论**：248 是当前候选回归证据，不是“所有输入都正确”。
 
-**兜底话术**：「逐例 path/verdict 与旧 229 对比已归档在 `docs/reports/V2-candidate-02.md` §3 与 `tests/evidence/2026-12-04-v2/`（候选 01/02 历史证据）；当前口径以 `V2-candidate-02.md` 为准。」
+**兜底**：「`tests/REPORT.md` §6；`tests/coverage-matrix.md`。」
 
 ---
 
-### Q12 ★★ 「V2 R304 两窗 16/19 是什么意思？为什么不是 19/19？」　（概率：高｜杀伤力：高）
+### Q12 ★★ 「性能到底怎么样？LFZ 比 Python 快还是慢？」　（概率：高｜杀伤力：高）
 
 **答案要点**：
-1. **两窗都是 16 PASS / 19**：主窗 A 是 16 PASS / 0 ENV / 3 FAIL（`array_builtins 1000`、`struct_small 16`、`struct_small 64`）；确认窗 B 是 16 PASS / 2 ENV / 1 FAIL（`numeric_loop 100000`）。
-2. **没有任何一项在两窗均 FAIL**：A/B 的失败项互不重合，更像窗口内负载/启动波动，而不是候选 02 的稳定回归；但绝对门槛仍按原规则判 FAIL/ENV，**不能放宽阈值**。
-3. **两项重点回归已修复**：`struct_small 4` 候选 01 19.5493 FAIL → 候选 02 A 18.1542 / B 17.7606 PASS；`string_map 8000` 候选 01 23.3136 FAIL → 候选 02 A 22.3275 PASS / B 22.7573 ENV（余量仅 0.2 ms 级，不能称稳定通过）。
-4. **R304 仍 OPEN**：两窗均 16/19，**不能宣称 19/19 或 V2 全面提速**；`struct_ops 8000` A/B 25.5821/22.1309 ms，30% 目标 PASS，但比 T30 的 17.9315 ms 慢，不宣称回到 T30 水平。
-5. **证据边界**：作者自测，不是独立验收；两窗 old noop 16.49–16.54 ms，高于原 noop 线 16.307；需要 verifier 在更安静窗口独立复算。
+1. **6 对基准 × 3 规模 = 18/18**：每轮 LFZ/Python stdout 逐字节一致，exit 0。
+2. **启动**：LFZ **11.615 ms** vs Python **52.798 ms** → **4.54×**。
+3. **总耗时**：LFZ 快 **14/18**；短负载主要吃启动优势。
+4. **纯计算**：扣除启动后多数更慢；最差 `fib28` net **9.21×**、`function 1M` **2.70×**、`numeric 1M` **1.56×**；`array_builtins` 总耗时最好（0.217–0.618）。
+5. **诚实**：不宣称全面领先，也不宣称全面落后。
 
-**兜底话术**：「逐项表、两窗说明与 `REQUIRES_INDEPENDENT_REVIEW` 在 `V2-performance-final.md` §4–§6/§8。」
+**兜底**：「P11；`docs/reports/V2-python-comparison.md` §1/§5/§6。」
 
 ---
 
-### Q12B ★★ 「V2 T25 微基准：numeric/map 修复了吗？recursion/noop 呢？」　（概率：高｜杀伤力：高）
+### Q13 ★★ 「R304 是不是 19/19？V2 是不是全面提速？」　（概率：高｜杀伤力：高）
 
 **答案要点**：
-1. **numeric/map 已修复**：`numeric_while` 候选 02 **0.9204**（1/7 变慢；候选 01 1.1125 / 7/7）；`map_callback` **0.9923**（4/7；候选 01 1.1632 / 7/7）——回到 parity/更快。
-2. **仍有残余**：`recursion` **1.1844**（6/7 变慢）；`noop` **1.1880**（5/7，启动/更大二进制）；`empty_while` 1.0978（5/7）；`for_loop` 1.0168（3/7，parity）。
-3. **范围成本仍在**：高写入循环 ranged/plain 1.22–1.44，7/7；说明每次写入一次键查找 + 一次值 clone 的日志成本没有消失。
-4. **O(k) 不能称严格线性**：k=1000 1.1332、k=4000 1.6847、k=8000 1.7129（+83.091 ms）；k≥4000 均 7/7，k=8000 仍超线性。
-5. **结论**：候选 02 修复了主要回归（numeric/map），但 recursion/noop/有范围高写入/O(k) 仍有可测成本；**不能说 V2 全面提速**。
+1. **不是**。R304 **OPEN**；两完整窗均 **16/19**（A 16 PASS/0 ENV/3 FAIL；B 16 PASS/2 ENV/1 FAIL）。
+2. **无一项两窗均 FAIL**：A/B 失败项互不重合；`struct_small 4` 已修复，`string_map 8000` 仅 A 窗 PASS、B 窗 ENV（余量 0.2 ms 级）。
+3. **不宣称 19/19 或全面提速**；`struct_ops 8000` A/B 25.58/22.13 ms，30% 目标 PASS，但比 T30 17.93 ms 慢。
+4. **环境**：两窗 old noop 16.49–16.54 ms，高于原线 16.307；需 verifier 更安静窗口独立复算。
+5. **T30 CSV 1M 498.9 vs 1844.8 ms** 是 T30 历史证据，不是 V2 通用吞吐。
 
-**兜底话术**：「T25 逐项表在 `V2-performance-final.md` §7；旧候选对照同表。」
+**兜底**：「P11/P17；`V2-performance-final.md` §1/§8；`README.md` 性能口径。」
 
 ---
 
-### Q13 ★★ 「V2 有没有做 Agent 对照？T30 的 4/4 全对能说明 V2 新语法有收益吗？」　（概率：高｜杀伤力：高）
+### Q14 ★ 「T30 CSV 的 3.7–6.3× 还能用吗？」　（概率：中｜杀伤力：中）
 
 **答案要点**：
-1. **没有**。V2 新语法（`;` 范围/enum/switch/命名实参）**尚未做 Agent 对照**；候选 02 的冻结范围不含 Agent 测评。
-2. **T30 的 4/4 是记录解构的对照**：4 会话 PASS、每会话 21/21、误用 0、首跑 4/4；OLD 2/2 与 NEW 2/2 全对，所以结论是「新增语法，未证实 Agent 防错收益」。
-3. **不能把 T30 结果外推到 V2**：任务、材料、语法、候选都不同；N=4、单模型、并发/顺序未控、token 超 32k，本身也没有统计显著性。
-4. **V2 的 Agent 友好性是设计论证，不是实测收益**：显式调试范围、enum 替代魔法字符串、switch 无贯穿、命名实参减少位置错——这些是设计动机，需后续对照验证。
-5. **答辩口径**：V2 语法「已交付、已通过 825/248」；**收益「未证实」**，不包装。
+1. **只是 T30 历史证据**：LFZ native `csvGroupSum` vs Python stdlib 循环，比较整任务延迟，不是通用解释吞吐。
+2. **数字**：1M 498.906 vs 1844.824 ms（L/P 0.2704，快 3.70×）；峰值约 5.7 vs 15.7 MiB。
+3. **边界**：只有 64 个分组；高基数/任意 callback 未测；仅 Windows 同宿主。
+4. **V2 未重跑 CSV 窗口**；P11 只引用历史，不冒充 V2 性能。
+5. **R304 另算**：两窗 16/19 OPEN。
 
-**兜底话术**：「T30 结果在 `T30-agent-eval-results.md`；V2 Agent 对照列为后续工作第 2 项。」
+**兜底**：「`T30-performance.md` §2/§4/§7。」
 
 ---
 
-### Q14 ★ 「候选 02 的 SHA 怎么核对？现场怎么防止跑错二进制？」　（概率：中｜杀伤力：中）
+## 4. 指南、应用与交付
+
+### Q15 ★★ 「人向和 AI 指南真的同步 V2 了吗？」　（概率：高｜杀伤力：高）
 
 **答案要点**：
-1. **路径/字节/SHA/版本**：`dist\lfz.exe`（V2.0.0 发布产物），**1,488,384 B**，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`，`--version` = `lfz 2.0.0`。
-2. **核对命令**：`Test-Path` + `Get-FileHash -Algorithm SHA256` + `--version`；SHA/版本不符就停止，改用 U 盘备份或预录输出。
-3. **来源一致**：候选 02 是当前工作树的固定字节；构建后 28 项源码清单 0 变化。
-4. **不是发布产物**：候选 02 是本地固定副本；V2 分支尚未合并/打标签，v1.4.0 tag 保持不动。
-5. **演示纪律**：不现场重编、不混用 T30 候选 02；T30 数字只在 PPT 历史页引用。
+1. **已同步**：`docs/guide/` 17 篇、README、`.opencode/skills/lfz-programming/**` 当前段覆盖调试范围/enum/switch/命名实参（候选 02/825/248）。
+2. **人类示例**：69 个（66 exit0 + 3 预期失败）；V2 示例与候选 02 对齐。
+3. **AI 示例**：7 个示例 + 24 个负例；SKILL 含 #42、13 错误类、21 条陷阱、79 内置 data-last。
+4. **权威**：`docs/spec/` 5 文件是唯一权威；指南只讲解不定义新语法。
+5. **check**：只解析不求值；错误/限额/结构化错误都有说明。
 
-**兜底话术**：「候选、源码清单与构建日志在 `docs/reports/V2-candidate-02.md` §3。」
+**兜底**：「P12；`V2-human-guide-evidence.md`；`V2-skill-evidence.md`；`SKILL.md`。」
 
 ---
 
-### Q15 ★ 「V2 加了这么多语法，错误类是不是变多了？还是 13 类吗？」　（概率：中｜杀伤力：中）
+### Q16 ★ 「AI 指南怎么证明 Agent 真能用？」　（概率：中｜杀伤力：高）
 
 **答案要点**：
-1. **仍然 13 类**，V2 明确不新增错误类（I7）。enum 缺成员复用 `FieldError`；switch 无匹配/重复 case 复用 `ValueError`；命名实参错误复用 `TypeError`/`SyntaxError`。
-2. **新增的是错误变体/消息**，不是类：例如 `EnumRebind`、`ImportRebind`、`DuplicateParamName`、`SelfNamedArg`、`SwitchNoMatch`、`DuplicateCaseValue` 等都是现有类下的消息。
-3. **`--json` 错误集合不变**：类名/字段结构沿用 v1；方便既有工具链。
-4. **解析期 vs 运行期**：`;`/enum/switch/命名实参的语法错是 `SyntaxError`（无 Traceback 头）；enum 重绑定、switch 类型错等是运行期 `TypeError`/`ValueError`（有 Traceback）。
-5. **严格性**：`;` 不独占行、`;;`、范围未闭合、enum 非顶层、switch default 不在最后、命名实参位置错，都有明确消息与 span。
+1. **实测闭环**：app-dev 只凭 SKILL 从零写出 sortviz；DEV_RECORD 567 行逐轮记录提示词/结果/调整。
+2. **可交叉验证**：应用 `dist\lfz.exe run app\sortviz.lfz` exit 0；16/16 自检；150 次属性测试 0 失败。
+3. **失败也记录**：唯一会致错的未定义变量 `stHead` 被 §8 自检清单在运行前拦下。
+4. **AI 示例**：7 示例 + 24 负例；机械替换陷阱写进 SKILL。
+5. **V2 Agent 对照未跑**：不宣称 V2 防错收益；T30 4/4 只是历史负结论。
 
-**兜底话术**：「错误模板总表在 `V2-contract.md` §8；13 类清单在 `SKILL.md` §2。」
+**兜底**：「P13；`app/DEV_RECORD.md` §3/§4/§8；`app/README.md`。」
 
 ---
 
-### Q16 ★ 「V2 破坏兼容吗？旧 `;;` 程序怎么办？」　（概率：高｜杀伤力：中）
+### Q17 ★★ 「Agent 应用满足 ≥200 行吗？功能完整吗？」　（概率：高｜杀伤力：高）
 
 **答案要点**：
-1. **是破坏性版本**：v2.0.0 删除旧 `;;`/`Dump`，`;` 重新定义为调试范围，`switch`/`enum` 成为保留字；这是有意的语言身份迭代。
-2. **旧 `;;` 程序需要迁移**：把 `;;` 改成独占一行的 `; … ;` 范围；如果只是想打印变量，就在范围内把变量写到日志，或直接 `print`。
-3. **迁移面已盘点**：测试集已全面重写；旧 229 中只有 `test_dump` 按设计变 PASS；`app`/`examples` 里仍有旧 `;;` 注释/示例，属待迁移面（V2 报告 §5 已披露）。
-4. **不保留双语义**：同时支持 `;;` 和 `;` 会让调试语义分叉，Agent 更容易混；我们选择一次性切换并写清迁移规则。
-5. **兼容性边界**：值模型、错误类、79 内置、记录解构/CSV 不变；模块、CLI、REPL 入口不变。
+1. **sortviz.lfz 370 行**，5 种排序、字符画、seed 可复现；远超 200 行。
+2. **16/16 自检**；150 次属性测试 0 失败；`assert` 与内置 `sort()` 对比校验。
+3. **V2 迁移**：旧 `;;` 改显式 `print`；A1 引用语义保留；V2 golden 重建。
+4. **订单应用**：155 行、15/15、26 B JSON；作为 CSV/记录解构补充。
+5. **DEV_RECORD 567 行**：6 轮迭代，逐条记录 SKILL 决策。
 
-**兜底话术**：「迁移清单在 `V2-contract.md` §11；旧 `;;` 残留清单在 `V2-blackbox.md` §5.4。」
+**兜底**：「P13；`app/README.md`；`app/DEV_RECORD.md`；`verify_sortviz.py`。」
 
 ---
 
-### Q17 ★ 「spec 文件头写 v2.0.0，任务/报告又说 v2.0.2，到底哪个版本？」　（概率：中｜杀伤力：中）
+### Q18 ★ 「8 项提交物、Git 历史、发布状态？」　（概率：高｜杀伤力：中）
 
 **答案要点**：
-1. **目标版本是 v2.0.0**；`v2.0.2` 是**规范修订号**，记录评审闭合过程中的增补（P0 管道+named AST、P1 12 项、迁移清单等）。
-2. **文件头保留 v2.0.0**，正文用 `（v2.0.1）`/`（v2.0.2）` 标注修订点；这是「目标版本 + 修订号」两层口径，不是两个不同语言。
-3. **候选 02 对应 v2.0.2 规范**：core/runtime 按修订后的 `V2-contract.md` 实现，825/248 是这份规范的实现证据。
-4. **答辩口径**：说「V2，规范修订到 v2.0.2」最准确；不要把它说成 v2.0.2 正式发布版。
-5. **未发布**：V2 分支未合并/未打标签；v1.4.0 tag 保持不动。
+1. **8 项全在**：spec、src、tests、reports、guide+SKILL、app+DEV_RECORD、.git、PPT；P16 逐项 ✅。
+2. **Git**：branch `v2-language-identity`；annotated tag **v2.0.0**（tag 对象 `2a74af32…`，peel `e9b4519`）；已 push origin。
+3. **dist**：`dist\lfz.exe` = 候选 02，1,488,384 B，SHA `7088db02…fbd39`，`lfz 2.0.0`。
+4. **回归**：248/248、16/16、15/15；825 是 2026-12-04 verifier 重跑。
+5. **不写团队流水账**：Git 历史在 `.git/`，答辩只报 tag/dist/回归。
 
-**兜底话术**：「修订记录在 `V2-contract.md` 头部与 ADR；`PROJECT_STATE.md` 有 v2.0.2 的评审闭合记录。」
+**兜底**：「`README.md` 顶部；`docs/reports/delivery-checklist.md` V2.0.0 节。」
 
 ---
 
-### Q18 ★ 「enum 能跨模块导入吗？为什么 `case m.E.M` 不行？」　（概率：中｜杀伤力：高）
+## 5. 现场与边界
+
+### Q19 ★★ 「现场演示跑哪几条？失败怎么办？」　（概率：高｜杀伤力：高）
 
 **答案要点**：
-1. **能导入**：`import` 模块后，枚举作为模块级绑定导出；`let E = m.E` 后可以 `E.Member` 访问。
-2. **不能直接 `case m.E.M`**：`case` 常量文法只到 `IDENT.IDENT`（两段）；三段会报 `SyntaxError: case 值必须是常量`。
-3. **`case m.E` 也不行**：两段基名是命名空间 struct，不是 enum，运行期报 `TypeError`（`CaseBaseNotEnum`）。
-4. **正确写法**：先 `let E = m.E`，再 `case E.Member`；这是明确的文法边界，不是实现漏洞。
-5. **测试覆盖**：`test_enum_import.lfz` 覆盖导入 enum + 模块顶层 debug 日志 + export。
+1. **6–7 条**：`--version`、`lfz test --json` 248、`debug_scope_story`、`state_machine`、`tic_tac_toe`（1/4/2/5/3）、`sortviz`、GUI Studio。
+2. **全部用 `dist\lfz.exe`**，不依赖 Temp 候选副本。
+3. **预期输出**：P15 已列；`debug_scope_story` 日志不是错误；井字棋 `X 获胜！`。
+4. **失败回退**：切预录输出/截图；不现场改解释器；GUI 无显示改 CLI demo。
+5. **时间**：现场演示 3–4 分钟，必须保留 248 + 一个 V2 demo + sortviz。
 
-**兜底话术**：「导入枚举规则在 `syntax.md` §32.3；测试在 `tests/lfz/test_enum_import.lfz`。」
+**兜底**：「P15；`demo-script.md` §1/§5。」
 
 ---
 
-### Q19 ★ 「调试范围在 REPL、`-e`、`check` 下怎么表现？」　（概率：中｜杀伤力：中）
+### Q20 ★★ 「还有哪些没做到？不要夸大。」　（概率：高｜杀伤力：高）
 
 **答案要点**：
-1. **REPL**：未闭合 `;` 并入 `probe_repl_input` 的 `Incomplete` 判定，继续 `...>`；**一个范围不能跨 cell**；EOF 时仍未闭合 → `SyntaxError`，该 cell 不执行。
-2. **`-e`/stdin**：整段文本是一个程序；范围可跨物理行；未闭合 → `SyntaxError`；伪文件名 `<command>`/`<stdin>`。
-3. **`check`**：只解析不求值，零输出、不记录；`check` 通过只代表前端通过。
-4. **`--json`**：调试日志走 stderr，stdout 仍是单行 JSON；现场实测 stdout `{"ok":true}`，日志/print 在 stderr。
-5. **通道**：与 `print` 相同（stdout；`--json` 下 stderr）；写失败 → `IOError`，span = 闭合 `;`。
+1. **R304 OPEN**：两窗 16/19；不宣称 19/19 或全面提速。
+2. **825**：2026-12-04 verifier 独立重跑；本次 2026-12-06 环境无 Rust，未复跑。
+3. **V2 Agent 对照未跑**；T30 4/4 是历史负结论，未证实收益。
+4. **Linux/macOS 未复跑**；`exec/httpRequest` 仅 Windows。
+5. **性能计时为 2026-12-04 历史**；PPT 未视觉目检/PDF。
+6. **但功能 GO**：248/248、16/16、15/15、指南/示例实测。
 
-**兜底话术**：「入口模式在 `syntax.md` §31.7；`--json` 通道在 `V2-contract.md` §4.5。」
+**兜底**：「P17；`README.md`；`V2-final-verification.md`。」
 
 ---
 
-### Q20 ★ 「调试范围对性能影响多大？会不会拖慢正常程序？」　（概率：中｜杀伤力：高）
+### Q21 ★ 「GUI 是不是 LFZ 原生？为什么用 Tkinter？」　（概率：中｜杀伤力：中）
 
 **答案要点**：
-1. **无活动范围零分支**：写入路径只做一次「栈顶是否 Barrier」判断；没有 Region 时不压/不弹 Barrier，`format!` 不在热路径。
-2. **标签预计算**：`block L:C` 由 parser 生成 `Block.label`，`fn 名`/`fn <anonymous>` 在 Closure/UserFn 创建时缓存，`top` 是静态 `Arc<str>`；运行期只 `Arc::clone`，不分配。
-3. **有范围时（T25 实测）**：每次写入一次键查找 + 一次值 clone；高写入循环 ranged/plain：`numeric_while` 1.4431（+32.027 ms）、`for_loop` 1.2224（+18.433 ms）、`empty_while` 1.2585（+13.881 ms），均 7/7 变慢；低写入 recursion/map 在噪声内。
-4. **步数**：`DebugScope` 本身不 `poll`，打印不扣步（A1 透明）。
-5. **诚实边界**：无活动范围 T25 的 numeric/map 已回到 parity（0.9204/0.9923），但 recursion 1.1844、noop 1.1880 仍有残余；k=8000 1.7129（+83.091 ms），**不能宣称严格 O(k) 或零开销**。
+1. **不是原生 GUI**：LFZ 是终端脚本语言，没有原生 GUI 库。
+2. **Tkinter 只是宿主**：窗口/列表/按钮负责交互；每个 demo 仍由 `dist\lfz.exe` 执行。
+3. **业务逻辑在 LFZ**：游戏规则、状态机、CSV 聚合、调试范围都在 `examples/demos/*.lfz`。
+4. **演示**：选井字棋，输入 `1/4/2/5/3`，应看到 `X 获胜！`；截图 `app/gui/screenshot.png`。
+5. **边界**：GUI 不是评分项主体；评分项 5 看 sortviz/DEV_RECORD。
 
-**兜底话术**：「性能设计在 `V2-contract.md` §4.6；实测在 `V2-performance-final.md` §7。」
-
----
-
-### Q21 ★ 「V2 测试覆盖到什么程度？哪些没覆盖？」　（概率：高｜杀伤力：高）
-
-**答案要点**：
-1. **覆盖到的**：825 Rust（串行/并行）、248 默认黑盒、旧 229 零回归、T30 CSV 扩展 56/56、应用 202/202 + 订单 15/15；V2 负例覆盖 `;`/enum/switch/命名实参的语法/运行期错误面。
-2. **不可黑盒断言的**：精确错误消息文本、span、`;` 日志的逐字节格式、REPL 跨 cell、`--json` 字段逐字符等，由 Rust 单测/CLI e2e/现场实跑补充；黑盒只断言错误类。
-3. **没覆盖的**：V2 性能/R304（未重跑）、V2 Agent 对照（未做）、Linux/macOS（未复跑）、高基数 CSV 内存、导入 enum 的三段 case（明确报错，不作为支持面）。
-4. **证据边界**：hidden/黑盒不是穷尽证明；旧 229 对比是 path/verdict 级，不是逐字节重跑。
-5. **结论**：825/248 是「当前候选的回归证据」，不是「所有输入都正确」的证明。
-
-**兜底话术**：「黑盒覆盖矩阵在 `tests/coverage-matrix.md`；V2 报告在 `V2-blackbox.md` §9。」
+**兜底**：「P14；`app/gui/README.md`；`examples/demos/README.md`。」
 
 ---
 
-### Q22 ★ 「为什么删掉 `;;` 而不是保留兼容？旧用户怎么办？」　（概率：中｜杀伤力：中）
-
-**答案要点**：
-1. **语义冲突**：旧 `;;` 是变量 dump，新 `;` 是范围日志；两套并存会让「调试」有两种完全不同的行为，Agent 更容易混。
-2. **版本策略**：v2.0.0 是破坏性版本，明确删除 `;;`；迁移规则写进 spec，测试集重写，旧 229 逐条对比。
-3. **迁移路径**：把 `;;` 改成 `; … ;` 范围；需要变量值时在范围内写 `x = x` 或直接 `print`；旧示例/注释的残留已列为待迁移面。
-4. **代价**：旧程序不能直接跑；这是有意的取舍，不是遗漏。
-5. **收益**：调试范围有明确的开/关、作用域标签、A1 透明性和 Barrier 边界，语义更可预测。
-
-**兜底话术**：「迁移清单在 `V2-contract.md` §11；旧 `;;` 残留清单在 `V2-blackbox.md` §5.4。」
-
----
-
-### Q23 ★ 「命名实参缺参、重复、未知名分别怎么报？会不会静默补 nil？」　（概率：中｜杀伤力：中）
-
-**答案要点**：
-1. **未知名** → `TypeError: 函数 greet 没有名为 'unknown' 的参数`。
-2. **重复指定**（同一形参被位置+命名，或两个命名）→ `TypeError: 参数 'x' 被重复指定`；`_` 撞命名 → `DuplicateParam`。
-3. **缺参** → `TypeError: 函数 name 期待 n 个参数，得到 m；缺少：{names}`（仅在有命名实参时带「缺少」列表；纯位置调用保持旧消息）。
-4. **不会静默补 nil**：所有未绑定形参都必须在调用点给出；没有默认值机制（当前不支持）。
-5. **`self:`** → `SyntaxError`（不是 TypeError）；方法 `self` 隐式绑定，不计入 `n`。
-
-**兜底话术**：「绑定算法与消息在 `V2-contract.md` §7.2、§8。」
-
----
-
-### Q24 ★ 「enum 不可变，那能被同名 `let`/`fn` 遮蔽吗？遮蔽后 `E.M` 怎么解析？」　（概率：低｜杀伤力：中）
-
-**答案要点**：
-1. **可以遮蔽**：enum 名是普通模块级绑定，可被同层 `let`/`fn`/`struct` 后声明遮蔽（沿后槽遮蔽）。
-2. **遮蔽后按新绑定解析**：`E.M` 走新绑定；如果新绑定不是 enum，运行期报 `TypeError`（`CaseBaseNotEnum`/成员访问错误）。
-3. **`E = 1` 只在对 enum 绑定赋值时报 `EnumRebind`**；已被遮蔽时按新绑定的规则。
-4. **成员本身永远不可变**：`E.M = ...` → `TypeError: 枚举 'E' 的成员不可修改`。
-5. **建议**：不要用同名变量遮蔽 enum；需要别名时用不同名字。
-
-**兜底话术**：「重声明/遮蔽规则在 `syntax.md` §32.3。」
-
----
-
-## 2. T30 历史证据（性能/R304/Agent，不能冒充 V2）
-
-### Q25 ★★ 「T30 CSV 3.7–6.3 倍，是不是说明 LFZ 解释器比 Python 快？」　（概率：高｜杀伤力：高）
-
-**答案要点**：
-1. **不是**。LFZ 侧是 **native `csvGroupSum` + `jsonStringify`**；Python 侧是 **stdlib `csv.DictReader` + 用户层循环 + `json`**。比较的是**整任务延迟**，不是通用解释吞吐。
-2. **数字**：T30 窗口 `T30-CSV-20261203-04`，10k **14.632 / 92.120 ms**（0.1588，快 6.30×）、100k **57.483 / 250.512 ms**（0.2295，快 4.36×）、1M **498.906 / 1844.824 ms**（0.2704，快 3.70×）；峰值约 **5.7 vs 15.7 MiB**。
-3. **公平性**：两侧都是整进程（含启动/读/解析/聚合/JSON/退出），同机同 cwd、显式 argv、无 shell 管道；54/54 正式 + 6 预热 + 54 启动，全部 exit 0 / stderr 0 B。
-4. **边界**：只有 64 个分组；未测 LFZ 手写 `csvRead`+循环、高基数/任意 callback、Linux。
-5. **V2 状态**：这是 **T30 候选 02** 的历史证据；**V2 候选 02 尚未重跑 CSV 窗口**（只重跑了 R304/T25），不能拿这页说 V2 CSV 性能。
-
-**兜底话术**：「完整表格、口径与失败窗口见 `T30-performance.md` §2/§4/§7。」
-
----
-
-### Q26 ★★ 「T30 CSV 内存为什么能稳定在 5.7 MiB？高基数也稳定吗？」　（概率：中｜杀伤力：高）
-
-**答案要点**：
-1. **只对当前 64 组输入成立**：LFZ 峰值中位 5.63–5.75 MiB，Python 15.70–16.02 MiB；输入从 10k 到 1M（100×）几乎不变，因为 `csvGroupSum` 不保留历史行，只保留标题/当前记录/分组键与合计。
-2. **不能推广到任意高基数**：本窗口只有 64 个不同分组；分组键/合计表会随组数增长。
-3. **`csvRead` 是全量物化**：整个文件结果都在内存，空间随文件增长；不要把它当流式 API。
-4. **负控证明采样器有效**：64 MiB 触碰/释放负控 `peak 79,892,480 B > current 12,394,496 B`，marker 存活。
-5. **V2 状态**：T30 历史；V2 未重跑内存窗口。
-
-**兜底话术**：「内存表、负控与边界见 `T30-performance.md` §4.3/§5.3/§9。」
-
----
-
-### Q27 ★★ 「R304 19/19，是不是所有负载都比旧版本快？」　（概率：中｜杀伤力：高）
-
-**答案要点**：
-1. **不是**。19/19 是**原绝对门槛**通过，不等于每项都比 `old/t12` 快。报告逐项披露：`noop` 10.9574 ms vs old 9.2892 / t12 10.4964（慢 17.96% / 4.39%）；`numeric_loop 100k` 35.3770 ms vs old 28.3187 / t12 25.9397（慢 24.92% / 36.38%）；`struct_small 4` 也慢于两者。
-2. **达标项**：`struct_ops 8000` **17.9315 ms**，上限 62.62186 ms（before 89.4598，**-79.9558%**）；`string_ops 8000` 25.0898 ms；532 正式 + 152 预热全部 exit 0 / oracle / stderr 0。
-3. **协议独立**：R304 是 LFZ `old/t12/new` 三基线，**不含 Python**；CSV 窗口是另一协议，不能互相替代。
-4. **诚实边界**：t12 冻结输入从父项目只读复制，run 副本仅改 3 处路径；作者自测 + verifier 独立复算；离线数据不能自证外部时钟。
-5. **V2 状态**：这是 **T30 候选 02** 的 R304；V2 候选 02 已另跑两窗 **16/19、R304 OPEN**（见 Q12），不能把 T30 的 19/19 或 17.93 ms 说成 V2 性能。
-
-**兜底话术**：「逐项表与回归披露见 `T30-R304-revalidation.md` §4–5；独立复算 `T30-R304-audit.md`。」
-
----
-
-### Q28 ★★ 「Agent 对照 4/4 全对，为什么结论是“未证实收益”？是不是实验失败了？」　（概率：高｜杀伤力：高）
-
-**答案要点**：
-1. **结果**：4/4 会话 PASS，每会话 hidden **21/21**（10 CSV + 11 函数层），字段误用 **0**，首跑 **4/4**；**OLD 2/2 与 NEW 2/2 全对**。
-2. **所以没有观察到差异**：记录解构（NEW）相对旧字段访问（OLD）没有表现出防错优势；按协议结论必须是 **“新增语法，未证实 Agent 防错收益”**，不判亮点通过。
-3. **N=4 个案**：2 任务 × 2 条件，没有重复试验、没有统计显著性/置信区间/因果；不能外推为「所有 Agent 都会正确」或「防错率提升」。
-4. **必须披露的限制**：四会话并发执行，实际产品调用顺序 B-OLD 最先（抽签列表 ≠ 实际顺序）；四会话 input token 36,077–39,419 均超 32k，wrapper 未强制 token；4 份 transcript 是 raw export、不是合法 JSON。
-5. **V2 状态**：V2 新语法**尚未做 Agent 对照**；不能把 T30 的 4/4 说成 V2 收益。
-
-**兜底话术**：「结果 `T30-agent-eval-results.md` §5–6；独立审计 `T30-agent-eval-audit.md`（数据 GO、负结论成立）。」
-
----
-
-### Q29 ★ 「T29 的 15.2285 ms 和 T30 的 17.9315 ms，为什么不一样？是不是退化了？」　（概率：中｜杀伤力：高）
-
-**答案要点**：
-1. **不是同一窗口/同一候选**：15.2285 ms 是 T29 候选（`f0d483f7…a4ed9`）在 T29 窗口的结果；17.9315 ms 是 T30 候选 02（`E7C2CD40…A8194`）在 R304-20261203 的结果。
-2. **两个协议/两次测量**不能直接比较；T30 报告明确写「与 T29 的 15.2285 ms 不是同一窗口/同一候选，不能混用」。
-3. **T30 的判定**是原 R304 绝对门槛：17.9315 ≤ 62.62186 ms，PASS；不是「比 T29 慢就是退化」。
-4. **CSV 窗口**的 498.906 ms 又是另一协议（LFZ vs Python），与 R304 也不能混。
-5. **答辩口径**：每个数字带窗口/候选；跨窗口只讲趋势与边界，不做逐毫秒比较。V2 候选 02 已另跑 R304 两窗 16/19（OPEN）与 T25，仍不能与 T29/T30 逐毫秒比较。
-
-**兜底话术**：「`T30-R304-revalidation.md` §4.1 与 `T29-callback-frames.md` 分别记录两个窗口。」
-
----
-
-### Q30 ★ 「订单应用 15/15 是 V2 的吗？V2 删了 `;;` 订单还能跑吗？」　（概率：中｜杀伤力：高）
-
-**答案要点**：
-1. **15/15 是 T30 候选 02 的验收**；`verify.py` 的 `EXPECTED_SHA` 绑定 T30 候选 02，不是 V2 候选 02。
-2. **V2 候选 02 实跑 main 成功**：`& $lfz run app\t30_orders\main.lfz -- --input ... --output ...` → `wrote ... (3 region(s))`，输出 26 B `{"东":10,"南":3,"西":5}`，exit 0。
-3. **为什么还能跑**：订单应用没有依赖旧 `;;`；它用的是记录解构 + `csvRead`/`csvGroupSum`/`jsonStringify`，这些在 V2 保留。
-4. **不能混说**：V2 上跑通 main ≠ V2 通过 15/15；要等 `verify.py` 重新绑定 V2 候选并独立复验。
-5. **诚实口径**：T30 15/15 作历史；V2 只声明「main 实跑 26 B、exit 0」。
-
-**兜底话术**：「`app/t30_orders/README.md` / `T30-orders-review.md`；V2 复跑记录见本次 STATUS/JOURNAL。」
-
----
-
-## 3. 通用与过程问题
-
-### Q31 ★★ 「解释器最薄弱的环节是什么？」　（概率：中｜杀伤力：高）★
-
-**答案要点**：
-1. **运行时求值**：**无 resolver 的名字查链** + **每次调用新建帧/绑定参数名**——T29 只省掉了高阶回调的中间向量，通用调用仍有固定开销。`evaluator.rs` 是最大的单文件，复杂度集中。
-2. **平台能力不均**：`exec` 与 `httpRequest` 只有 Windows 后端；Linux 上返回 Unsupported。
-3. **V2 新增复杂点**：调试范围的 Barrier/记账、enum/switch 求值、命名实参绑定；虽然设计上零开销/局部化，但增加了求值器分支。
-4. **已知限制**：`fmt` 只做保真空白整理；控制台 emoji 显示未验收；错误消息文本/span 不作为黑盒断言的稳定面。
-5. **正确性侧很强**：825 Rust、248 黑盒、旧 229 零回归、订单 15/15、错误模型完整、端到端可用（Linux 为 T29 时点，V2 未复跑）。
-
-**兜底话术**：「瓶颈分析与路线在 `docs/reports/performance.md` §6；V2 设计在 `V2-contract.md` §4.6。」
-
----
-
-### Q32 ★★ 「为什么用 Rust 实现，却坚持只用标准库、不引任何第三方 crate？」　（概率：高｜杀伤力：高）
-
-**答案要点**：
-1. **用户拍板的约束**：实现语言与「仅用 std」由用户确认（D-011）；目标是把语言实现本身作为**可控、可审计**的交付物。
-2. **需要的能力 std 全覆盖**：动态值用 `enum Value`、可变复合类型用 `Rc<RefCell<...>>`、错误用 `Result<T, LfzError>`；词法/语法/求值、JSON、格式化、逐行读取、Windows 子进程/WinHTTP 后端都是自研。
-3. **收益**：`cargo build` 可复现、无供应链风险、评审可只读源码验证。
-4. **代价与取舍**：std 没有现成 HashMap 保序结构，struct 数据面仍以线性扫描/有序存储为主（性能债之一）；优化方案可用 std 实现，无需引库。
-5. **V2 的新约束**：标签 `Arc<str>` 是为了保持 `Program: Send/Sync`；这是 std 内的选择，不是引入外部库。
-
-**兜底话术**：「依赖决策在 `DECISIONS.md` 与 `PROJECT_STATE.md`，可查。」
-
----
-
-### Q33 ★★ 「14 个 AI agent 怎么协作？怎么保证不互相打架、不发生文件冲突？」　（概率：高｜杀伤力：高）
-
-**答案要点**：
-1. **唯一调度 + 单写者规则**：`team-lead` 是唯一用户接口与调度者，其余 13 名 agent 禁止互相调度；关键共享文件各自只有一个写者。
-2. **契约先行**：先由语言架构师冻结 `docs/spec/interface-contract.md`（AST/求值接口/错误模型），core-dev 与 runtime-dev 才能在同一契约下并行开发；契约变更必须先 ADR 后改文档。
-3. **双轨 TDD**：Rust 单元/集成测试归 core/runtime；LFZ 黑盒归 test-engineer，所有权分离。
-4. **决策留痕**：重大决策先请示用户，登记 **111 条 ADR**（`DECISIONS.md`），可追溯谁在何时因何做了什么决定。
-5. **证据文化**：声称「完成」必须附文件路径与命令结果；无证据不算完成。V2 还经历 core/runtime 双评审 **NO-GO→GO**，P0/P1 闭合后才实现。
-
-**兜底话术**：「协作宪法见项目根 `AGENTS.md`；全部决策见 `.opencode/team/DECISIONS.md`。」
-
----
-
-### Q34 ★ 「Linux 能跑吗？是不是只能在 Windows 上用？」　（概率：中｜杀伤力：高）★
-
-**答案要点**：
-1. **T29 已实测**：WSL2 Ubuntu 24.04.1 上 `cargo build --release` 成功；T29 时点 **693/726** 项 Rust 测试通过（33 项 Windows 专属不参与）；`lfz test` **182/182**；`sortviz` exit 0。
-2. **V2 未复跑**：候选 02 只在 Windows 实测；825/248 是 Windows 数据；Linux/macOS 未验证。
-3. **修复过真实跨平台问题**：`tests/cli_t18a.rs`、`cli_t18b.rs` 原先硬编码 Windows 夹具/路径，Linux 上 6 项失败；加 `#![cfg(windows)]` 后 Windows 侧断言一条不少，Linux 侧 693/693。
-4. **明确边界**：`exec` 与 `httpRequest` 是 Windows 后端，Linux 返回 Unsupported；只实测 WSL2 Ubuntu 24.04。
-5. **结论**：核心语言/黑盒/应用在 T29 时点 Linux 可用；**不代表 V2/Linux 与 Windows 功能等价**。
-
-**兜底话术**：「环境、命令与原始日志见 `docs/reports/linux-compatibility.md`。」
-
----
-
-### Q35 ★ 「开发记录（DEV_RECORD）说 app-dev 是 AI，那这记录是不是 AI 自己编的、可信吗？」　（概率：中｜杀伤力：高）★
-
-**答案要点**：
-1. **记录格式可核**：DEV_RECORD 逐轮记录「用了什么提示词 → 得到什么 → 下一轮怎么调整」，6 轮迭代，并逐条列出因 SKILL 哪一条做了什么决策。
-2. **可交叉验证**：里面对语言边界的结论都有最小复现实验，可现场重跑；应用本身 `lfz run app\sortviz.lfz` 在 V2 候选 02 上 exit 0，源码 **362 行**逐字节可查。
-3. **有失败记录，未粉饰**：记录了唯一一次会导致失败的缺陷（未定义变量 `stHead`）——靠指南 §8 自检清单在运行前拦下；也记录了观感问题（标签超宽）与 O(n) 拷贝等语言限制。
-4. **诚实口径**：AI 辅助开发是任务明确要求；我们如实呈现 AI 的角色、提示词与实测输出，不夸大为「全自动」。
-5. **V2 指南已同步**：`docs/guide`、README、`.opencode/skills/lfz-programming/**` 当前段已覆盖 §31–33（调试范围 / enum / switch / 命名实参，绑候选 02 / 825 / 248）；`app/DEV_RECORD.md` 的 T30 历史保留，spec 仍是唯一权威。
-
-**兜底话术**：「`app/DEV_RECORD.md` §3/§4/§8；`docs/guide/ai/VERIFICATION.md`。」
-
----
-
-### Q36 ★ 「V2 还有哪些没做到？下一步做什么？」　（概率：高｜杀伤力：中）
-
-**答案要点**：
-1. **性能**：V2 R304 两窗 16/19、仍 OPEN；T25 numeric/map 已修复，recursion/noop 有残余；CSV 窗口未重跑；不能宣称 19/19 或 V2 全面提速。
-2. **Agent**：V2 新语法未做对照；T30 的 4/4 是记录解构，且未证实收益；不能宣称 V2 防错收益。
-3. **指南/生态**：`docs/guide`、README、`.opencode/skills/lfz-programming/**` 当前段已同步 §31–33（调试范围 / enum / switch / 命名实参，绑候选 02 / 825 / 248）；spec 仍是唯一权威；`app`/`examples` 仍有旧 `;;` 残留待迁移。
-4. **平台**：候选 02 仅 Windows；Linux/macOS 未复跑；`exec`/`httpRequest` 仍是 Windows 后端。
-5. **后续优先级**：R304 独立复算/更安静窗口 → V2 Agent 对照 → 跨平台 → 合并/打标签（v1.4.0 tag 保持不动）。
-
-**兜底话术**：「边界汇总见 `V2-candidate-02.md` §5、`V2-performance-final.md` §8、`V2-blackbox.md` §9；PPT 第 28 页也列出。」
-
----
-
-## 4. 一句话答辩口径（想不起细节时用）
-
-- **语言**：LFZ =「万物皆值，值皆可流；一种结构，两种面孔」+ `#42` 签名；V2 新增 `;` 调试范围 / enum / switch / 命名实参。
-- **实现**：Rust、仅 std、契约先行、双轨 TDD；V2 候选 02 的 Rust **825**、默认黑盒 **248**、旧 229 零回归。
-- **V2 语法**：`; … ;` 只加日志不改程序（A1）；enum string-backed；switch 表达式/无贯穿/`ValueError`；命名实参仅用户函数。
-- **质量**：825 Rust 串行/并行；248 = 47 文件 + 29 CSV + 172 清单；旧 229 只有 test_dump 按设计 ERROR→PASS。
-- **性能（V2）**：R304 两窗 **16/19、OPEN**；T25 numeric **0.9204** / map **0.9923**，recursion **1.1844** / noop **1.1880** 残余；CSV 窗口未重跑。
-- **性能（T30 历史）**：CSV 1M **498.906 / 1844.824 ms**、峰值约 **5.7 / 15.7 MiB**；R304 **19/19**、struct 8k **17.9315 ms（-79.96%）**；仅作历史。
-- **Agent（历史）**：T30 对照 **4/4、21/21、误用 0、首跑 4/4**，OLD/NEW 全对 → **未证实防错收益**；**V2 未对照**。
-- **团队**：14 角色、单写者规则、111 条 ADR、V2 独立分支 `v2-language-identity`；v1.4.0 tag 未动。
-
----
-
-## 5. 统一兜底话术（对任何答不上来的问题）
-
-> 「这一点我们**记录在 `<对应文件>` 中**，实现细节**以源码为准**，会后可以补充。」
-
-变体（按对象替换 `<文件>`）：
-- V2 语法/语义 → `docs/spec/syntax.md` §31–33 / `semantics.md` / `V2-contract.md`
-- V2 测试 → `docs/reports/V2-candidate-02.md` / `V2-blackbox.md` / `tests/evidence/2026-12-04-v2/`
-- 性能（历史）→ `docs/reports/T30-performance.md` / `T30-R304-revalidation.md` / `performance.md`（更早口径）
-- Agent（历史）→ `T30-agent-eval-results.md` / `T30-agent-eval-audit.md`
-- 应用 → `app/t30_orders/README.md` / `DEV_RECORD.md` / `T30-orders-review.md`
-- 跨平台 → `docs/reports/linux-compatibility.md`
-- 流程/决策 → `.opencode/team/DECISIONS.md` / `PROJECT_STATE.md`
-- 验收 → `V2-candidate-02.md` / `T30-R304-audit.md` / `T29-independent-verification.md`
+## 6. 一句话口径
+
+- **语言**：LFZ = 可观察脚本语言；`#42` 前导；万物皆值/值皆可流/一种结构两种面孔/无魔法。
+- **V2**：`; … ;` 调试范围（行车记录仪/A1 透明）、enum/switch、命名实参。
+- **实现**：Rust/std；26 个 .rs；79 builtins；13 错误类；824→**825**（verifier 重跑）。
+- **测试**：248/248 = 47 lfz + 29 csv + 172 cases + 3 attach；旧 229 零回归。
+- **性能**：启动 4.54×；总耗时 14/18 更快；纯计算仍慢；R304 OPEN 16/19。
+- **应用**：sortviz 370 行、16/16、150 次 0 失败；订单 15/15。
+- **发布**：tag v2.0.0；dist SHA 7088db02…；已 push。
 
 **铁律**：不确定就说不确定；未实现就说「当前版本未覆盖，列为后续工作」。**不撒谎比答得漂亮重要。**
