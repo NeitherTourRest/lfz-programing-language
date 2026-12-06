@@ -18,6 +18,7 @@ dist\lfz.exe run examples\demos\state_machine.lfz
 dist\lfz.exe run examples\demos\pipeline_report.lfz
 
 # CSV 小报表（csvRead + 分组聚合 + JSON）
+# 可从项目根运行；也可直接在本目录运行：lfz run csv_report.lfz
 dist\lfz.exe run examples\demos\csv_report.lfz
 
 # 调试范围故事（A1 透明、return 穿过不打印、只记数据写入）
@@ -36,6 +37,8 @@ dist\lfz.exe run examples\demos\debug_scope_story.lfz
 | `debug_scope_story.lfz` | 身份特性 | A1 透明、`return` 穿出范围不打印、只记录数据写入 |
 
 > 猜数字的 secret 由 `seed(7)` 固定，示例输入 `50, 75, 88` 可复现获胜；井字棋示例输入 `1,4,2,5,3` 可复现 X 获胜。
+>
+> `csv_report.lfz` 会自动查找 `data/orders.csv` 与 `examples/demos/data/orders.csv`，所以从 `examples/demos` 或项目根运行都可以；也可以把 CSV 路径作为第一个 argv 传入。
 
 ## 已验证输出（2026-12-06，`dist/lfz.exe` 2.0.0）
 

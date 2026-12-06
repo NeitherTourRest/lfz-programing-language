@@ -1,6 +1,21 @@
 #42
 // LFZ demo：CSV 读取 + 分组聚合 + JSON 输出
-let rows = csvRead("examples/demos/data/orders.csv")
+// 支持从 examples/demos 或项目根目录运行；也可把 CSV 路径作为第一个 argv 传入。
+let candidates = ["data/orders.csv", "examples/demos/data/orders.csv"]
+var rows = []
+var loaded = false
+for p in candidates {
+    let r = attempt(() => csvRead(p))
+    if r.ok {
+        rows = r.value
+        loaded = true
+        break
+    }
+}
+if !loaded {
+    fail("找不到 orders.csv；请在 examples/demos 下运行，或传入路径")
+}
+
 let total = rows |> map((r) => int(r.amount)) |> reduce((a, b) => a + b, 0)
 
 let byRegion = reduce((acc, r) => {
