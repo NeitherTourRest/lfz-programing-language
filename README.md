@@ -316,6 +316,52 @@ T12 历史工作快照为 **1.4.0 候选、72 内置，非正式发布**；当�
 本项目由 14 名 AI 开发团队运作。团队宪法见 `AGENTS.md`；团队共享记忆（组织架构、看板、需求、决策、状态）见 `.opencode/team/`。任务入口：`task-info.md`（原始要求）、`.opencode/team/REQUIREMENTS.md`（需求矩阵）、`.opencode/team/PROJECT_STATE.md`（全局状态）。
 
 ## 快速开始
+
+### 如何获得可运行的解释器（新克隆仓库必读）
+
+`dist/` 是构建目录，被 `.gitignore` 排除（第 20–22 行），**新克隆的仓库里没有 `lfz.exe`**。先按下面任一途径拿到可运行解释器，再往下跑示例。
+
+**途径 ①：下载 GitHub Releases 资产（免构建）**
+
+到 [Releases 页面](https://github.com/NeitherTourRest/lfz-programing-language/releases/tag/v2.0.1) 下载 v2.0.1 的 `lfz.exe`，然后核对三项：
+
+| 项 | 期望值 |
+| -- | -- |
+| 版本 | `lfz --version` → `lfz 2.0.1` |
+| 大小 | 1,485,824 B |
+| SHA-256 | `E53AB45077573630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2` |
+
+```powershell
+# 校验下载的 exe（PowerShell）
+(Get-FileHash .\lfz.exe -Algorithm SHA256).Hash
+# E53AB45077573630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2
+.\lfz.exe --version
+# lfz 2.0.1
+```
+
+**途径 ②：本机构建（需要 Rust 1.100.1 MSVC 工具链）**
+
+```powershell
+# 1) 安装 Rust 1.100.1（MSVC；Windows 还需 Visual Studio Build Tools 的「使用 C++ 的桌面开发」）
+#    安装入口：https://rustup.rs
+rustc --version
+# 输出应以 rustc 1.100.1 开头；版本不符请先 rustup toolchain install 1.100.1
+
+# 2) 构建并打包（内部执行 cargo build --release，再把 target\release\lfz.exe 复制到 dist\lfz.exe）
+powershell -ExecutionPolicy Bypass -File scripts\build-release.ps1
+# 产物：target\release\lfz.exe；dist\lfz.exe；脚本结尾打印大小、版本与冒烟测试结果
+
+.\dist\lfz.exe --version
+# lfz 2.0.1
+```
+
+**途径 ③：本项目开发机**：`dist\lfz.exe` 与全局 PATH 已就绪，直接 `lfz --version` 即可。
+
+> **诚实注记**
+> 1. `dist/` 与 `/target/` 都不入 Git，所以 `git clone` 后不自带解释器——这是设计而非缺陷。
+> 2. **clean 构建的 SHA 不可复现**：MSVC 链接会写入时间戳/GUID，两次 clean 构建可能相差约 20 字节、5 段内容不同。**验收与比对请以冻结发布物 SHA `E53AB450…49D2` 为准，不要重建后再比对 SHA**；重建物只保证 `--version` 为 `lfz 2.0.1` 且功能等价。
+> 3. 无论哪种途径，`lfz --version` 必须输出 `lfz 2.0.1`；不是这个值说明拿错了版本。
+
 ```bash
 # 克隆仓库
 git clone https://github.com/NeitherTourRest/lfz-programing-language.git
