@@ -39,7 +39,7 @@
 | 5 | 开发指南 + AI 文档（评分项 4） | `README.md`、`docs/guide/**`、`docs/tutorial/lfz-tutorial.html`、`.opencode/skills/lfz-programming/**` | 本轮未改文档正文（由 docs-writer 后续刷新）；现存示例证据仍绑 **候选 02 / `lfz 2.0.0` / Rust 825 / 黑盒 248**，对 v2.0.1 适用（语言语义未变，仅 runner 通道与测试口径变化），计数差异见 §D 的 v2.1-G2 | ✅ 齐备（示例计数待刷新） |
 | 6 | Agent 应用源代码 + 开发记录（评分项 5） | `app/sortviz.lfz`（≥200 行）、`app/DEV_RECORD.md`、`app/golden/{v1,v2}/`、`app/t30_orders/`、`examples/demos/`（6 演示/游戏） | 候选 04 实跑：`verify_sortviz.py` **16/16**（含 150 次自测 0 失败、V1/V2 golden 字节不变）；`t30_orders/verify.py` **15/15**；4 个演示 exit 0、stderr 0 B、sortviz 演示 ≡ `app/golden/v2/custom.stdout` | ✅ 齐备 |
 | 7 | 所有工作的 Git 历史记录 | 本地 `.git/` + GitHub `origin`，分支 `v2-language-identity` | `git log --oneline v2.0.0..HEAD` 原子提交序列（修复/测试/评审/记录分离）；annotated tag **`v2.0.1`**；`v2.0.0`、`v1.4.0` 未移动（§G） | ✅ 齐备（已 push origin） |
-| 8 | 系统介绍 PPT | `docs/slides/LFZ-defense.pptx`（13 页 10 分钟版，113,344 B，SHA `011BD11C…97532F2`）+ `LFZ-defense.pdf`（398,277 B）+ `demo-script.md` + `qa-prep.md` + `acceptance-outline.md` + `visual-check.md`（13/13 PASS） | 本轮未改 PPT；页内指标仍写 **825/248**（runner 修复不改变对外行为，答辩时可按本节更新口径陈述） | ✅ 齐备（指标待刷新） |
+| 8 | 系统介绍 PPT | `docs/slides/LFZ-defense.pptx`（13 页 10 分钟版，**113,806 B**，SHA `A8C70564…`）+ `LFZ-defense.pdf`（**13 页**，**404,860 B**，SHA `F966AF51…`）+ `demo-script.md` + `qa-prep.md` + `acceptance-outline.md` + `visual-check.md`（13/13 PASS） | 答辩前清扫后实跑：页内指标已按当前口径刷新为 Rust **841**、黑盒 **248**（旧 825 文字已清扫）；PDF 由清扫后 PPTX 重新导出，13 页 | ✅ 齐备（指标已刷新） |
 
 ### C. 发布证据（候选 04 / dist / 全局安装）
 
@@ -86,7 +86,7 @@
 | V2-G3 | V2 Agent 对照 | 已执行（4/4、各 12/12、首跑 4/4、误用 0；OLD/NEW 均 2/2）→ **未观察到防错优势**（N=4），不推断收益。 |
 | V2-G4 | Linux 复跑 | 上次 Linux **789/789** 对应 825 基线（2026-12-06）；本轮 **841** 计数未在 Linux 重跑，`841−789` 差额含 36 项 `cfg(windows)` 与本轮新增测试，**未经实测不主张 Linux 841**。 |
 | V2-G5 | dist / Temp 不入库 | `dist/`、`Temp/` 被忽略；交付包须附 `dist/lfz.exe`（SHA 见 §C.3）。 |
-| v2.1-G1 | docs / PPT 指标未刷新 | 指南与 PPT 仍标 **825 / 候选 02**（示例与页内文字）；语言语义未变，仅计数口径滞后，由 docs-writer / ppt-presenter 后续刷新。 |
+| v2.1-G1 | docs / PPT 指标未刷新 → **部分闭合** | **部分闭合（PPT/QA 口径已清扫；P9 隐藏卡版式问题待答辩前决定去留）**：答辩前清扫已把 PPT 与 QA 稿页内指标刷为 Rust **841** / 黑盒 **248**，PDF 重新导出（`A8C70564…` / `F966AF51…`）；指南示例计数仍绑候选 02 待 docs-writer 刷新。 |
 | v2.1-G2 | 黑盒口径变更的文档面 | `expect.stdout` 不再接收 stderr、`;` 日志断言改用 `expect.stderr` 的新规则已写入 `docs/tooling/runner-contract.md` v1.4；若后续文档写旧规则即过时。 |
 
 ### E. 本节结论
