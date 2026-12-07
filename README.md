@@ -17,7 +17,7 @@ V2 把 v1 的 `;;` 全量变量快照改为**调试范围** `; … ;`，并新�
 
 旧 `;;` 已不再是合法语法，会报 `SyntaxError: ';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合`。迁移时不要机械替换：v1 的 `;;` 是“当前可见变量快照”，v2 的 `;` 是“范围内写入日志”，通常应删除 `;;`，或把 `;` 放到需要观察的数据写入前后并接受输出变化。
 
-权威规范见 [V2 契约](docs/spec/V2-contract.md) 与 `docs/spec/` 三份 spec 的 §31–§33；人类向讲解见 [开发者指南](docs/guide/README.md)、[语言参考](docs/guide/reference.md) 与 [单页教程](docs/guide/lfz-tutorial.html)。
+权威规范见 [V2 契约](docs/spec/V2-contract.md) 与 `docs/spec/` 三份 spec 的 §31–§33；人类向讲解见 [开发者指南](docs/guide/README.md)、[语言参考](docs/guide/reference.md)、[语法教学网页（菜鸟风格单页）](docs/tutorial/lfz-tutorial.html) 与 [单页教程](docs/guide/lfz-tutorial.html)。
 
 > 发布物：`dist/lfz.exe` 由 V2 候选 02 同字节复制（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）。annotated tag **`v2.0.0`**（tag 对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`），已推送 origin（4 个分支 + `v1.4.0`/`v2.0.0` tags；2026-12-06 `git ls-remote` 已核验）。回归为 Rust **825/825**、黑盒 **248/248**。2026-12-06 已用项目内便携 rustc/cargo 1.100.1 在 Windows 复跑：并行/串行各 **825/825**，新 exe SHA-256 `57F0163CA4DEB3FDC39F71072610FE6D6334A013A411DE5D48F668366DB20CA6`（工具链不同，与发布物**字节不同、仅功能等价**），`lfz test` **248/248**、sortviz **16/16**；verifier 独立复跑双 PASS，见 [V2 重建/跨平台证据独立复核](docs/reports/V2-rebuild-independent-review.md) §A。Linux（WSL2 Ubuntu）同日复跑 Rust **789/789**、黑盒 **248/248** 且与 Windows golden 零差异（同报告 §B）。**R304 OPEN，不作全面提速声明**。发布复跑证据见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)，示例证据见 [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)。
 >
@@ -249,7 +249,7 @@ T12 历史工作快照为 **1.4.0 候选、72 内置，非正式发布**；当�
 | 2 | LFZ 解释器源程序 | `src/`（**26 个 `.rs`** 文件，Rust 仅 std；2026-12-06 实测） | 1（20 分） |
 | 3 | LFZ 完整黑盒测试集 | `tests/`（**248 用例** = `tests/lfz` 47（含 3 个 `attach`）+ `tests/csv` 29 + `cases.json` 172 条 fixture 用例；`coverage-matrix.md` + `REPORT.md`） | 2（20 分） |
 | 4 | LFZ 性能测试报告 | `benchmarks/` + `docs/reports/performance.md` + `V2-python-comparison-fresh.md` + `R304-window-20261206.md`（+ 独立复核） | 3（10 分） |
-| 5 | 开发指南（人 + AI） | `docs/guide/` + `docs/guide/ai/` + `.opencode/skills/lfz-programming/` | 4（20 分） |
+| 5 | 开发指南（人 + AI） | `docs/guide/` + `docs/guide/ai/` + `.opencode/skills/lfz-programming/` + 语法教学网页 `docs/tutorial/lfz-tutorial.html`（单文件离线） | 4（20 分） |
 | 6 | 应用源代码 + 开发记录 | `app/sortviz.lfz`（**370 行**，`wc -l` 实测；5 算法；2026-12-06）+ `app/jsonflow.lfz` + `app/DEV_RECORD.md` | 5（30 分） |
 | 7 | Git 历史记录 | `.git/`（仓库历史 + 版本标签） | — |
 | 8 | 系统介绍 PPT | `docs/slides/`（`LFZ-defense.pptx` **13 页（10 分钟版）** + `LFZ-defense.pdf` 同名 13 页（**已导出，398,277 B**）+ `demo-script.md` + `qa-prep.md` + `acceptance-outline.md` + `visual-check.md`（**逐页目检 13/13 PASS**）；含 V2 调试范围/enum/switch/命名实参、R304 OPEN 与诚实边界） | — |

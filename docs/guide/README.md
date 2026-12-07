@@ -2,7 +2,7 @@
 
 > 面向**人类开发者**的 LFZ 手册。目标：让你在 **5 分钟**内装好 LFZ、跑通第一个程序、看懂常见报错。
 > 权威语法/语义以 `docs/spec/` 为准；本手册只做讲解与示例，不定义新语法。
-> 配套：教程 [`tutorial.md`](tutorial.md) ｜ 参考 [`reference.md`](reference.md) ｜ 错误模型 [`errors.md`](errors.md) ｜ 测试 [`testing.md`](testing.md)
+> 配套：教程 [`tutorial.md`](tutorial.md) ｜ 参考 [`reference.md`](reference.md) ｜ 错误模型 [`errors.md`](errors.md) ｜ 测试 [`testing.md`](testing.md) ｜ 语法教学网页 [`../tutorial/lfz-tutorial.html`](../tutorial/lfz-tutorial.html)（菜鸟风格单页，离线可开）
 > 用 `lfz fmt` 整理文件空白与安全保存：[格式化指南](formatting.md)
 > 最后更新: 2026-12-06（V2.0.0 已发布并推送 GitHub；调试范围 / enum / switch / 命名实参） by docs-writer
 
