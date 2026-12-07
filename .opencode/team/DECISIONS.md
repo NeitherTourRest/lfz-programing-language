@@ -1615,3 +1615,22 @@ findIndex 加入现有高阶内置表，延续局部、捕获、全局绑定优�
 - 影响：docs-writer/verifier 引用「负例只断错误类」的旧表述需按新口径注明「关键负例用子串核对」；`test_builtins_io` 的 stderr golden 含 `check 失败` 文本，`check` 警告文案若在 spec 层变更需同步该 golden（属预期行为变更，非白盒耦合）。
 - 证据：`tests/REPORT.md` 顶部 V2 当前状态、`tests/coverage-matrix.md` V2.1/V2.1b/V2.2/§4、`tests/evidence/2026-12-07-runner-fix/`（两轮 `--json` 逐字节同、人类可读一轮、`golden-inventory.json`、`baseline-compare.txt`、判别力控制）；`git -c core.whitespace=cr-at-eol diff --check` exit 0。
 - 边界：未改 `src/**`、`docs/tooling/**`、`docs/spec/**`、`app/**`；未提交/未 push。
+
+### [2026-12-07 21:20] [tooling-dev] 候选 03 冻结：v2.0.1 重建发布候选的构建与完整电池口径
+
+- 来源：用户批准发布 v2.0.1（runner 通道修复 + 全部黑盒增强），team-lead 子任务「构建与完整电池」；HEAD `002dc2c1f630e17a4a0b7ad0d03754e0f6c00dd4`；发布/切 dist/打 tag 归 release-manager。
+- 决策 1（候选 03 身份）：`Temp/V2/candidate-03/lfz.exe`，**1,485,824 B**，SHA-256 **`F240F4346DD2406597970647FA9826C3FD157C7A813FAC498180975342818D16`**，`--version=lfz 2.0.0`；由 `Temp/rust-toolchain` 便携 rustc/cargo 1.100.1（MSVC）在 `cargo clean -p lfz --release` 后 `cargo build --release --locked --offline` 全新产出。**本轮不擅自把 Cargo.toml 版本升到 2.0.1**；若 release-manager 决定升版本，需重建候选 04 并重跑本电池（版本行会改变二进制字节）。
+- 决策 2（电池口径，全部用候选 03）：Rust `cargo test --release --offline` 并行/串行各 **841/841**（lib 621/main 74/cli 32/t12 12/t14 12/t16b 7/t16c 5/t17 9/t18a 6/t18b 3/t20 7/t21 5/test_runner 22/unit 26）；`lfz test --json` 两轮 **248/248**、25,269 B、SHA `98884AC4…33ABF` 逐字节一致且等于 `tests/evidence/2026-12-07-runner-fix/run-01.json`；`tests/t30_csv_cli.py` **56/56**、二进制前后 SHA 不变；`app/verify_sortviz.py` **16/16**（含 150 次自测与 V1 历史 golden）；`app/t30_orders/verify.py` **15/15**；4 个演示（debug_scope_story / state_machine / tic_tac_toe 输入 1/4/2/5/3 / sortviz `--small 4 --big 30 --seed 7 --no-frames`）全 exit 0，sortviz stdout 与 `app/golden/v2/custom.stdout` 逐字节相同。
+- 决策 3（复现纪律——跨角色）：① `lfz test` 必须在仓库根目录运行（发现根 = cwd 下的 `tests/`），在子目录运行报 `未发现测试目录 'tests'`（exit 2）；② **PowerShell 5.1 的 `>` 重定向写 UTF-16LE**，会把 25,269 B 的 JSON 变成 50,542 B 的假字节（SHA 全变）；证据抓取必须用 `cmd /c "... > file"` 或字节级写入。verifier 若用 PS 重定向比对 golden 会得到假 FAIL。
+- 决策 4（冻结与边界）：`Temp/V2/candidate-03/evidence.md` 落盘后 tooling **不再改任何源码**；未触碰 `dist/`、全局 PATH、`Cargo.toml` 版本、tag；未提交/未 push；未删 Temp 旧物。源码↔候选一致性用 `git status --short -- src tests Cargo.toml Cargo.lock`（空）+ HEAD `002dc2c` 证明。
+- 证据：`Temp/V2/candidate-03/`（`evidence.md`、`cargo-test-{parallel,serial}.log`、`cargo-build-release.log`、`lfz-test-run-0{1,2}.json`、`csv56/report.json`、`sortviz-check.json`、`t30-orders/results.json`、`demo-*.out`）。
+
+### [2026-12-07 22:15] [tooling-dev] 候选 04 冻结：`Cargo.toml` 升 2.0.1 + 完整电池；构建字节不可复现的披露口径
+
+- 来源：用户决定发布 **v2.0.1**（team-lead 子任务）：升 `Cargo.toml` version 并重建候选、重跑完整电池；发布/切 dist/打 tag 仍归 release-manager。
+- 决策 1（版本改动范围）：仅 `Cargo.toml:3` 的 `version` 由 `2.0.0` → `2.0.1`；`Cargo.lock` 由 cargo 自动刷新同一行。`git diff --stat` = **2 files changed, 2 insertions(+), 2 deletions(-)**，无其它字段变化。`--locked` 要求 lock 与 manifest 一致，故构建顺序必须是「先 `cargo build --release --offline` 刷新 lock → `cargo clean -p lfz --release` → `cargo build --release --locked --offline` 全新产出」。
+- 决策 2（候选 04 身份）：`Temp/V2/candidate-04/lfz.exe`，**1,485,824 B**，SHA-256 **`E53AB45077573630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2`**，`--version=lfz 2.0.1`。候选 03（`F240F434…8D16`，`lfz 2.0.0`）转为历史，不再作发布物。
+- 决策 3（**构建字节确定性，跨角色重要**）：同源码/同工具链/同参数的 clean 构建 **SHA 不可复现**——本轮三次构建得 `A08B19B4…5B5B`（增量）、`E53AB450…49D2`（clean #1，冻结）、`41FE57B5…981D`（clean #2）。两枚 clean 产物逐字节只差 **20 字节 / 5 段**：偏移 `256`（1 B）与 `1254036/1254064/1254092`（各 1 B）、`1254384–1254399`（16 B，PE 调试目录 GUID 区），`.text` 与业务数据完全相同 → MSVC 链接器写入的 PE 时间戳/调试 GUID 所致。**口径**：候选身份 = 源码 HEAD + version + 本 ADR 钉住的确切 SHA；**不得**宣称「同源码可重现同一 SHA」，发布/验收一律使用冻结文件而非重建；verifier 复核必须用该文件的 SHA，不可自行重建后比对 SHA。
+- 决策 4（电池口径，全部候选 04）：Rust 并行/串行各 **841/841**；`lfz test --json` 两轮 **248/248**（25,269 B / `98884AC4…33ABF`，两轮逐字节同且等于 `tests/evidence/2026-12-07-runner-fix/run-01.json`）；T30 CSV **56/56**（`SHA_UNCHANGED true`）；sortviz **16/16**（显式 `--expected-sha` 04）；订单 **15/15**（显式 `--expected-sha` 04）；4 演示 exit 0、stderr 0 字节，sortviz 演示 ≡ `app/golden/v2/custom.stdout`。demo stdout SHA 与候选 03 完全相同（输出与版本号无关）。
+- 决策 5（不变性与边界）：`git status --short -- src tests` **空**；`Cargo.toml`/`Cargo.lock` 仅 version 行。tooling 未触碰 `dist/`、全局 PATH、tag；未提交、未 push。
+- 证据：`Temp/V2/candidate-04/`（`evidence.md`、`cargo-build-release.log`、`cargo-test-{parallel,serial}.log`、`lfz-test-run-0{1,2}.json`、`csv56/report.json`、`sortviz-check.json`、`t30-orders/results.json`、`demo-*.out`）。

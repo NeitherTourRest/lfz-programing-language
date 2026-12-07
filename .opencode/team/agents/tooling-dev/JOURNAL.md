@@ -341,3 +341,28 @@ reader/lib实现，reader11+runtime5+core新测试同编全验；首515/1新增�
 - 决策: 官方黑盒 3 条 FAIL 是**预期语义变化**，不代 test-engineer 修改清单；正常 `lfz test --json` 行为不变；`stdout_hex` 仅内部协议字段。
 - 下一步: test-engineer 把 3 条 attach golden 改 `expect.stderr` → 应恢复 248/248；verifier 独立复跑 841 + 245/248。
 - 阻塞: 无。未提交/未 push；不改 builtins.rs、tests/cases.json、tests/**/*.lfz。
+
+## [2026-12-07 21:20] 候选 03 构建 + 完整发布电池（v2.0.1 重建候选）
+- 来源: team-lead 子任务「用户已批准发布 v2.0.1：重建发布候选（runner 通道修复 + 全部黑盒增强后源码，HEAD `002dc2c`）」；发布/切 dist/打 tag 归 release-manager。
+- 完成:
+  - 核工作树：`git status --short` 仅 `.mineru-service.lock*`/`blobs/`；HEAD `002dc2c1f6…`；`git -c core.whitespace=cr-at-eol diff --check` exit 0。
+  - 便携工具链 rustc/cargo 1.100.1（MSVC，`Temp/rust-toolchain`）：`cargo test --release --offline` **841/841**、`-- --test-threads=1` **841/841**（lib 621/main 74/cli 32/t12 12/t14 12/t16b 7/t16c 5/t17 9/t18a 6/t18b 3/t20 7/t21 5/test_runner 22/unit 26）。
+  - `cargo clean -p lfz --release` 后 `cargo build --release --locked --offline`（26.44s）→ 候选 03 `Temp/V2/candidate-03/lfz.exe`，**1,485,824 B**，SHA **`F240F434…8D16`**，`--version=lfz 2.0.0`；未改 `Cargo.toml` 版本。
+  - 电池（全部候选 03）：`test --json` ×2 **248/248**（25,269 B/SHA `98884AC4…33ABF`，两轮同且与 `tests/evidence/2026-12-07-runner-fix/run-01.json` 字节同）；T30 CSV **56/56**（SHA_UNCHANGED）；sortviz **16/16**；订单 **15/15**；4 演示 exit 0（tic_tac_toe 输入 1/4/2/5/3 → `X 获胜！`；sortviz 1654 B ≡ `app/golden/v2/custom.stdout`）。
+  - 构建后 `git status --short -- src tests Cargo.toml Cargo.lock` 空。
+- 产出: `Temp/V2/candidate-03/{lfz.exe,evidence.md,cargo-test-{parallel,serial}.log,cargo-build-release.log,lfz-test-run-0{1,2}.json,csv56/,sortviz-check.json,t30-orders/,demo-*.out}`；DECISIONS ADR `[2026-12-07 21:20]`；本 STATUS。
+- 决策: ① 候选 03 冻结，落盘后不再改源码；② 版本号是否升 2.0.1 归 release-manager（若升需重建候选 04，因版本串进二进制）；③ 记录两条复现坑：`lfz test` 须在仓库根目录跑；PS 5.1 `>` 写 UTF-16LE 会造出假字节，必须用 `cmd /c`/字节级写。
+- 下一步: release-manager 定版本 → 切 dist / tag / 提交；verifier 用 `cmd /c` 口径独立复跑。
+- 阻塞: 无。未触碰 `dist/`、全局 PATH、`Cargo.toml` 版本、tag；未提交/未 push；未删 Temp 旧物。
+
+## [2026-12-07 22:15] 候选 04：Cargo 版本升 2.0.1 + 完整电池重跑（v2.0.1 发布物）
+- 来源: team-lead 子任务「轻量启动（接上一轮候选 03 会话）。决定发布 v2.0.1：升 Cargo.toml version 到 2.0.1，重建候选 04 并重跑完整电池」；发布/切 dist/打 tag 归 release-manager。
+- 完成:
+  - 版本：`Cargo.toml:3` 2.0.0→2.0.1（仅此行），`Cargo.lock` 由 cargo 自动刷同一行；`git diff --stat` = 2 files changed, 2 insertions(+), 2 deletions(-)。
+  - 构建（rustc/cargo 1.100.1 MSVC，`Temp/rust-toolchain`）：`cargo build --release --offline`（刷 lock）→ `cargo clean -p lfz --release` → `cargo build --release --locked --offline`（29.42s，exit 0）→ 候选 04 `Temp/V2/candidate-04/lfz.exe`，**1,485,824 B**，SHA **`E53AB450…49D2`**，`--version=lfz 2.0.1`。
+  - 电池：cargo test 并行 **841/841**、串行 **841/841**；`lfz test --json` ×2 **248/248**（25,269 B/`98884AC4…33ABF`，两轮同且等于 golden run-01.json）；T30 CSV **56/56**（SHA_UNCHANGED）；sortviz **16/16**；订单 **15/15**；4 演示 exit 0、stderr 0 B（tic_tac_toe 1/4/2/5/3→`X 获胜！`；sortviz 1654 B ≡ `app/golden/v2/custom.stdout`）。
+  - 不变性：`git status --short -- src tests` 空；`Cargo.toml`/`Cargo.lock` 仅 version 行。
+- 产出: `Temp/V2/candidate-04/{lfz.exe,evidence.md,adr.md,cargo-build-release.log,cargo-test-{parallel,serial}.log,lfz-test-run-0{1,2}.json,csv56/,sortviz-check.json,t30-orders/,demo-*.out}`；DECISIONS ADR `[2026-12-07 22:15]`；STATUS 覆盖更新。
+- 决策: ① 候选 04 = v2.0.1 发布物，候选 03 转历史；② 披露「clean 构建 SHA 不可复现」——三次构建三 SHA，两枚 clean 产物仅差 20 字节/5 段（PE 头 + 调试 GUID），`.text` 相同；验收只认冻结文件 SHA，不得重建后比 SHA；③ `--locked` 前必须先非 locked 构建刷新 lock。
+- 下一步: release-manager 切 `dist/lfz.exe` ← 候选 04、打 `v2.0.1` tag、连同 `Cargo.toml`/`Cargo.lock` 版本行提交；verifier 用 `cmd /c` + `--expected-sha E53AB450…49D2` 独立复跑。
+- 阻塞: 无。未触碰 `dist/`、全局 PATH、tag；未提交、未 push。
