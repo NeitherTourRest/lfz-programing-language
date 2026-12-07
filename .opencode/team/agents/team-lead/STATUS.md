@@ -302,3 +302,8 @@ A（省普通调用 globals 保存）全回归过但完整链路慢 2.6%，拒�
 当前状态：按用户「改了，继续」重新审查 v2.0.1；项目源码与交付物未修改。发布物 `dist/lfz.exe` = 2.0.1 / SHA E53AB450…49D2；本轮黑盒 248/248，Rust 从源码离线 release 841/841；类型、IO、结构、分支/循环/函数命令行烟测 exit 0；六对性能 quick（1 次热身 + 3 次计时）6/6 输出相同，非完整 18 格正式复测；sortviz 验证 16/16、370 行/317 非空非注释行；PPT 13 页、结构校验通过；Git 288 提交与 annotated v2.0.1。R304 仍 OPEN（既有全窗 18/19）。
 进行中：无。阻塞：线下演示无法替代；PPT 第 9 页 notes 保留旧 4.54×/16/19、第 10 页正文保留候选02/825、第 12 页正文错误称 Agent 未对照和 Linux 未复跑、notes 仍用 v2.0.0/825、第 13 页 notes 仍用 v2.0.0；均应报告 ppt-presenter，不越界修改。`dist/` 被 gitignore，新 clone 必须 cargo 构建或另附二进制。
 下一步：由 PPT owner 核对并刷新过期口径；验收前在答辩机重建/运行、现场排练。关键经验：主画面刷新不等于 notes 更新；部分脚本快速性能结果不可冒充完整正式实验。
+## 2026-12-07 Agent 用 LFZ skill 独立核验
+
+当前状态：只读核验 `.opencode/skills/lfz-programming/SKILL.md`，SHA `53234cb7…baf6f4f` 与 V2 NEW 冻结输入一致；14 个安全完整代码块在当前 `dist/lfz.exe` 上 check+run 均 exit0，7 个示例 check 7/7、可无额外输入运行的 6/6 exit0；5 个核心负例错误类符合指南。历史 4 Agent 会话各 12/12，但用的是 v2.0.0，不代表 v2.0.1 全域验证。
+进行中：无。阻塞：skill 顶部仍称当前发布 2.0.0/825、Agent 对照未跑，且 §0/§1 误称 REPL 未实现；当前 `lfz repl` 实测 exit0/output 5。README 同样误述。§6.10 使用历史候选口径可以保留，但应明确历史。
+下一步：报 ai-dx-engineer 独立更新 skill/README 当前版口径并回归，不越界改负责人交付物。关键经验：可运行示例证明局部正确，无法替代版本口径核对和新 Agent 会话评估。

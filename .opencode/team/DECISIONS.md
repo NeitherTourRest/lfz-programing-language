@@ -1654,3 +1654,13 @@ findIndex 加入现有高阶内置表，延续局部、捕获、全局绑定优�
 - 决策 3（未跟踪物如实保留）：`Temp/`、`dist/`、`__pycache__/` 由 `.gitignore` 覆盖；`blobs/`、`.mineru-service.lock` 未被忽略且与本轮交付无关，保持未跟踪并如实报告，不入库。
 - 证据：`git log --oneline -6`（三组文档提交 + 本轮团队记录提交，接在 `322cad3` 之后）、`git ls-remote --heads origin`（pull 前远端 = 本地 `322cad3`）、`git rev-parse v2.0.1` = `a680eec0…`。
 - 边界：未改产品代码、未动 tag、未 force-push、未 merge `main`、未提交 `Temp/**`/`dist/**`/`blobs/`/`.mineru-service.lock*`。
+
+### [2026-12-07 22:40] [docs-writer] 教程页白话重写：只动说明文字，实例与页脚事实冻结
+
+- 来源：用户对 `docs/tutorial/lfz-tutorial.html` 的反馈（口号多、话多），要求按菜鸟教程的口吻重写。
+- 决策 1（可改动边界）：只重写说明文字——页头标题/副标题、12 章导语、段落、表格说明、tip/warn/danger、图注；不改 42 个实例的代码、运行结果、命令行、退出码、`data-ex`、2 个输入文件块，以及页脚版本/SHA。校验：`check_blocks.py` 对重写前后逐项比对 code 44/44、result 42/42、stdin 2/2、cmd 42/42、exit 42/42、data-ex 42/42 完全相同。
+- 决策 2（措辞口径）：删「万物皆值 / 值皆可流 / 一种结构，两种面孔 / 无魔法 / 单页语法教学」等口号，改成「变量不用声明类型」「函数也能当值传」「struct 两种取法」「不自动转换类型」；第 8 章「V2 亮点」改名「枚举、命名实参与调试范围」；每章开头一句话说本章讲什么。事实仍以 `docs/spec/` 为准。
+- 决策 3（字数与速查表）：说明文字（段落/提示/注意/列表，不含代码块、结果框、速查表）中文 3,610 → 2,500（−30.7%）；全页可读文字（含 79 内置表与 13 错误类表）5,974 → 4,400（−26.4%）。第 9 章 13 错误类、第 11 章 79 内置的名称/签名/数量与错误消息未改；为缩短篇幅，少数冷门边界（如 `pop` 空数组报错）只在正文与规范中，不在表格一句话里重复——这是「教程页摘要」而非「规范全文」的取舍。
+- 决策 4（证据与重验，跨角色）：页面字节 96,448 → 86,501，SHA-256 `4feb3383…71ef34` → `9fd7d511…8396f8`。42 例已在 `dist/lfz.exe`（`E53AB450…49D2`）重跑：28 exit 0 + 14 exit 2，exit/stdout/stderr SHA 与 `evidence.md` §3 一致 42/42，结果框一致 42/42，mismatch 0；HTMLParser 闭合、40 锚点有效、无外链、79 内置、13 错误类、口号扫描 0。verifier 此前的 `tutorial-independent-review.md` 结论绑定旧字节，若需答辩前复核应以新 SHA 重跑。
+- 证据：`docs/tutorial/evidence.md` §8、`Temp/tutorial-gen/validation-rewrite.log`、`Temp/tutorial-gen/{check_blocks,validate_page,verify_v201}.py`。
+- 边界：未改 `docs/spec/`、`src/`、`tests/`、`dist/`、AI skill、PPT；未提交、未委派。

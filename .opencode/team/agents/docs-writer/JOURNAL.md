@@ -1,6 +1,16 @@
 # docs-writer — 工作日志
 > 只追加，最新条目在最上方。
 
+## [2026-12-07 22:40] 教程页白话重写（菜鸟教程口吻）
+
+- 来源: 用户对 `docs/tutorial/lfz-tutorial.html` 的不满（话太多、太花哨、口号式表述），要求重新生成，标准是「像菜鸟教程那样，说人话」。
+- 完成: 只重写说明文字——页头标题/副标题、12 章导语、段落、表格说明、tip/warn/danger、图注；删「万物皆值 / 值皆可流 / 一种结构，两种面孔 / 无魔法」等口号，改成直白说法；第 8 章「V2 亮点」改名「枚举、命名实参与调试范围」（侧边栏/上下节同步）；删 12 条重复图注。42 个实例代码、结果框、命令行、退出码、2 个输入文件块、页脚版本/SHA 全部未动。
+- 产出: `docs/tutorial/lfz-tutorial.html` 86,501 B / SHA-256 `9FD7D511…8396F8`（原 96,448 B / `4FEB3383…71EF34`）；`docs/tutorial/evidence.md` §1 + 新增 §8；`docs/tutorial/README.md` 简介/第 8 章/维护规则/§5 修订记录；校验脚本与日志 `Temp/tutorial-gen/{check_blocks,validate_page,verify_v201}.py`、`validation-rewrite.log`。
+- 证据: 重写前后逐项比对 code 44/44、result 42/42、stdin 2/2、cmd 42/42、exit 42/42、data-ex 42/42 全同；42 例在 `dist/lfz.exe`（`E53AB450…49D2`）重跑 28 exit0 + 14 exit2，exit/stdout/stderr SHA 与 evidence §3 一致 42/42、结果框一致 42/42、mismatch 0；HTMLParser 闭合、40 锚点有效、无外链、79 内置、13 错误类、口号 0；说明文字 CJK 3,610 → 2,500（−30.7%），全页可读 CJK 5,974 → 4,400（−26.4%）。
+- 决策: 速查表名称/签名/数量与错误消息不动；冷门边界（如 `pop` 空数组）只在正文/规范，不在表格一句话里重复；已追加 ADR（2026-12-07 22:40）。
+- 下一步: 若答辩前需独立背书，请 verifier 以新 SHA 复跑（旧 `tutorial-independent-review.md` 绑旧字节）。
+- 阻塞: 无。仓库级 `diff --check` 仍因 team-lead STATUS 末尾空行 exit 2（非本人文件）；`docs/tutorial` scoped 检查 exit 0。
+
 ## [2026-12-03 22:58] T30 人类指南首修：候选 02 重跑与引用更新
 
 - 来源: team-lead 首修任务（证据改用候选 02；清理本人文件行尾空白）
