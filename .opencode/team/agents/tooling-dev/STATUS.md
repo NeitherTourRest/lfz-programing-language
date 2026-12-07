@@ -1,47 +1,49 @@
 # tooling-dev — 工作状态
-> 最后更新：2026-12-06 by tooling-dev
+> 最后更新：2026-12-07 by tooling-dev
 
 ## 当前状态
-空闲（Linux 复跑缺口已闭合）。V2.0.0 的 Windows 候选 02（`7088db02…`）与 Linux 实测（本轮）均已就绪；源码零改动（HEAD `aa6c471`）。
+空闲（评审缺陷 1 修复完成；runner 侧 `expect.stderr` / `expect.msg_contains` 已交付）。工作树含本轮未提交改动：`src/test_runner.rs`、`src/cli.rs`、`tests/test_runner.rs`、`tests/cli.rs`、`docs/tooling/runner-contract.md`、DECISIONS ADR；另有 runtime-dev 的 `src/builtins.rs` 三态 sink（未提交，已由其交付）。
 
-## 本轮（2026-12-06）Linux V2 复跑 — 闭合「Linux 未复跑」
-WSL2 Ubuntu 原地构建（`CARGO_TARGET_DIR=$PWD/Temp/target-wsl`，未复制家目录、未碰 Windows target）：
+## 本轮（2026-12-07）capture-child：修复评审缺陷 1 + 新期望字段
 
-- Rust 默认并行 **789/0 exit 0**；`-- --test-threads=1` 串行 **789/0 exit 0**；`--offline` 一次成功（无第三方依赖）。
-- Windows 825 − Linux 789 = **36**：27 个 `cfg(windows)` 库内单测 + `cli_t18a` 6 + `cli_t18b` 3（编译期平台门禁，非跳过）。
-- `cargo build --release` exit 0 → `Temp/target-wsl/release/lfz`，**1,296,752 B**，SHA-256 **`ff6caee6534471ab586cc4aff460bc1eb004f1e1c883ebfc38166e1ff8dc230a`**，ELF x86-64 stripped。
-- 功能验证全 exit 0：`--version`=`lfz 2.0.0`；`test --json` **248/248**（`ok=true`）；`debug_scope_story` 标签格式正确且早退不打印；`state_machine` enum/switch/try 正常；`sortviz --small 4 --big 30 --seed 7 --no-frames` 5 算法校验通过、150 次自测 0 失败。
-- 与 Windows 候选 02 golden 逐例对比：**missing 0 / extra 0 / verdict_mismatch 0，COMMON=248**；3 个 golden stdout LF 归一化后逐字节相同 → 路径/行尾零差异。
-- `exec`/`httpRequest`：未授权 `能力未启用`、已授权 `当前平台不支持…`，均 exit 2（预期）。
-- 证据：`Temp/linux-v2-evidence.md` + `Temp/linux-wsl/**`（不入库）。
+### 问题
+`capture_case` 旧实现把子进程 stderr 当逻辑 stdout；`--json` 下 `print` 被重定向到 stderr，与 `eprint`/调试日志/警告混流 → 纯 `eprint` 假通过、`print`+`eprint` 假失败。
 
-## 本轮产出
-- `Temp/linux-v2-evidence.md`（15,583 B，T29 报告格式；含环境/分目标计数/二进制 SHA/功能输出/T29 693 对比/局限）。
-- `Temp/target-wsl/release/lfz`（保留）+ `Temp/linux-wsl/`（日志、JSON、对比、可复现脚本 6 个）。
+### 实现
+1. **子进程侧**（`src/test_runner.rs`）：`test --json <case>` 且 `LFZ_TEST_CAPTURE_CHILD=1` → `set_stdout_capture(true)`；单用例执行完 `take_captured_stdout()`，自写 hex 编码后作为**内部字段 `stdout_hex`** 附入该用例 JSON。真 stderr / `;` 日志 / check 警告 / 错误渲染仍走子进程 stderr。正常 `lfz test --json` 无 `stdout_hex`。
+2. **父 runner**：`expect.stdout` 改与 `stdout_hex` 解码字节比较。新增 `expect.stderr`（子进程真 stderr 逐字节）、`expect.msg_contains`（实际错误 `message` 子串；仅与 `expect.error` 同条，否则清单非法 exit 2）。失败计 `failed`；JSON 按流给出 `stdout_diff` / `stderr_diff`；人类报告标签 `stdout` / `stderr`。
+3. `attach:true` 对三种期望均不增计数；`second/schema` 校验（非字符串、msg_contains 缺 error）→ exit 2。
 
-## 实测数字速记
-- Linux 分目标：lib 591 / main 68 / cli 32 / t12 12 / t14 12 / t16b 7 / t16c 5 / t17 9 / t18a 0 / t18b 0 / t20 7 / t21 5 / test_runner 15 / unit 26 = **789**。
-- 耗时：并行 14:40:29→14:42:32Z（lib 70.64 s）；串行 14:44:05→14:45:57Z（lib 102.28 s）；build 14:49:04Z 无重编（产物已由 test 构建）。
-- 告警：`lfz (lib)` 6 条 dead-code（Windows 控制字段/变体、`Io{operation,message}`、`parser::tok_semi`），未改源码消除。
-- T29 对比：Linux 693→789（+96）、Windows 726→825（+99）、黑盒 182→248（+66）、门禁 33→36。
+### 兼容性迁移（重要，跨角色）
+- **官方黑盒 3 条 attach golden 会 FAIL**：`tests/lfz/test_dump.lfz`、`test_switch.lfz`、`test_enum_import.lfz` 的 golden 全是 `;` 调试日志，现在走 stderr → 应改 `expect.stderr`。**这是 test-engineer 的后续任务**；tooling 未改 `tests/cases.json`/`tests/**`。当前 `lfz test --json` = **245/248（3 FAIL，均上述）**，exit 1。
+- tooling-owned Rust 测试已最小迁移：`tests/cli.rs` 3 条 `expect.stdout`→`expect.stderr`（同 golden、同 offset 15、同计数断言，仅流标签/字段名调整，未放宽）。
 
-## 关键发现（经验）
-1) **WSL 侧 `git status` 全仓 `M` 是行尾假象**：工作树 CRLF、blob LF，Windows git 有 `core.autocrlf=true`，WSL 未设置 → 逐字节比较就整文件"改"。判定内容是否真的变，用 `git -c core.whitespace=cr-at-eol diff --exit-code --ignore-cr-at-eol -- <paths>`。
-2) PowerShell → `wsl bash -lc "..."` 传嵌套引号会被 PS 解析器吃掉（`$?`/`"` 冲突）。可靠做法：把命令写成项目内 `.sh`/`.py`（LF），再 `wsl bash Temp/linux-wsl/xxx.sh`。
-3) `.lfz` 探针必须带 `#42` 首行；`httpRequest` 是 6 参 `(method,url,headers,body,timeoutMs,maxResponseBytes)`；能力旗标是 `--allow-process` / `--allow-http`。
-4) `/mnt/d`（9p）原地 release 构建可用，全量 build+test 约 2 分钟级，不必复制到家目录；但计时不可用于性能主张。
+### 证据
+- RED：实现前 live 实跑 `--test test_runner` → 17 passed / **5 failed**（方向 A/B、stderr mismatch、msg_contains miss、msg_contains 缺 error）。`Temp/tooling-capture-fix/cargo-test-red.log`。
+- GREEN：`cargo test --release --offline` 并行 **841/841**、串行 `-- --test-threads=1` **841/841**，exit 0。分目标：lib 621 / main 74 / cli 32 / t12 12 / t14 12 / t16b 7 / t16c 5 / t17 9 / t18a 6 / t18b 3 / t20 7 / t21 5 / test_runner 22 / unit 26 = 841。日志 `cargo-test-green-{parallel,serial}.log`。
+- 增量：825 基线 + runtime 三态 sink 测试 3（lib 618→621） + runner 单测 6（main 68→74） + 新集成 7（test_runner 15→22）。
+- release exe：`Temp/rust-toolchain/target/release/lfz.exe`，1,485,824 B，SHA-256 `27236A1AC71CF4F728CDA1FF28FBD73F22D536344458D60E63449C813BDF3719`；`--version=lfz 2.0.0`。
+- `lfz test --json`：`{"ok":false,"total":248,"passed":245,"failed":3,"errored":0}`，exit 1；3 FAIL 见上。
+- `git -c core.whitespace=cr-at-eol diff --check` exit 0。
+
+### 本轮产出
+- `src/test_runner.rs`（capture-child、hex、Case/DiffStream、capture_case、report、manifest、6 单测）
+- `src/cli.rs`（help 文案：cases.json 期望字段）
+- `tests/test_runner.rs`（+7 集成：方向 A/B、stderr 命中/不命中、msg_contains 命中/未命中/缺 error）
+- `tests/cli.rs`（3 条旧通道语义用例最小迁移；helper `stdout_fixture`→`stderr_fixture`）
+- `docs/tooling/runner-contract.md` v1.4（§3 schema、§9.2 内部字段、§16 全文重写）
+- `.opencode/team/DECISIONS.md` ADR `[2026-12-07 19:05]`
+- 证据：`Temp/tooling-capture-fix/{cargo-test-red.log,cargo-test-green-parallel.log,cargo-test-green-serial.log,lfz-test-json.out,lfz-test-json-line.json}`
 
 ## 进行中 / 阻塞
-- 无阻塞。未跑 R304/T25/CSV 性能、未跑 T30 扩展 56 例与 docs/AI 示例（不在本轮范围）。
+- 无阻塞。
+- 待办（非 tooling 写权）：test-engineer 把 3 条 attach golden 迁到 `expect.stderr` 后，`lfz test --json` 应恢复 248/248；verifier 可独立复跑 841 + 245/248。
 
-## 历史（V2.0.0 候选 02 / 发布，2026-12-04~06，保留以备引用）
-- 候选：`Temp/V2/candidate-02/lfz.exe`，1,488,384 B，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`；`--version` = `lfz 2.0.0`。candidate-01 未覆盖。
-- Windows：Rust 串行/并行 **825/825**（lib 618、bin 68、cli 32、t12 12、t14 12、t16b 7、t16c 5、t17 9、t18a 6、t18b 3、t20 7、t21 5、test_runner 15、unit 26）；`lfz test --json` **248/248**；旧 229 `old_missing=0`（唯一变化 `test_dump` ERROR→PASS，新增 19 全 PASS）。
-- 源码清单 28 项构建前后 `MANIFEST_ZERO_DIFF`，manifest SHA-256 `f1982332343648d5708bbd96aeace3d50d363424e863692802333f980ca2c61e`。
-- 发布：release-manager 提交 12 个、tag `v2.0.0`（对象 `2a74af32…`→`e9b4519`）、`dist/lfz.exe` = 候选 02、远端 `v2-language-identity` 已 push；`docs/reports/V2-candidate-02.md` 为快照，最终状态以 `docs/reports/delivery-checklist.md` 顶部为准。
-- 旧经验：① version 改动后 `cargo build` 会同步 `Cargo.lock`，须先同步再做 build 前后 manifest 对比；② 编辑工具可能把 `-text` 的 `Cargo.toml` 改成 CRLF，必须还原 LF；③ 候选基线含 runtime 已验收热路径修复，tooling 只贡献 Cargo 版本。
+## 历史（保留引用）
+- V2.0.0：候选 02 `7088db02…fbd39`、825/248、tag `v2.0.0`；Linux 789/248（WSL，`ff6caee6…`）；Windows 便携工具链 825/825（`57F0163C…`）。
+- 旧经验：① `Temp/` 内构建；`RUSTUP_HOME/CARGO_HOME/CARGO_TARGET_DIR` 全部指到 `Temp/rust-toolchain`；② `-text` 文件编辑后须还原 LF；③ 候选构建前先同步 `Cargo.lock`；④ WSL `git status` 全 M 是 CRLF 假象，用 `--ignore-cr-at-eol` 判定；⑤ `;` 调试日志永不进 `print` 捕获缓冲（V2 §31 通道语义）。
 
 ## 下一步
-- 可请 verifier 用 `Temp/linux-v2-evidence.md` §10 独立复跑（作者实测，非独立验收）。
-- 若要把 Linux 结论并入正式交付文档，需 docs-writer/team-lead 决定是否更新 `docs/reports/linux-compatibility.md`（该文件不在我的写权范围，本轮只写 Temp）。
-- Windows 侧候选 02 数字（825/248）与 Linux 789/248 口径不同，引用时勿混用。
+1. 等待 team-lead 决定是否让 test-engineer 迁移 3 条 attach golden。
+2. 迁移后 tooling 复跑 `lfz test --json` 应 248/248；无需改 src。
+3. 若要发布，本轮改动需由 release-manager 纳入后续候选（当前 exe 只是回归构建，非发布物）。

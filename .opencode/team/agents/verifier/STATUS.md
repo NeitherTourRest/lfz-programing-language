@@ -1,31 +1,35 @@
 # verifier 工作状态
 
-> 最新任务（2026-12-07）：**B-1 复验（教学网页）**。结论：**B-1 已闭合，报告结论更新为「通过（B-1 已闭合）」**。修复版页面 96,450 B / `490b51c6…f3de`，evidence 10,358 B / `7f6cd74c…b76c`；两个输入块 SHA 与 evidence 对齐（`bad_syntax.lfz` 12 B / `e58e5164…`、`orders.csv` 92 B / `cab9b122…`）；42 例全量回归 42/42 复现 evidence、页面一致性 42/42。产出 `docs/reports/tutorial-independent-review.md`（18,465 B / SHA-256 `6cd5c089…e6cb`，含 §10 复验小节）。
+> 最新任务（2026-12-07 18:33）：**runner 通道分离修复独立验收（完整启动）**。结论：**通过（可交付）**，15 PASS / 0 FAIL，无缺陷单（仅 2 条非阻塞低危观察）。产出 `docs/reports/runner-fix-independent-review.md`。
 
 ## 当前状态
-- 交付（本任务）：`docs/reports/tutorial-independent-review.md` §10「2026-12-07 B-1 复验」；§0 结论改为「通过（B-1 已闭合）」；§7 B-1 标注 CLOSED；§9 回归记录更新。
-- 一次性复核物（Temp，不入交付物）：`Temp/verifier-tutorial/`（脚本 + 修复后 42 例原始 stdout/stderr）。
-- 未改作者文件：`docs/tutorial/lfz-tutorial.html`、`docs/tutorial/evidence.md`、`src/builtins.rs` 未动；未提交/未委派。
+- 交付（本任务）：`docs/reports/runner-fix-independent-review.md`。
+- 一次性复核物（Temp，不入交付物）：`Temp/verifier-runner-fix/`（7 个复现场景 + results.json + 两轮黑盒 + cargo 并行/串行日志）、`Temp/verifier-runner-scripts/`（5 个一次性脚本）。
+- 未改作者文件：`src/**`、`tests/**`、`docs/tooling/**`、`docs/spec/**`、`app/**` 均未动；未提交/未委派。
 - `git -c core.whitespace=cr-at-eol diff --check` exit 0。
 
-## 复验证据（独立实跑）
-- 修复版页面：96,450 B，SHA-256 `490b51c6175823a853da903b32b445e7c1ca5b77ae17abff9e599472ec91f3de`。
-- 输入块：`bad_syntax.lfz` 12 B / `e58e5164b6cab8eb…0f38`；`orders.csv` 92 B / `cab9b122a826dead…5381`（均与 evidence 对齐，末尾 LF 已补）。
-- 提示：两个输入块均含「⚠ 输入末尾需含换行（本页「复制」已包含末尾 LF）…」。
-- `check_bad`：exit 2，stderr 140 B / `ddc602cd56c5fd73…`，结果框逐字符一致（去末尾 1 LF）。
-- `csv_demo`：exit 0，stdout 38 B / `dddc7cae3ccecb5d…`，结果框一致。
-- 42 例全量：`exit0=28 exit2=14 unexpected=0`；vs evidence **42/42 PASS**；页面一致性 **42/42 PASS**。
-- 结构/内置/口径：HTMLParser 0 错误、12 section、41 锚点全命中、无外链；79 行集合相等；`ZS`/`19/19`/`全面提速` 0 命中，`;;` 仅「已删除」语境。
+## 本任务独立证据（全部实跑）
+- 被测二进制：`Temp/rust-toolchain/target/release/lfz.exe`，1,485,824 B，SHA-256 `27236a1a…bdf3719`，`--version=lfz 2.0.0`，跑完全部测试后 SHA 未变。
+- 缺陷方向复现（临时 cwd，不进 tests/）：
+  - 方向 A：仅 `eprint("golden")`+`expect.stdout="golden\n"` → **FAIL**（stdout_diff offset0 exp7 act0）——假通过已消除。
+  - 方向 B：`print("golden")`+`eprint("diagnostic")`+`expect.stdout="golden\n"` → **PASS**——假失败已消除。
+  - `expect.stderr` 命中 PASS / 不命中 FAIL（stderr_diff exp6 act5）。
+  - `expect.msg_contains` 命中（`int("abc")` 正确 needle）PASS / 错原因（`JSON 解析失败`）FAIL（类仍 ValueError）——判别力成立。
+  - 缺 `expect.error` 的 `msg_contains` → exit 2（stdout 空，诊断 stderr）。
+- capture-child 只读审：`stdout_hex` 只收 `print`（`golden\n`→`676f6c64656e0a`），`eprint`/`;` 日志走子进程 stderr；正常全量 `test --json` 无 `stdout_hex`（0 命中）、恒单行；`docs/spec` 零改动（§31 未变）。
+- Rust：并行/串行各 **841/841**（lib621/main74/cli32/test_runner22 + cli_t12 12/t14 12/t16b7/t16c5/t17 9/t18a6/t18b3/t20 7/t21 5/unit26/doc0），0 FAILED/0 panic。
+- 黑盒：`test --json` 两轮 **248/248** 逐字节同（SHA `98884ac4…`），与作者 run-01.json 逐字节相同；human 248 PASS 与作者 run-human.txt 同 SHA；6 条 attach golden（581/35/24/10+17/21/4 B）逐字节命中；旧 229 零回归（vs 候选02 248：0/0/0；229⊂248）。
+- 口径：12 条 msg_contains 分类 1+4+1+1+1+1+1+2、248=76+172、178=172+6 attach 全部与 REPORT/coverage 一致。
 
 ## 观察（非阻塞，维持）
-- O-1（低）：结果框统一去末尾换行，evidence「完整 stdout 未删改」措辞不严谨。
-- O-2（低）：`file_io` stdout `line1\nline2\n\n`（13 B），页面少显示一个空行。
+- O-1（低，测试设施）：`src/builtins.rs` sink 用例用进程级全局 + `retry_undisturbed`（最多重跑 64 次）规避并行干扰；非产品缺陷，两轮均 841 通过。
+- O-2（低，内部协议）：`run` 仅在 `docs.len()==1` 时给首例附 `stdout_hex`；父 runner 恒单文件调用，产品无影响。
 
 ## 下一步
-- 向 team-lead 汇报：B-1 CLOSED，通过；O-1/O-2 可选修正，不阻断交付。
-- 若页面/evidence 再变更，需重新复核 42 例与输入块 SHA。
+- 向 team-lead 汇报：**通过（可交付）**，作者 841/248 结论经独立复跑吻合，建议纳入交付证据。
+- 若 `src/tests/契约` 再变更 → 需重建二进制并重跑 248×2 与 841。
 
 ## 关键经验
-- 「输入文件」块必须按字节核对：末尾 LF 足以改变 LFZ 语法错误文案（“文件末尾” vs “行尾不能终止表达式”）。
-- 修复复验要重跑全量 42 例，不能只看目标两例；本次其余 40 例 mismatches=[]。
-- 结果框普遍去末尾换行，判定「逐字符」需先声明展示口径，并单列空行丢失（file_io）。
+- 用 PowerShell 管道把含中文的脚本喂给 `python -` 会按控制台码页(GBK)编码，导致中文 needle 变成 `???`；必须把脚本写成 UTF-8 文件再 `python file.py`，否则会误判 `expect.msg_contains`。
+- 验证 capture-child 要直接以 `LFZ_TEST_CAPTURE_CHILD=1 test --json <单文件>` 观察内部 `stdout_hex`，传目录会触发 expect 递归。
+- 旧 229 以「候选02 248 基线的子集」表达；比较 current vs 候选02 248 的 0/0/0 即传递覆盖 229。

@@ -1,5 +1,19 @@
 # test-engineer — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-07 20:20] runner 通道分离修复：3 条 attach 迁 stderr + 消息子串/输出 oracle 增强，248/248
+- 来源: team-lead 子任务（tooling 已修评审缺陷 1 并新增 `expect.stderr` / `expect.msg_contains`；要求迁移 3 条 attach、给关键负例补消息子串、给关键正例补输出断言、实跑复验与文档更新）。
+- 被测: `Temp/rust-toolchain/target/release/lfz.exe`，1,485,824 B，SHA-256 `27236a1ac71cf4f728cda1ff28fbd73f22d536344458d60e63449c813bdf3719`，`lfz 2.0.0`。
+- 迁移: `tests/cases.json` 中 `lfz/test_dump.lfz`(581 B)、`lfz/test_switch.lfz`(35 B)、`lfz/test_enum_import.lfz`(24 B) 的 `expect.stdout`→`expect.stderr`，golden 字符串一字未动（迁移前实测 stdout 0 B → 3 FAIL，即 tooling 报的 245/248）。
+- 负例增强: 12 条 `expect.msg_contains`（实跑每个夹具取真实 stderr 后截稳定子串）：`你忘记了宇宙的答案` / `嵌套深度超限` / `';;' 已废弃` / `必须独占一行` / `枚举成员名重复` / `未定义的名字` / `不支持 int 与 string` / `除以零` / `整数溢出：结果超出 i64 范围` / `结构体没有字段` / `无法把 string 转换为 int` / `JSON 解析失败`；刻意排除行号/列号/字节偏移与夹具变量名。
+- 正例增强: 3 条 attach 输出 oracle —— `test_builtins_io`（stdout 10 B `"\nx\na b\n\na\n"` 只含 print；stderr 17 B `"\n\nb\ncheck 失败\n"` 证明 eprint/check 走真 stderr）、`test_enum`（21 B `"<enum Status>\npaid\n3\n"`）、`test_named_args`（4 B `"6\n3\n"`）；脚本只加 print、未删断言。
+- 实跑: `lfz.exe test --json` 两轮 → **248/248 PASS、0 FAIL/ERROR、exit 0**，两轮 JSON **逐字节相同**（SHA `98884ac4…33abf`），第三轮复跑仍相同；`lfz.exe test` 人类可读 248 PASS + 汇总行，exit 0，三个 stderr 均 0 B。
+- 计数: total 248（76 自动 + 172 清单）；`cases.json` 条目 175→**178**（172 清单 + 6 attach）；attach 3→6，未新增第 249 例。
+- 基线: 与 `tests/evidence/2026-12-04-v2/candidate-02/lfz-test-run1.json` 逐条比 → old_missing 0 / new_only 0 / verdict_changed 0。
+- 判别力: 4 项控制在 `Temp/` 副本目录实跑 —— msg_contains 命中 PASS、换 `int("abc")` 后同类不同因 FAIL(exit1)、stdout golden 2B vs 10B FAIL、stderr golden 2B vs 17B FAIL。
+- 产出: `tests/evidence/2026-12-07-runner-fix/{run-01.json,run-02.json,run-human.txt,*.err,golden-inventory.json,baseline-compare.txt,discriminative-controls.json,README.md}`；`tests/REPORT.md`（顶部 V2 当前状态 + §2.3/§6 注）；`tests/coverage-matrix.md`（V2.1/V2.1b/V2.2/V2.3/§3/§4）；`DECISIONS.md` ADR 2026-12-07 20:20；本 STATUS/JOURNAL。
+- 未做: 未改 `src/**`（含 tests/*.rs 的 tooling 文件）、`docs/tooling/**`、`docs/spec/**`、`app/**`；未提交/未 push；stage 快照未同步；T30 56 未重跑。
+- 经验: ① PowerShell 5.1 读 UTF-8 无 BOM 的 .ps1 会把中文按 GBK 解码 → 临时验证脚本要从 `cases.json` 取 needle；② `cmd /c >` 文件重定向可避免 .NET 先读 stdout 导致的 stderr 管道死锁；③ 文档里「cases.json 条目数」与「total」是两个数，attach 增长只改前者。
+- 下一步: 交 verifier 独立复跑本构建的 248×2 / 6 attach golden / 旧 229。
 ## [2026-12-04 20:54] 修正 V2-blackbox §9 陈旧 Rust 计数
 - 将 `docs/reports/V2-blackbox.md §9` 的 `822/0` 改为 **825/825**（历史 tooling 中间态 822 标注）；确认 `tests/REPORT.md`/`coverage-matrix.md` 当前段无 822/824 残留；`git diff --check` 本人文件 exit 0。
 ## [2026-12-04 20:36] 最终候选 02 证据刷新

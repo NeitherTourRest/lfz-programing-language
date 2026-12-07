@@ -1061,3 +1061,12 @@
 - push：`git push origin v2-language-identity`（普通推送，非 force）；未推 tag、未 merge main。
 - 终验：`git status --short` 空；`git rev-parse v2.0.0` 仍 `2a74af32…c9de`；`git ls-remote --heads origin` v2 = 本地 HEAD；`git grep -I -n -E 'Temp/V2|ZS' -- docs/slides docs/validation/v2-agent-eval` 0 命中（PPT 二进制除外）；`git grep -n '18 页（验收稿）' -- README.md docs/reports` 0 命中。
 - 边界：未改产品代码；未动 tag；未提交 Temp/dist/target/`__pycache__`；未在项目外创建/修改文件。
+
+## [2026-12-07 18:34] runner 通道分离修复：4 组提交 + push + 终验
+
+- 来源：team-lead 子会话任务书（runner 通道分离修复已通过 verifier 独立验收 15 PASS/0 FAIL；要求按 4 组分组提交并 push `v2-language-identity`，不 force-push、不动 tag、不 merge main，不提交 Temp/dist/__pycache__）。
+- 预检：分支 `v2-language-identity`，base HEAD `42a3172`（远端 `git ls-remote --heads origin` 同为 `42a3172d9a2be9a8ac5949656caadcab0f3e91ca`）；`git status --short -uall` 21 项已跟踪修改，与任务书 4 组逐项对应；未跟踪含本轮 1 报告 + 证据 10 文件，以及无关物 `.mineru-service.lock`、`.mineru-service.lock.baiduyun.uploading.cfg`、`blobs/`（保持未跟踪、未触碰）。
+- 提交：组 1 `90a5275` fix(test-runner) 6 文件 +744/−97；组 2 `23ea3e1` test(blackbox) 16 文件 +614/−46（含证据 10 文件，3 个 `.err` 为 0 B 反证）；组 3 `6546d14` docs 独立验收报告 279 行；组 4 `team: runner fix round records`（DECISIONS 3 条 ADR + 四角色 STATUS/JOURNAL + 本人记录）。
+- push：`git push origin v2-language-identity`（普通推送，非 force）。
+- 终验：`git status --short` 仅余已知无关未跟踪物；`git rev-parse v2.0.0` = `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`；`git ls-remote --heads origin` v2 = 本地 HEAD；`git log --oneline -5` 见回执。
+- 边界：未改产品代码内容；未动 tag；未提交 Temp/dist/target/`__pycache__`；未在项目外创建/修改文件。

@@ -1,5 +1,13 @@
 # runtime-dev — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-07 18:01] builtins 输出三态 sink（Capture）— 修评审缺陷 1 第一步（去 stdout/stderr 混流）
+- 来源: team-lead 子任务书「修复评审缺陷 1 的第一步（builtins 侧，你唯一拥有 `src/builtins.rs`）」。背景：`lfz test` 的 `expect.stdout` 在子进程 `lfz test --json <case>` 下靠 `set_stdout_to_stderr(true)` 把程序 stdout 重定向到 stderr，与真 stderr 混流 → 纯 `eprint` 假通过、`print`+`eprint` 假失败。
+- 完成（TDD）：先写 3 条新单测（`capture_collects_print_lines_only` / `capture_and_stderr_targets_are_mutually_exclusive` / `capture_routes_debug_logs_and_input_prompt_to_stderr`）→ 编译失败 RED（`E0425: cannot find function take_captured_stdout / set_stdout_capture / prompt_goes_to_stderr`，23 errors，exit 101）→ 实现 → 621/621 GREEN（×3 稳定）。
+- 实现（仅 `src/builtins.rs`）：`STDOUT_TO_STDERR: AtomicBool` → `STDOUT_SINK: AtomicU8` + 私有枚举 `StdoutSink{Stdout,Stderr,Capture}`；新增 `pub fn set_stdout_capture(on: bool)`、`pub fn take_captured_stdout() -> Vec<u8>`；`static CAPTURED_STDOUT: Mutex<Vec<u8>>`（const `Vec::new`，中毒 `into_inner` 继续）。`b_print` 按三态写出；`write_debug`（`;` 日志）、`b_input` 提示改用 `prompt_goes_to_stderr()`（`Stdout` 之外一律 stderr，§31 `--json` 语义不变）；`eprint`/`check`/错误渲染未动。`set_stdout_to_stderr(bool)` 签名与行为保留（true→Stderr、false→Stdout），与 capture 互斥（后者整体覆盖三态）。
+- 产出/证据: `Temp/runtime-capture-red.txt`（RED 12446 B，23 errors）、`Temp/runtime-capture-green.txt`（GREEN 94674 B）：`cargo test --release --offline --lib` → `test result: ok. 621 passed; 0 failed; 0 ignored`（原 lib 618 + 新增 3）；连跑 3 次均 621/621。`git -c core.whitespace=cr-at-eol diff --check` exit 0；`git diff --stat` 仅 `src/builtins.rs` +209/−16。3 条 warning（`parser.rs tok_semi`、`process_control/http_control Unsupported`）均为本轮未触碰文件的既有 warning。
+- 决策: 用单一线程安全三态 `AtomicU8`（而非叠加 bool），保证「最后一次 setter 生效」的互斥语义；捕获只覆盖 `print` 家族，其它输出保持 stderr。并发干扰防护：`test_runner` 单测会调用 `set_stdout_to_stderr`，故新用例持 `SINK_LOCK` 且仅当场景结束时 sink 仍为 `Capture` 才接受结果（有界重试），避免 flaky。
+- 下一步: tooling-dev 在 `test_runner.rs` 子进程路径改用 `set_stdout_capture(true)` + `take_captured_stdout()` 作为 `expect.stdout` 的实际 stdout，真 stderr 单独收集；`--json` 旧路径保持不变（本步不碰 cli/test_runner）。
+- 阻塞: 无。
 ## [2026-09-27 21:19] T11 修复批次 — runtime panic 硬化（bug-03/-04 + obs-B-03 + 抽样扩查全修）
 - 来源: team-lead 任务书「修复 runtime 侧缺陷 + 全量 panic 硬化排查（用户批准全修）」。依据 `docs/reports/conformance-C-builtins-cli.md` §③（bug-20260927-03/-04）、`docs/reports/conformance-B-semantics.md` §3（obs-B-03）、`docs/spec/interface-contract.md` §10.7/§10.8、`semantics.md` §8.1/§8.2；**range/repeat 行为按 architect ADR `[2026-09-27 21:10]` 落地**。
 - 修复（每条均先复现 panic/abort 并留原文）:

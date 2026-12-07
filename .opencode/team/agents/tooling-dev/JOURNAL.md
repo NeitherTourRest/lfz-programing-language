@@ -327,3 +327,17 @@ reader/lib实现，reader11+runtime5+core新测试同编全验；首515/1新增�
 - 决策: 只在 Temp 写证据，不把 Linux 结论写进 `docs/reports/linux-compatibility.md`（非本角色写权，交 team-lead/docs-writer 决定）；Linux 产物不进 dist、不动 Windows 候选与 dist/lfz.exe、不 commit/push/tag。
 - 下一步: verifier 可按 evidence.md §10 独立复跑；引用时区分 Windows 825/248 与 Linux 789/248 口径。
 - 阻塞: 无。未跑 Linux 性能（R304/T25/CSV）、未跑 T30 扩展 56 例与 docs/AI 示例，已在证据 §11 披露。
+
+## [2026-12-07 19:10] capture-child 修复评审缺陷 1：`expect.stdout` 只比 `print` + 新增 `expect.stderr` / `expect.msg_contains`
+- 来源: team-lead 子任务「修复评审缺陷 1（并顺带支持缺陷 2/3 的 runner 侧能力）」；依赖 runtime-dev 三态 sink ADR（2026-12-07 18:05）。跨角色影响 test-engineer（3 条 attach golden）与 verifier（计数）。
+- 完成:
+  - ① 先写 RED：`tests/test_runner.rs` 新增 7 条集成（方向 A `eprint` 误通过、方向 B `print`+`eprint` 误失败、`expect.stderr` 命中/不命中、`expect.msg_contains` 命中/未命中、msg_contains 缺 error → 清单非法），实现前实跑 `--test test_runner` = 17 passed / **5 failed**，保存 `Temp/tooling-capture-fix/cargo-test-red.log`（用 git stash 临时还原源码复跑，随后恢复并校验 SHA 一致）。
+  - ② 子进程侧：`test --json` + `LFZ_TEST_CAPTURE_CHILD=1` → `set_stdout_capture(true)`；单用例后 `take_captured_stdout()`，自写 hex 编码为内部字段 `stdout_hex`。真 stderr / `;` 日志 / check 警告 / 错误渲染仍走子进程 stderr。正常 `--json` 不含该字段。
+  - ③ 父 runner：`expect.stdout` 与 `stdout_hex` 解码字节比较；新增 `expect.stderr`（子进程真 stderr 逐字节，空串=0 字节）与 `expect.msg_contains`（`message` 子串，仅与 `expect.error` 同条，否则 exit 2）；`first_diff`/`stdout_diff`/报告对 stderr 复用；失败计 `failed`，JSON 给 `stdout_diff`/`stderr_diff`。
+  - ④ 最小迁移 tooling-owned Rust 用例：`tests/cli.rs` 3 条 `expect.stdout`→`expect.stderr`（同 golden、同偏移 15、同计数断言，仅标签/字段名变化）；helpers 改名 `stderr_fixture`。**未改** `tests/cases.json`/`tests/**/*.lfz`。
+  - ⑤ 契约 v1.4：`docs/tooling/runner-contract.md` §3 schema、§9.2 内部字段、§16 全文重写（语义/机制/失败输出/回归）。
+- 产出/证据: `Temp/tooling-capture-fix/{cargo-test-red.log,cargo-test-green-parallel.log,cargo-test-green-serial.log,lfz-test-json.out,lfz-test-json-line.json}`；源码 `src/{test_runner,cli}.rs`、`tests/{test_runner,cli}.rs`、契约文档、DECISIONS ADR。
+- 证据: GREEN 并行/串行各 **841/841** exit 0（分目标 lib 621 / main 74 / cli 32 / t12 12 / t14 12 / t16b 7 / t16c 5 / t17 9 / t18a 6 / t18b 3 / t20 7 / t21 5 / test_runner 22 / unit 26）；release exe `Temp/rust-toolchain/target/release/lfz.exe` 1,485,824 B SHA `27236A1AC71CF4F728CDA1FF28FBD73F22D536344458D60E63449C813BDF3719`；`lfz test --json` = **245/248**（FAIL：`test_dump`/`test_switch`/`test_enum_import`，均为 `;` 日志 golden，应迁 `expect.stderr`）；`git -c core.whitespace=cr-at-eol diff --check` exit 0。
+- 决策: 官方黑盒 3 条 FAIL 是**预期语义变化**，不代 test-engineer 修改清单；正常 `lfz test --json` 行为不变；`stdout_hex` 仅内部协议字段。
+- 下一步: test-engineer 把 3 条 attach golden 改 `expect.stderr` → 应恢复 248/248；verifier 独立复跑 841 + 245/248。
+- 阻塞: 无。未提交/未 push；不改 builtins.rs、tests/cases.json、tests/**/*.lfz。

@@ -1,33 +1,36 @@
 # test-engineer — 工作状态
-> 更新：2026-12-04 20:36（最终候选 02 证据刷新）
+> 更新：2026-12-07 20:20（runner 通道分离修复后的迁移 + 负例/正例 oracle 增强）
 
 ## 当前状态
-V2 黑盒已绑定**最终候选 02**：`Temp/V2/candidate-02/lfz.exe`，1,488,384 B，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`，`--version=lfz 2.0.0`。
-- `lfz test --json`：**248 / 248 PASS，0 FAIL，0 ERROR，exit 0**；两次逐例 path/verdict 相同。
-- 官方 Rust：**825 / 825**（串行/并行；824 + runtime fast-path），当前发布候选计数。
-- 构成：**76 自动发现（`tests/lfz` 47 + `tests/csv` 29）+ 172 条 `cases.json` = 248**；JSON 条目 175，3 attach 不计数。**未新增第 249 例**。
-- attach golden（候选 02 实测）：`test_dump` **581 B**、`test_switch` **35 B**、`test_enum_import` **24 B**；逐字节匹配。
-- 旧 229：0 path 缺失；仅 `test_dump` `ERROR→PASS`；其余 228 verdict 不变；新增 19 全 PASS。
-- `test_enum`：PASS；`attempt(() => Status["Missing"])` 三断言仍在（`!ok` / `FieldError` / `value == nil`），`bug-20261204-01` 关闭。
-- `;;`：`tests/lfz`、`tests/csv`、`tests/cases.json` 0 命中；仅负例 `tests/fixtures/v2/neg/legacy_double_semi.lfz` 含 `;;`（`stage-manifest.json` 文本除外）。
-- **文档计数修正（2026-12-04 20:54）**：`docs/reports/V2-blackbox.md §9` 的 `822/0` 已改为 **825/825**（历史 tooling 中间态 822 标注）；`tests/REPORT.md`/`coverage-matrix.md` 当前段无 822/824 残留（仅 824+fast-path 说明）。
-- T30 CSV 56/56 为 fc95 历史证据，**候选 02 未重跑**。
+黑盒已切到**评审缺陷 1 修复后的构建**：`Temp/rust-toolchain/target/release/lfz.exe`，1,485,824 B，SHA-256 `27236a1ac71cf4f728cda1ff28fbd73f22d536344458d60e63449c813bdf3719`，`--version=lfz 2.0.0`（tooling 全目标 Rust 841/841 由 tooling 侧记录）。
+- `lfz test --json`：**248 / 248 PASS，0 FAIL，0 ERROR，exit 0**；连续两轮**逐字节相同**（`run-01.json` = `run-02.json`，SHA-256 `98884ac41e8c2babb774bf83d047b77148b040079cc77a4d6158165945d33abf`）；第三轮复跑仍与之相同。
+- `lfz test`（人类可读）：**248 行 PASS**、0 FAIL/ERROR，末行「共 248 个用例，通过 248，失败 0，错误 0」，exit 0。
+- 构成：**248 = 76 自动发现（`tests/lfz` 47 + `tests/csv` 29）+ 172 清单用例**；`tests/cases.json` 条目 **178** = 172 清单 + **6 条 attach**。attach 不增计数，未新增第 249 例。
+- 迁移（tooling ADR 决策 4）：`test_dump` 581 B、`test_switch` 35 B、`test_enum_import` 24 B 的 `expect.stdout` → **`expect.stderr`**，golden 内容/字节原样不变。
+- 新增输出 oracle（3 条 attach）：`test_builtins_io`（stdout 10 B 只含 `print`；stderr 17 B 含 `eprint("b")` + `check(false)` 警告）、`test_enum`（stdout 21 B）、`test_named_args`（stdout 4 B）。
+- 负例口径：**12 条**关键负例带 `expect.msg_contains`（CosmosAnswerError 1、SyntaxError 4、NameError 1、TypeError 1、ZeroDivisionError 1、OverflowError 1、FieldError 1、ValueError 2）；子串不含行号/列号/偏移。
+- 基线对照：与候选 02 已验收基线（248 条）逐条比较 → `old_missing=0`、`new_only=0`、`verdict_changed=0`；旧 229 为其子集。
+- 判别力控制：msg_contains 命中 PASS / 换跑 `int("abc")` 后 FAIL；stdout/stderr golden 故意写错均 FAIL（`stdout_diff`/`stderr_diff`）。
 
 ## 本轮产出/变更
-- `tests/evidence/2026-12-04-v2/candidate-02/`：两次全量 JSON、三个 golden、旧 229 对比、README。
-- `tests/evidence/2026-12-04-v2/README.md`：当前段改为候选 02；候选 01 与 fc95 标为历史。
-- `tests/REPORT.md`：V2 段候选 02 SHA/路径/版本、Rust 825、证据目录。
-- `tests/coverage-matrix.md`：顶部候选 02 + Rust 825；enum 证据目录改 candidate-02。
-- `docs/reports/V2-blackbox.md`：当前候选 02 SHA/路径/版本、Rust 825；bug 标记已修复（历史单）。
-- 本 STATUS/JOURNAL；`git diff --check`（本人文件）exit 0。
+- `tests/cases.json`：3 条 attach 键 `stdout`→`stderr`；12 条负例加 `msg_contains`；新增 3 条 attach 输出 oracle（条目 175→178，attach 3→6）。
+- `tests/lfz/test_builtins_io.lfz`：加 `print("a")` / `eprint("b")`，头注释改为「输出 oracle 走 attach」。
+- `tests/lfz/test_enum.lfz`：末尾加 3 条 `print`（`str(Status)` / 成员值 / `len`）。
+- `tests/lfz/test_named_args.lfz`：末尾加 2 条 `print`（命名实参调用结果）。
+- `tests/evidence/2026-12-07-runner-fix/`：`run-01.json`、`run-02.json`、`run-human.txt`、三个 `.err`（0 B）、`golden-inventory.json`、`baseline-compare.txt`、`discriminative-controls.json`、`README.md`。
+- `tests/REPORT.md`：顶部新增「V2 当前状态（2026-12-07）」，原 12-04 段降为「V2 上一轮状态（原文保留）」并标注 3 条 attach 已迁移；§2.3 与 §6 #1/#3/#6 加 V2 注。
+- `tests/coverage-matrix.md`：头部口径、V2.1 构成表、新增 V2.1b 输出/消息断言一览、V2.2 列名 `stdout attach`→`输出 attach` 并逐行更新、V2.3、§3 断言口径、§4 #3、§0.3 注。
+- `.opencode/team/DECISIONS.md`：追加 2026-12-07 20:20 ADR（迁移键选择、负例口径升级、正例 oracle、判别力纪律）。
 
 ## 阻塞 / 下一步
 - **无阻塞**。
-- 历史保留：`candidate-01/`、父目录 fc95、`V2-candidate-01/02` 等历史证据未覆盖；当前文档中的旧引用均已标历史。
-- 待 verifier 独立复跑候选 02 的 248 / 三个 golden / 旧 229。
-- 外部补充 harness（T12/T13/T14/T15/T19/T34/T35/T33）仍待 tooling/verifier；其他 owner 清 `;;`。
+- 待 verifier 独立复跑：本构建 `lfz test --json` 248×2、6 条 attach golden、旧 229 零回归。
+- `tests/fixtures/v2/stage/**` 是 12-04 的 staging 快照（不参与发现），本轮未同步；如需归档级一致可另行同步（不代表当前用例）。
+- T30 扩展 runner 56/56 仍为 fc95 历史证据，本轮未重跑。
 
 ## 关键经验
-- 候选 02 与 01 的黑盒结果一致（248、golden 字节、旧 229），差异仅在 Cargo 版本与 runtime fast-path（Rust 824→825）。
-- 文档中当前候选只写 candidate-02；candidate-01/fc95 必须明确标“历史”，避免把旧证据当最终候选。
-- 56/56 未在候选 02 重跑，不能写成候选 02 结果；只能标 fc95 历史。
+- 新 build 下 `expect.stdout` 只收 `print`：`;` 日志与 `eprint` 一律走 `expect.stderr`，迁移只改键不改 golden 才能证明「内容没变」。
+- `msg_contains` 的判别力必须用「换错误原因但保持同类」的负向控制证明，否则等于没断。
+- attach 的计数口径：`cases.json` 条目数会随 attach 增长，但 `total` 只按「自动发现 + 非 attach 清单」算；写文档时必须分开两个数字（本轮条目 178 / total 248）。
+- PowerShell 5.1 读 UTF-8 无 BOM 脚本会把中文字面量按 GBK 解码 → 含中文的临时验证脚本必须从 `cases.json` 取串或加 BOM，否则 needle 变乱码、假 FAIL。
+- `cmd /c ... > out 2> err` 文件重定向可避免 .NET 管道先读 stdout 造成的 stderr 满管道死锁（深递归 traceback 场景实测触发）。

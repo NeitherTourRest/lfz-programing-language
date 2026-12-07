@@ -592,3 +592,11 @@ cea78b7原始窗口，dist76ac4cb，684样本/19阈值/9能力/交付路径证�
 - 决策: B-1 CLOSED；报告结论由「有条件交付」更新为「通过（B-1 已闭合）」。O-1/O-2 维持低优先级观察，不阻断交付。
 - 下一步: 向 team-lead 汇报 B-1 已闭合；页面/evidence 再变则重跑。
 - 阻塞: 无。未改作者文件、未提交/未委派；git -c core.whitespace=cr-at-eol diff --check exit 0。
+
+## [2026-12-07 18:33] runner 通道分离修复独立验收（只验证不修复）
+- 来源: team-lead 任务书（完整启动，DeepSeek 子会话）：独立验收评审缺陷 1/2/3 修复链（三态 sink、capture-child、expect.stderr、expect.msg_contains、golden 迁移）。
+- 完成: ① 在 Temp/verifier-runner-fix/ 构造 7 个临时场景独立复现：方向 A 仅 eprint+expect.stdout=golden → FAIL（stdout_diff offset0 exp7 act0）、方向 B print+eprint+expect.stdout=golden → PASS、expect.stderr 命中 PASS/不命中 FAIL（stderr_diff exp6 act5）、msg_contains 命中（int("abc") 正确 needle）PASS/错原因（JSON 解析失败）FAIL（类仍 ValueError）、msg_contains 缺 expect.error → exit2；② 只读审 capture-child：单文件探针证 stdout_hex 仅收 print（golden\n→676f6c64656e0a）且 eprint/`;` 日志走子进程 stderr；正常全量 test --json 无 stdout_hex（0 命中）、恒单行；③ Rust 全目标并行/串行各 841/841（lib621/main74/cli32/test_runner22 + cli_t12 12/t14 12/t16b7/t16c5/t17 9/t18a6/t18b3/t20 7/t21 5/unit26/doc0），0 FAILED/0 panic；④ 黑盒 test --json 两轮 248/248 逐字节同（SHA 98884ac4…），与作者 run-01.json 逐字节相同；human 248 PASS 与作者 run-human.txt 同 SHA；⑤ 6 attach golden（581/35/24/10+17/21/4 B）逐字节命中；⑥ 旧 229 零回归（vs 候选02 248：old_missing=0/new_only=0/verdict_changed=0；229⊂248，候选02 baseline-compare missing=0 仅 test_dump ERROR→PASS 属 V2）；⑦ 口径核对 12 条 msg_contains 分类 1+4+1+1+1+1+1+2、248=76+172、178=172+6 attach 全部一致。
+- 产出: docs/reports/runner-fix-independent-review.md（结论「通过（可交付）」，15 PASS/0 FAIL，无缺陷单，2 低危观察 O-1 测试设施 retry_undisturbed / O-2 capture-child 单用例 stdout_hex 内部边界）；一次性脚本与原始证据在 Temp/verifier-runner-scripts/ 与 Temp/verifier-runner-fix/（不入交付物）。
+- 决策: 作者结论 Rust 841/841、黑盒 248/248 经独立复跑完全吻合；评审两个假通过/假失败方向确认已修；建议 team-lead 将本报告纳入交付证据。O-1/O-2 非阻塞，可选后续优化。
+- 下一步: 向 team-lead 汇报；若 src/tests/契约再变更需重建二进制并重跑 248×2 与 841。
+- 阻塞: 无。未改 src/tests/契约/spec/app；未提交/未委派；git -c core.whitespace=cr-at-eol diff --check exit 0。

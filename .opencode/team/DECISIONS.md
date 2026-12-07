@@ -1584,3 +1584,34 @@ findIndex 加入现有高阶内置表，延续局部、捕获、全局绑定优�
 - 决策 4（窗口分离）：2026-12-06 窗使用重建基线，**单独成档，不与 2026-12-04 A/B 或 2026-12-03 窗混算**；历史 16/19 结论不变。
 - 结果：本窗 **18 PASS / 0 ENV / 1 FAIL**（`numeric_loop 10000`，new 18.6215 ms vs 线 17.9676，contemporaneous old 17.4404 未超线 → FAIL）；532 正式 + 152 预热全部 exit 0、输出符合 oracle；`struct_ops 8000` 22.5382 ms ≤ 62.62186（降 74.8063%）。**R304 保持 OPEN**，待 verifier 独立复算。
 - 证据：`docs/reports/R304-window-20261206.md`；`Temp/perf-20261206/r304/{window.json 3379B44B…FA6A, summary.json 6CF8A3D3…26D7, window-run.log, quiet/quiet-r01.json}`；重建目录 `Temp/r304-baselines-rebuild/`。
+### [2026-12-07 18:05] [runtime-dev] builtins 新增三态输出 sink：`set_stdout_capture` / `take_captured_stdout`
+
+- 背景：`lfz test` 的 `expect.stdout` 在子进程 `lfz test --json <case>` 下把程序 stdout 重定向到 stderr（`set_stdout_to_stderr(true)`），程序 stdout 与真 stderr 混流 → 纯 `eprint` 假通过、`print`+`eprint` 假失败（评审缺陷 1）。需要第三种输出去向：进程内捕获缓冲。
+- 决策 1（API）：`src/builtins.rs` 新增 `pub fn set_stdout_capture(on: bool)`（`true` → `Capture`，`false` → 默认 `Stdout`）与 `pub fn take_captured_stdout() -> Vec<u8>`（取走并清空，原样字节）。`pub fn set_stdout_to_stderr(on: bool)` 签名与行为**不变**（`true`→`Stderr`、`false`→`Stdout`），cli.rs / test_runner.rs 现有调用零改动。
+- 决策 2（三态互斥）：实现由 `AtomicBool` 改为 `AtomicU8` + 私有 `enum StdoutSink { Stdout, Stderr, Capture }`；两个 setter 都整体覆盖三态（最后一次调用生效），不叠加、不引入优先级。
+- 决策 3（捕获范围）：**仅 `print` 家族**进缓冲。`eprint`、`;` 调试日志（`write_debug`）、`input` 提示、`check` 警告、错误渲染在 `Stderr`/`Capture` 下一律写 stderr —— 即 `--json` 的 §31 通道语义不变，捕获模式不会把调试日志混入 `expect.stdout`。
+- 决策 4（线程安全/风格）：沿用现有进程级 `static` + Relaxed 原子；缓冲为 `static Mutex<Vec<u8>>`（常量初始化，中毒 `into_inner` 继续）。本项目单线程求值，锁只保护极短追加/take。
+- 影响：tooling-dev 可把子进程 `expect.stdout` 路径改为 `set_stdout_capture(true)` + `take_captured_stdout()`，真 stderr 独立收集；旧 `--json` 路径保持逐字节不变。**本 ADR 不改 spec**（capture 是实现内部模式，不新增语言可见语义）。
+- 证据：`src/builtins.rs`（`cargo test --release --offline --lib` = 621 passed / 0 failed，原 618 + 新增 3；RED 见 `Temp/runtime-capture-red.txt`，GREEN 连跑 3 次见 `Temp/runtime-capture-green.txt`）。
+
+### [2026-12-07 19:05] [tooling-dev] capture-child：`expect.stdout` 只比 `print`；新增 `expect.stderr` / `expect.msg_contains`
+
+- 来源：team-lead 子任务「修复评审缺陷 1（并顺带支持缺陷 2/3 的 runner 侧能力）」；依赖 runtime-dev 三态 sink（上一条 ADR）。跨角色影响：test-engineer（清单 schema 与 3 条 attach golden 迁移）、verifier（`lfz test` 计数）。
+- 决策 1（子进程协议）：`lfz test --json <case>` 且环境变量 `LFZ_TEST_CAPTURE_CHILD=1` 时，`test_runner::run` 改调 `set_stdout_capture(true)`；单用例执行完后 `take_captured_stdout()`，以**自写 hex**（std-only）写入该用例 JSON 的内部字段 `stdout_hex`。程序真 stderr、`;` 调试日志、`check` 警告、错误渲染仍走子进程 stderr。正常 `lfz test --json` 不含 `stdout_hex`，行为逐字节不变。
+- 决策 2（修复缺陷 1）：父 runner 的 `expect.stdout` 改与 `stdout_hex` 解码后的**捕获 `print` 字节**比较，不再使用子进程 stderr。由此：纯 `eprint("golden")` 不再假通过；`print("golden")+eprint("diagnostic")` 不再假失败。`first_diff` / `stdout_diff` / 报告逻辑对两种流复用。
+- 决策 3（新 schema）：`expect.stderr` 与子进程真 stderr 逐字节比较（空串 = 0 字节，`attach:true` 不增计数）；`expect.msg_contains` 对实际错误 `message` 做子串匹配，**只允许与 `expect.error` 同条出现**，否则清单非法（exit 2）。stdout/stderr 不等均计入 `failed`（exit 1），捕获/协议失败才 `ERROR`（exit 2）；JSON 失败字段按流名给出 `stdout_diff` / `stderr_diff`。
+- 决策 4（跨角色行动项——test-engineer）：当前官方 `tests/cases.json` 的 3 条 attach golden（`test_dump` / `test_switch` / `test_enum_import`）内容全是 `;` 调试日志，按新语义应改走 `expect.stderr`。tooling **不改** `tests/cases.json` / `tests/**`；本 ADR 记录当前实测 `lfz test --json` = **245/248（3 FAIL，均上述 attach）**，待 test-engineer 迁移后应恢复 248/248。
+- 决策 5（tooling-owned Rust 测试最小迁移）：`tests/cli.rs` 3 条旧用例原以 `;` 调试日志作 `expect.stdout`，属旧通道语义；已最小迁移为 `expect.stderr`，golden、首差偏移（15）、计数断言均不变，仅流标签/JSON 字段名（`stderr 不匹配` / `stderr_diff`）随新协议调整，未放宽任何断言。新增 `tests/test_runner.rs` 7 条（方向 A/B、stderr 命中/不命中、msg_contains 命中/未命中/清单非法）与 `src/test_runner.rs` 6 条单测（hex、schema、attach）。
+- 证据：RED 5/22 失败（`Temp/tooling-capture-fix/cargo-test-red.log`，实现前实跑并保存）、GREEN 并行/串行各 **841/841**（`cargo-test-green-{parallel,serial}.log`）；release exe `Temp/rust-toolchain/target/release/lfz.exe`，1,485,824 B，SHA-256 `27236A1AC71CF4F728CDA1FF28FBD73F22D536344458D60E63449C813BDF3719`；`lfz test --json` 245/248（3 FAIL 如决策 4）；`git -c core.whitespace=cr-at-eol diff --check` exit 0。
+- 边界：未改 `builtins.rs`、`tests/cases.json`、`tests/**/*.lfz`；未提交/未 push；契约文档 `docs/tooling/runner-contract.md` 升至 v1.4（§3/§9.2/§16）。
+
+### [2026-12-07 20:20] [test-engineer] 黑盒迁移 3 条 attach 到 `expect.stderr`；负例口径升级为「错误类 + 关键子串」
+
+- 来源：team-lead 子任务（迁移 tooling ADR 决策 4 的 3 条 attach；按评审缺陷 2/3 增强负例与正例 oracle）。依赖 tooling 的 `expect.stderr` / `expect.msg_contains`。
+- 决策 1（迁移而非重录）：`tests/cases.json` 中 `test_dump`(581 B) / `test_switch`(35 B) / `test_enum_import`(24 B) 的 `expect.stdout` 改为 `expect.stderr`，**golden 字符串一字未改**。理由：v1.4 契约 §16.1 规定 `;` 调试日志属子进程真 stderr；重录 golden 会丢掉「内容未变」这一事实。迁移后 `lfz test --json` 恢复 248/248（迁移前 245/248）。
+- 决策 2（负例口径）：由「只断错误类」升级为「**错误类匹配 + 关键负例稳定消息子串**」。共 12 条加 `expect.msg_contains`；子串**不含行号/列号/字节偏移**，也不含夹具变量名（如用 `未定义的名字` 而非带 `undefined_name` 的全句），以保证夹具文案小改不误伤、错误原因变化必失败。仍未逐字断言整条中文消息。
+- 决策 3（正例输出 oracle）：3 条 attach 新增输出断言——`test_builtins_io`（stdout 10 B 只含 `print`；stderr 17 B 含 `eprint("b")` + `check(false)` 警告，用作通道分离证据）、`test_enum`（stdout 21 B）、`test_named_args`（stdout 4 B）。全部 attach，**总数保持 248**（`cases.json` 条目 175→178，attach 3→6）。
+- 决策 4（判别力纪律）：新增 oracle 必须附「故意写错 → FAIL」的负向控制证据；本轮 4 项控制（msg_contains 命中/不命中、stdout/stderr golden 错）全部按预期 PASS/FAIL，落 `tests/evidence/2026-12-07-runner-fix/discriminative-controls.json`。
+- 影响：docs-writer/verifier 引用「负例只断错误类」的旧表述需按新口径注明「关键负例用子串核对」；`test_builtins_io` 的 stderr golden 含 `check 失败` 文本，`check` 警告文案若在 spec 层变更需同步该 golden（属预期行为变更，非白盒耦合）。
+- 证据：`tests/REPORT.md` 顶部 V2 当前状态、`tests/coverage-matrix.md` V2.1/V2.1b/V2.2/§4、`tests/evidence/2026-12-07-runner-fix/`（两轮 `--json` 逐字节同、人类可读一轮、`golden-inventory.json`、`baseline-compare.txt`、判别力控制）；`git -c core.whitespace=cr-at-eol diff --check` exit 0。
+- 边界：未改 `src/**`、`docs/tooling/**`、`docs/spec/**`、`app/**`；未提交/未 push。
