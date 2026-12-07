@@ -1,6 +1,21 @@
 # release-manager — 工作日志
 > 只追加，最新条目在最上方。
 
+## [2026-12-07 22:15] 教程页白话重写：两组提交 + push + 终验
+
+- 来源: team-lead 子会话任务书（轻量启动；教程网页白话重写完成——实例 42/42 逐字节未动、在 v2.0.1 dist 重跑一致、说明文字 −30.7%、口号全删；要求两组提交后 push 分支 `v2-language-identity`，不 force、不动 tag、不 merge main）
+- 预检: 分支 `v2-language-identity`，base HEAD `1334981`（远端同 SHA）；`git status --short` 10 项 = 任务书两组 8 项（3 tutorial + 5 team）+ `.opencode/skills/lfz-programming/{README,SKILL}.md` 2 项越界文件；`git -c core.whitespace=cr-at-eol diff --check` exit 0
+- 抽查（提交前）: `docs/tutorial/lfz-tutorial.html` **86,501 B / SHA-256 9FD7D5117370EAA1A3C0F348189D380E6B5FBDE6521BAF3C8EC0A61D183396F8**（与任务书一致）；`evidence.md` §1 已同步该组数字、§8 为本次修订记录；`README.md` §5 有修订条目；DECISIONS 新增 ADR `[2026-12-07 22:40] [docs-writer] 教程页白话重写…`
+- 组 1: `docs(tutorial): rewrite prose in plain language` → **`14287ab`**；3 文件 +364/−369；提交前 `git hash-object` = `git rev-parse :docs/tutorial/lfz-tutorial.html` = `ccfb0528…`，证明入库 blob 与 86,501 B 文件逐字节相同
+- 组 2: `team: tutorial rewrite records` → **`3fabf10`**；5 文件（DECISIONS + docs-writer/team-lead STATUS+JOURNAL）+53/−24
+- 组 3（收工协议）: `team: release-manager records (tutorial rewrite)` —— 仅本人 STATUS/JOURNAL
+- push: `git push origin v2-language-identity`（普通推送，**非 force**）；未推 tag、未 merge main
+- 终验: `git status --short` 仅剩 `.opencode/skills/lfz-programming/` 4 个文件（**并发 ai-dx 任务在写，非本次授权范围，未提交**）；`git rev-parse v2.0.1` = `a680eec0…`（peel `25df254…`）与提交前相同；`git ls-remote --heads origin` v2 = 本地 HEAD
+- 事故与修正: 首版提交信息用 `Out-File -Encoding utf8` 带 BOM，subject 变成 `﻿docs(tutorial)…`（`85664d3`）；未 push 前用 `UTF8Encoding($false)` 重写信息文件 + `git commit --amend -F` 修正为 `14287ab`，并校验 subject 首字符码点 = 100（`d`）
+- 边界: 未改产品代码/文档内容；未动 tag；未 force-push；未 merge main；未提交 `Temp/**`、`dist/**`、`__pycache__/`、skill 包
+- 下一步: verifier 旧报告 `tutorial-independent-review.md` 绑旧字节 `4FEB3383…`，若需答辩前背书应由 verifier 以新 SHA 复跑；skill 4 文件待 ai-dx 收口后单独一轮提交
+- 阻塞: 任务书「`git status --short` 空」口径因并发 skill 改动未达成，已如实上报
+
 ## [2026-12-07 09:55] 教程网页轮 2 组提交 + push + 终验
 
 - 来源: team-lead 子会话任务书（教程网页已交付并通过独立复核；要求 2 组逻辑提交后 push `v2-language-identity`，不 force-push、不动 tag、不 merge main；不提交 `Temp/**`/`dist/**`/`__pycache__`）。
