@@ -71,6 +71,7 @@
 | `dist\lfz.exe test --json` | exit 0；**248/248**；25,269 B；SHA `98884AC4…33ABF` **等于 golden**；stderr 0 B |
 | 旧 v2.0.0 归档 | `dist/archive/lfz-v2.0.0.exe`，1,488,384 B，SHA `7088DB02…FBD39`（原 `dist/lfz.exe` 字节原样保存） |
 | 全局 PATH 安装 | `C:\Users\19170\AppData\Local\Programs\lfz\lfz.exe`：覆盖前 `7088DB02…`（v2.0.0）→ 覆盖后 `E53AB450…49D2`（同字节）；`lfz --version` = **`lfz 2.0.1`** |
+| **发布资产可获取**（GitHub Release） | [Release v2.0.1](https://github.com/NeitherTourRest/lfz-programing-language/releases/tag/v2.0.1) → 资产 `lfz.exe`：1,485,824 B、`state=uploaded`、列表标记 **Latest**；**服务端 digest** `sha256:e53ab45077573630e371fbc21ca70caf47ceb4a5ead80c9a1091ed2e477349d2`（GitHub 独立计算，取自 `gh release view v2.0.1 --json assets`）与 §C.1 冻结 SHA 逐位一致；`Invoke-WebRequest` 回拉后本地 hash/size 一致、`--version` = `lfz 2.0.1` → 新克隆仓库可直接下载运行，无需构建 |
 
 **C.4 构建字节不可复现（如实披露）**
 
