@@ -48,6 +48,7 @@
 | V2-44 | runtime/tooling/test/verifier | 已完成（runner 修复） | 评审 4 条闭环：三态 sink + capture-child 通道分离；expect.stderr/msg_contains；3 golden 迁 stderr + 3 正例 oracle；Rust 841/841、248/248；verifier 15 PASS/0 FAIL（runner-fix-independent-review.md） |
 | V2-45 | release-manager | 已完成（v2.0.1 发布） | tag `a680eec0`（peel 25df254）；候选 04 `E53AB450…49D2` 1,485,824 B `lfz 2.0.1`；dist/全局 PATH 切换、旧 v2.0.0 存档；全电池 841/248/56/16/15；交付清单 v2.0.1 节 |
 | V2-46 | docs/ppt/verifier/requirements/test | 已完成（口径刷新） | README/guide/教程 42 例复验；PPT+PDF 重导目检；V2-final 审计注；R-616；REPORT 基线句——全部切 v2.0.1/E53AB450/841 |
+| V2-47 | 独立验证 + 各 owner | 已完成（答辩前清扫） | 独立验证确认「可进入线下验收、内部门槛未全过」；两风险闭环：PPT 6 处+QA 3 处旧口径清扫（P9/P10/P12/P13 正文与备注，含「Agent 未对照/Linux 未复跑」误述；新 PPTX `A8C70564…`/PDF `F966AF51…`）；README 补「新克隆如何获得解释器」+ GitHub Release v2.0.1 资产上传并端到端下载验证（服务端 digest `e53ab450…`） |
 | V2-04 | team-lead | 进行中 | 记录边界裁决（绑定不记账、显式赋值记账、self排除），协调评审后进入实现 |
 
 用户已定：`;` 开关、格式 `文件名.(作用域).变量名: 值`、分号只用于此功能、不兼容旧 `;;`、测试重写；缝合围绕 Agent coding 与场景特化，优先 C/C++/Python/Java。

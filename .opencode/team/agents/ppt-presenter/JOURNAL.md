@@ -1,5 +1,13 @@
 # ppt-presenter — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-07 19:25] 全量清扫 PPT speaker notes 旧口径（第二轮）
+- 来源: 独立验证指出答辩前风险 1：PPT 讲稿备注与正文仍是旧口径（P9/P10/P12/P13 具体点位），要求全量清扫不止点名处
+- 完成: ① 逐页 dump 全部 shape 文本 + 全部 speaker notes + 表格单元格，定位 6 处残留。② 修正：P9 备注 4.54×/16/19 → 4.47×/重建基线 18/19（保留「历史两窗 16/19」）；P10 正文「已同步 V2（候选 02/825/248）」→ 候选 02（v2.0.0 时代）+ 教程 42 例 v2.0.1 复验一致 + 当前 Rust 841（显式断行）；P10 备注补 825 基线定语；P12 正文「Agent 未对照/Linux 未复跑」→ 对照已执行（OLD/NEW 全对、N=4 未见防错优势）+ Linux 789/789 已复跑；P12 备注 tag v2.0.1 + 841 双跑 + verifier 复跑 + Linux（825 基线）+ PDF 13/13 目检；P13 备注 V2.0.1。③ qa-prep Q20/Q24 同步改写（Q24 三处旧边界口径）。④ 重导 PDF（13 页）+ 4 张 PNG 目检。⑤ 写入断言脚本并留存日志。
+- 产出: `LFZ-defense.pptx` 113,806 B `A8C70564…30601DDD`；`LFZ-defense.pdf` 404,860 B 13 页 `F966AF51…9431C5E9`；`qa-prep.md` 18,853 B `1CDA538A…3DC47624`；`visual-check.md` 增第二轮记录；`Temp/ppt-assertion-v201-sweep.txt`（FAILURES=0）；`Temp/ppt-render-v201-sweep/slide-09/10/12/13.png`
+- 决策: ① 「825」保留但必须带限定语（P10 备注「v2.0.0 时代，Rust 825 基线」、P12 备注「789/789（825 基线）」），不全局替换。② 教程 42 例复验来自 docs-writer 的 `evidence.md` §7，不冒充 verifier。③ P9 第 4 卡覆盖问题仍不擅自改版式。
+- 证据: assert exit 0；PDF 13 页且含 4.47/841/18/19/789/789/42 例、无旧串；P9/P13 逐像素不变；diff-check exit 0。
+- 下一步: 答辩机复开 PDF；请 team-lead 决定 P9 隐藏卡去留；按 demo-script 预演计时
+- 阻塞: 无
 ## [2026-12-07 18:53] v2.0.1 答辩材料口径同步（PPT+PDF+3 文档）
 - 来源: team-lead 子任务（v2.0.1 已发布，答辩材料同步新口径，结构不变只改事实）
 - 完成: PPT 13 页更新 P1/P9/P12/P13；PowerPoint COM 重导 PDF；13 张 PNG 逐页导出，改动页目检 PASS、其余页逐像素相同；demo-script/qa-prep/acceptance-outline 同步 v2.0.1；visual-check 增修订记录

@@ -1098,3 +1098,31 @@
 - 未跟踪物（如实保留，未入库）：`blobs/`、`.mineru-service.lock`（未被 `.gitignore` 忽略，与本轮交付无关）。
 - 边界：未改产品代码/spec/dist；未动 tag；不 force-push；未 merge `main`。
 - 阻塞：无。
+
+## [2026-12-07 19:25] v2.0.1 GitHub Release 创建 + 发布二进制上传
+
+- 来源：team-lead 子会话任务；背景为 tag `v2.0.1` 已推远端但无 Release，新克隆仓库拿不到可运行解释器。
+- 预核（上传前）：`Get-FileHash dist\lfz.exe` → `E53AB45077573630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2`；size 1,485,824；`--version` → `lfz 2.0.1`；tag 对象 `a680eec0…` 复核一致。
+- 环境：gh 2.101.0（`C:\Program Files\GitHub CLI\gh.exe`），已登录 `NeitherTourRest`；`HTTPS_PROXY=http://127.0.0.1:7898` 生效；`gh release list` 为空、`gh release view v2.0.1` 报 release not found → 此前从无 Release。
+- 执行：`gh release create v2.0.1 --title "LFZ v2.0.1" --notes-file <utf8> dist\lfz.exe` → exit 0，返回 Release URL（一次成功，无重试）。
+- 取证：`gh release view v2.0.1 --json assets,name,tagName` → name=lfz.exe、size=1485824、state=uploaded、digest=`sha256:e53ab450…349d2`（服务端计算）；isDraft=false、isPrerelease=false、list 标 Latest。
+- 端到端下载验证：从 `releases/download/v2.0.1/lfz.exe` 拉回 → hash 一致、size 一致、`--version` → `lfz 2.0.1`。
+- 产出：GitHub Release `https://github.com/NeitherTourRest/lfz-programing-language/releases/tag/v2.0.1`；资产 `lfz.exe` 1,485,824 B。
+- 边界：仅做 release 资产，**未提交任何代码/文档改动**；未动 README（docs-writer 并行中）；未动 tag/分支。
+- 决策：本轮不自行提交 STATUS/JOURNAL，留待 team-lead 授权后按 `team:` 原子提交（仅两文件）。
+- 阻塞：无。
+
+## [2026-12-07 19:5x] 答辩前清扫轮：四组原子提交 + push + 终验
+
+- 来源：team-lead 子会话任务书（答辩前清扫轮已完成，要求按 4 组提交并 push `v2-language-identity`；不 force-push、不动 tag、不 merge main；另授权删除 README「如未上传，见构建途径」半句）。
+- 预检：分支 `v2-language-identity`，base HEAD `b6f6de7`，远端 `git ls-remote --heads origin` 同为 `b6f6de7`；`git status --short` 15 项，全部落在任务书 4 组内，无 Temp/dist/__pycache__ 混入。
+- 二进制抽查：`LFZ-defense.pptx` = 113,806 B / `A8C70564E533E6B2278146720EB7CDEB731EC2A3DA537EAD508ABD6830601DDD`；`LFZ-defense.pdf` = 404,860 B / `F966AF510CB3432BDBBC7C39BFE2144FB0F34E5F9D2255C1C9736FF39431C5E9` —— 与任务书给定前缀一致。
+- 提交 1 **`9028613`** `docs(slides): sweep stale claims from deck and QA`（4 文件，36+/13−）。
+- 提交 2 **`d83af88`** `docs: README binary acquisition guide`（README +46；含删除「如未上传，见构建途径 ②」，理由写入提交正文）。
+- 提交 3 **`286d787`** `docs(reports): note GitHub release asset availability`（delivery-checklist C.3 增 1 行；Release URL + 服务端 digest `e53ab450…349d2` + 端到端回拉）。
+- 提交 4 `team: pre-defense polish round records`（TEAM_BOARD/PROJECT_STATE + ppt-presenter/docs-writer/release-manager/team-lead 的 STATUS/JOURNAL）。
+- push：`git push origin v2-language-identity`（普通推送，非 force）；`git ls-remote --heads origin` 的 `v2-language-identity` = 本地 HEAD。
+- 终验：`git status --short` 空；`v2.0.1`/`v2.0.0`/`v1.4.0` tag 对象未动；`git log --oneline -6` 顺序为 slides→README→checklist→team records→前一提交。
+- 边界：未改产品代码/spec/dist；未动 tag、未 merge main、未 force-push；未在项目外创建/修改文件。
+- 遗留（已写进 STATUS）：delivery-checklist v2.0.1 节 §B 第 8 行 PPT 数值（113,344/398,277/825/248）已过时，本轮未擅改，建议单独一条 `docs(reports)` 提交。
+- 阻塞：无。

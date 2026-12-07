@@ -252,3 +252,11 @@ team-lead 实跑最终候选 4816058d，check、主示例及预算终止 3/3。�
 - 决策: runner 修复不影响解释语义，42 例结果框无需改动，仅换版本标识/SHA；guide 内历史实跑（V2.0.0）保留并显式标注，不伪称在 V2.0.1 重跑（仅教程网页 42 例本轮实跑）。
 - 下一步: 交 team-lead/verifier；`docs/tutorial/` 仍未入 git，提交由 release-manager 统一处理。
 - 阻塞: 无。
+
+## [2026-12-07 19:40] README 新增「如何获得可运行的解释器」（答辩风险 2 收口）
+- 来源: 独立验证指出答辩前风险 2（dist/lfz.exe 被 .gitignore 排除，新克隆无解释器）；team-lead 子任务（轻量启动）
+- 完成: `README.md`「快速开始」下新增小节「如何获得可运行的解释器（新克隆仓库必读）」：① Releases v2.0.1 资产（`lfz.exe`，1,485,824 B，SHA-256 `E53AB450…49D2`，`lfz 2.0.1`），文案「Releases 页面（如未上传，见构建途径 ②）」不写死；② 本机构建 Rust 1.100.1 MSVC → `scripts\build-release.ps1`（`target\release\lfz.exe` → `dist\lfz.exe`）；③ 开发机 `dist\` 与 PATH 已就绪。另加诚实注记 3 条：`dist/`+`/target/` 不入 Git；clean 构建 SHA 不可复现（MSVC 时间戳/GUID，可能差约 20 B/5 段），比对以冻结发布物 SHA 为准、勿重建后比 SHA；`--version` 必须为 `lfz 2.0.1`。
+- 产出: `README.md` +46 行（仅此 1 文件改动，`git diff --stat` 1 file changed, 46 insertions）；`git -c core.whitespace=cr-at-eol diff --check -- README.md` exit 0（README 460 行全 CRLF，bareLF=0）；`dist\lfz.exe` 实测 1,485,824 B / `E53AB45077573630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2` / `lfz 2.0.1`；`scripts/build-release.ps1` 第 51/59/71/74/85 行核对复制与打印行为一致。仓库级 `git -c core.whitespace=cr-at-eol diff --check` 为 exit 2，唯一问题为他人文件 `.opencode/team/agents/team-lead/STATUS.md:305 new blank line at EOF`（非我改动）。
+- 决策: 不宣称 Release 资产已上传（release-manager 并行处理中）；不编造 `rustc --version` 输出，改为「应以 rustc 1.100.1 开头」。
+- 下一步: 资产确认上传后可删「如未上传」提示；提交由 release-manager 统一处理。
+- 阻塞: 无。
