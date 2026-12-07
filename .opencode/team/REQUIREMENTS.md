@@ -1,9 +1,27 @@
 # LFZ 需求矩阵（唯一需求事实源 · v1.1 增量对齐版）
 
-> 最后更新: 2026-12-06 by requirements-analyst
-> 版本: **v19（2026-12-06 性能收尾轮：R-304 重建基线窗 18/19，仍 OPEN；R-306 Python 对照新鲜复跑）**
+> 最后更新: 2026-12-07 by requirements-analyst
+> 版本: **v20（2026-12-07 v2.0.1 发布：新增 R-616 黑盒 runner oracle 可靠性修复；R-613 PPT 口径刷新待办）**
 > 本文件是**唯一需求事实源**，唯一写者 requirements-analyst，他人只读。
 > 来源: `task-info.md`（课程作业原始要求）+ 用户指令 + 已定案 ADR（见 `DECISIONS.md`）。
+
+## 2026-12-07 v2.0.1 增量（R-616 黑盒 runner oracle 可靠性修复；R-613 PPT 口径刷新待办）
+
+> 来源：2026-12-07 v2.0.1 发布（评审缺陷 1/2/3：`eprint` 假通过 / `print`+`eprint` 假失败 / 错误原因不可判别）+ verifier 独立验收 `docs/reports/runner-fix-independent-review.md`（**15 PASS / 0 FAIL**，结论「通过（可交付）」，2 条非阻塞低危观察、0 缺陷单）。本节只新增 R-616 并记录 R-613 随版刷新状态；历史条目、阈值、评分矩阵与 R-304 OPEN 结论原样保留。证据 SHA-256 由需求分析师用 `Get-FileHash` 实算核对。
+
+### R-616（黑盒测试 oracle 可靠性修复，v2.0.1）
+
+| R-ID | 需求 | 来源 | 验收标准（二值可判） | 状态 | 交付物映射 |
+|---|---|---|---|---|---|
+| R-616 | 黑盒 runner 的 oracle 通道与判别力修复：`expect.stdout` 只比逻辑 stdout（`print`）字节，`eprint`/`;` 调试日志走 stderr 并由 `expect.stderr` 逐字节核对；`expect.msg_contains` 在错误类匹配之外核对错误消息子串（类名相同但原因不同必须 FAIL），且必须与 `expect.error` 同时声明；3 条 attach golden 由 `stdout` 迁移为 `stderr`（内容/字节不变）+ 3 条新增输出 oracle；Rust 841/841、黑盒 248/248 不回归。 | `task-info.md` 自动测试要求（错误用例可判别）；2026-12-07 评审缺陷 1/2/3 修复链；v2.0.1 发布指令 | ① 方向 A（防假通过）：`#42` + `eprint("golden")` 配 `expect.stdout:"golden\n"` → `lfz test --json` **exit 1**、verdict **FAIL**；② 方向 B（防假失败）：`print("golden")`+`eprint("diagnostic")` 配 `expect.stdout:"golden\n"` → **exit 0**、**PASS**；③ `expect.stderr` 命中 → PASS，不命中 → exit 1、FAIL 且报 `stderr_diff`；④ `#42`+`int("abc")`：`msg_contains:"无法把 string 转换为 int"` → PASS，`msg_contains:"JSON 解析失败"`（同为 `ValueError`）→ exit 1、FAIL；⑤ `expect.msg_contains` 缺 `expect.error` → **exit 2**、stdout 空、诊断写 stderr、不执行用例；⑥ 便携工具链（`Temp/rust-toolchain`，rustc/cargo 1.100.1）`cargo test --release --offline` 与 `... -- --test-threads=1` 两遍均 **exit 0、841 passed / 0 failed**（lib 621 / main 74 / cli 32 / test_runner 22 等分项吻合）；⑦ 同二进制 `lfz test --json` 两轮均 exit 0、**total=248 / passed=248 / failed=0**、stdout **25,269 B** 且两轮逐字节相同、SHA-256 `98884ac4…5d33abf`；全量 JSON 中 `stdout_hex` 命中 **0** 次、仅 1 个换行（单行 JSON）；人类可读 `lfz test` 末行「汇总：共 248 个用例，通过 248，失败 0，错误 0」；⑧ 6 条 attach golden 的 7 个流逐字节命中（stderr 581/35/24 B、stdout+stderr 10+17 B、stdout 21/4 B）；与候选 02 已验收 248 条逐条比较 **old_missing=0 / new_only=0 / verdict_changed=0**（旧 229 零回归）；⑨ `tests/REPORT.md`/`coverage-matrix.md` 口径与实测一致（**12 条** `msg_contains`、**248=76+172**、**178=172+6**）；⑩ 发布物 `dist/lfz.exe` **1,485,824 B** / SHA-256 `E53AB45077573630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2`（= 候选 04 冻结文件）/ `--version` = `lfz 2.0.1`；annotated tag `v2.0.1` 对象 SHA `a680eec05792291c33b227350809d5148c262508`，peel commit `25df254696ee44a4befa6b79cac312681e12d83e`；⑪ `git -c core.whitespace=cr-at-eol diff --check` exit 0。 | 通过（v2.0.1；verifier 独立复核 15 PASS / 0 FAIL） | `src/builtins.rs`、`src/test_runner.rs`、`src/cli.rs`（core-dev/runtime-dev）；`tests/test_runner.rs`、`tests/cli.rs`、`tests/cases.json`、`tests/lfz/test_{builtins_io,enum,named_args}.lfz`、`tests/REPORT.md`、`tests/coverage-matrix.md`（test-engineer）；`docs/tooling/runner-contract.md`；`docs/reports/runner-fix-independent-review.md`（verifier）；`dist/lfz.exe` + tag（release-manager）；评分项 2（自动测试） |
+
+- 非阻塞观察（不构成缺陷、不影响本条通过）：O-1 `src/builtins.rs` 新增 3 条 sink 用例用进程级全局 sink，以 `retry_undisturbed` 规避同进程并发；O-2 capture-child 仅在 `docs.len()==1` 时追加 `stdout_hex`，属内部协议边界（父 runner 恒单文件调用）。上批 B-1 状态不变。
+- 证据（实算）：`docs/reports/runner-fix-independent-review.md` **16,655 B / SHA-256 `94982F8C8E35B79137555AB3AA5B7D661531ABA17C3CF50E9E11628DC6212749`**；`docs/reports/delivery-checklist.md` §G 发布回执（tag 对象 `a680eec0…`、peel `25df2546…`）；`docs/reports/V2-release-evidence/v2.0.1/README.md`；候选 04 `Temp/V2/candidate-04/lfz.exe` 1,485,824 B / `E53AB450…49D2`（Temp 一次性，不入交付物）。
+
+### R-613（PPT 口径）随 v2.0.1 的刷新状态
+
+- R-613 原「通过（13 页目检 + PDF）」结论绑定 `docs/slides/LFZ-defense.pptx`（113,344 B / `011BD11C…32F2`）与 `LFZ-defense.pdf`（398,277 B / `955C0F99…8442`），其页面口径为 **v2.0.0**（dist 候选 02 / `lfz 2.0.0` / Rust 825 / 黑盒 248）。
+- **待办**：随 v2.0.1 由 ppt-presenter 刷新为 v2.0.1 口径（dist 候选 04 `E53AB450…49D2` / `lfz 2.0.1` / Rust **841** / 黑盒 **248**），刷新后重新导出 PDF、逐页目检并回填本节。截至本条记录时点（2026-12-07）上述两文件 SHA 未变、刷新尚未执行，**不记 R-613 新通过、不改原状态**（原结论仅对旧文件成立）。
 
 ## 2026-12-06 性能收尾轮增量（R-304 重建基线窗；R-306 Python 对照复跑）
 

@@ -181,6 +181,8 @@ legacy V1 守卫：verify_sortviz.py --legacy-v1-exe <cand02>
 > **2026-12-06 审计注**：本报告验收快照的 PPT 为 **30 页**；后续答辩稿已优化为 **18 页**（`docs/slides/LFZ-defense.pptx`，SHA-256 `02013D43…`）——仅页数变化，评分项/提交物覆盖与指标/数据、功能 GO、R304 OPEN 结论均不变。
 >
 > **2026-12-06 第二次审计注**：18 页稿又压缩为 **13 页（10 分钟版）**——`docs/slides/LFZ-defense.pptx` 实测 13 页、113,341 B、SHA-256 `5A96F54D…F2EC6BC`、`SLIDES=13`、16:9、`ZIP.testzip()=None`、页脚 2–13 连续；全文无 `ZS` / `Temp/V2` / `19/19` 表述，无旧页数（30/18）表述。仅页数与演示节奏变化，评分项指标、数据、8 项提交物覆盖、功能 GO 与 R304 OPEN 结论均不变；30 页/18 页快照保留为历史。
+>
+> **2026-12-07 审计注**：在本报告快照（v2.0.0）之后，项目又发布了 **v2.0.1**（runner 通道分离修复 + 黑盒 oracle 增强；annotated tag `v2.0.1` 对象 `a680eec0…62508` → peel commit `25df254`，发布物为候选 04 冻结文件，**1,485,824 B**、SHA-256 `E53AB450…49D2`、`--version` = `lfz 2.0.1`）。**本报告的全部历史数字与两层结论不变**：功能/黑盒/应用/文档/数据一致性仍为 **GO（可交付）**，性能 **R304 仍 OPEN**；v2.0.1 只改 runner 的 stdout/stderr 通道与黑盒 oracle（计数口径仍 248 = 47+29+172、6 attach、12 条 `msg_contains`），不改变语言语义与 v2.0.0 的验收判定。v2.0.1 的发布证据见 `docs/reports/delivery-checklist.md` 顶部「2026-12-07 v2.0.1 发布」节（候选 04 电池 841/841、248/248 ×2、T30 CSV 56/56、sortviz 16/16、订单 15/15）与 `docs/reports/runner-fix-independent-review.md`（缺陷 A/B 复现与回归）；该节 §C.4 已如实披露**同源码 clean 构建的 SHA 不可复现**（MSVC 链接器 PE 时间戳/调试 GUID，两枚 clean 产物仅差 20 B / 5 段），因此**验收一律使用冻结文件（候选 04）的 SHA**，不以 clean 重建 SHA 比对。
 
 python-pptx 可打开 `docs/slides/LFZ-defense.pptx`（148,158 B）：
 

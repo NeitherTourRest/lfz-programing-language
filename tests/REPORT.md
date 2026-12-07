@@ -18,6 +18,7 @@
 - **判别力自检（负向控制）**：把 JSON 非法转义夹具换跑 `int("abc")` 后，`ValueError` 类仍匹配但 `msg_contains` 不再命中 → 判 **FAIL**（exit 1），证明子串断言不是同义反复；故意写错 stdout golden（2 B vs 实际 10 B）与 stderr golden（2 B vs 实际 17 B）同样判 **FAIL** 并给出 `stdout_diff` / `stderr_diff`。证据：`tests/evidence/2026-12-07-runner-fix/discriminative-controls.json`。
 - **对照基线（逐条）**：与候选 02 已验收基线（`tests/evidence/2026-12-04-v2/candidate-02/lfz-test-run1.json`，248 条）比较 → `old_missing = 0`、`new_only = 0`、`verdict_changed = 0`（248/248 path 与 verdict 完全一致）；旧 229 是该 248 的子集，故 **229 全在且未变**。证据：`tests/evidence/2026-12-07-runner-fix/baseline-compare.txt`。
 - **证据**：`tests/evidence/2026-12-07-runner-fix/`（两轮 `--json`、人类可读一轮、`golden-inventory.json` 逐 golden 的字节数 + SHA-256 + 实测比对、判别力对照组）。
+- **发布基线**：发布物 `dist\lfz.exe` 即 **v2.0.1 候选 04**（1,485,824 B，SHA-256 `E53AB450…49D2`），248/248 两轮一致、golden 字节相同；工具链 clean 构建的 SHA **不可复现**（MSVC 链接时间戳/GUID 不同），故验收以该冻结文件为准，不以重建物哈希比对作为判据。
 
 ---
 
