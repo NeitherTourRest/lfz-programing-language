@@ -1,9 +1,9 @@
 # LFZ 答辩 · 现场演示脚本（13 页 / 10 分钟版）
 
-> 交付物 8（系统介绍 PPT 配套）｜ 作者：ppt-presenter ｜ 最后更新：2026-12-06
+> 交付物 8（系统介绍 PPT 配套）｜ 作者：ppt-presenter ｜ 最后更新：2026-12-07
 > 适用：LFZ 课程验收。PPT **13 页**，本脚本与页序一一对应；现场演示 **4 组**，穿插在 P5/P6/P8/P11。
-> 发布物：`dist\lfz.exe`（V2.0.0），1,488,384 B，SHA `7088db02…5fbd39`，`--version` = `lfz 2.0.0`；PATH 上 `lfz` 等义。
-> 事实源：`README.md`、`V2-final-verification.md`、`V2-python-comparison.md`、`V2-performance-final.md`、`examples/demos/README.md`、`app/gui/README.md`。
+> 发布物：`dist\lfz.exe`（V2.0.1），1,485,824 B，SHA `E53AB450…49D2`，`--version` = `lfz 2.0.1`；PATH 上 `lfz` 等义。
+> 事实源：`README.md`、`V2-final-verification.md`、`delivery-checklist.md`、`V2-python-comparison-fresh.md`、`R304-window-20261206.md`、`examples/demos/README.md`、`app/gui/README.md`。
 
 ---
 
@@ -19,7 +19,7 @@
 | 6 | enum+switch 状态机 + 命名实参 | 50s | **state_machine** |
 | 7 | 语言长处 + 架构一行 | 30s | — |
 | 8 | 测试 248/248 | 60–90s | **lfz test --json** |
-| 9 | 性能 4.54×、14/18、R304 OPEN | 60s | — |
+| 9 | 性能 4.47×、14/18、R304 OPEN（重建基线 18/19） | 60s | — |
 | 10 | 指南人+AI | 50s | — |
 | 11 | Agent 应用 sortviz + GUI | 60s | **sortviz --small** |
 | 12 | 8 项提交物 × 5 评分项 + 边界 | 60s | — |
@@ -37,7 +37,7 @@
 | 2 | 6 | `dist\lfz.exe run examples\demos\state_machine.lfz` | `after pay: paid, total=99.5` / `auditState: paid` | 20s | 切 P6 预录 |
 | 3 | 8 | `lfz test --json`（或 `dist\lfz.exe test --json`） | `total=248 passed=248 failed=0` | 60–90s | 记 FAIL，切预录 JSON |
 | 4 | 11 | `dist\lfz.exe run app\sortviz.lfz -- --small 4 --big 30 --seed 7 --no-frames` | `5 种算法全部通过正确性校验` | 30–60s | 切 `app/golden/v2/default.stdout` |
-| 0 | 任意 | `dist\lfz.exe --version` | `lfz 2.0.0` | 5s | 换 U 盘 dist |
+| 0 | 任意 | `dist\lfz.exe --version` | `lfz 2.0.1` | 5s | 换 U 盘 dist |
 
 > 可选：GUI `python app\gui\lfz_studio.py`；无显示/无 Tkinter 时只展示 `app/gui/screenshot.png`，不占正式时间。
 
@@ -51,9 +51,9 @@
 dist\lfz.exe --version
 ```
 ```
-lfz 2.0.0
+lfz 2.0.1
 ```
-旁白：「发布物是 dist\lfz.exe，V2.0.0；SHA 7088db02…，与 P1/P12 一致。」
+旁白：「发布物是 dist\lfz.exe，V2.0.1；SHA E53AB450…，与 P1/P12 一致。」
 
 ---
 
@@ -105,7 +105,7 @@ $r = & dist\lfz.exe test --json 2>$null | ConvertFrom-Json
 total=248 passed=248 failed=0 errored=0
 ```
 旁白：「248 = 47 lfz + 29 csv + 172 cases，3 条 attach 不重复；旧 229 path 全在，唯一 test_dump ERROR→PASS。」
-失败：记录 FAIL/ERROR 用例名，切 `tests/evidence/2026-12-04-v2/` 预录；不重跑碰运气。
+失败：记录 FAIL/ERROR 用例名，切 `tests/evidence/2026-12-07-runner-fix/` 预录；不重跑碰运气。
 
 ---
 
@@ -157,22 +157,22 @@ python app\gui\lfz_studio.py
 **永远不砍**：
 - `--version` + `lfz test --json` + 一个 V2 demo（debug_scope_story 或 state_machine）+ `sortviz --small` + P12 交付物对照 + P12 诚实边界。
 
-**可压缩**：P3/P4 细节 → P7 架构一行 → P9 性能只念 4.54×/14/18/R304 OPEN → P10 指南只念 17 篇/69+7/24。
+**可压缩**：P3/P4 细节 → P7 架构一行 → P9 性能只念 4.47×/14/18/R304 OPEN → P10 指南只念 17 篇/69+7/24。
 
 ---
 
 ## 5. 失败预案 F0–F9
 
-- **F0 dist 缺失/SHA 不符**：`Get-FileHash dist\lfz.exe` 不是 `7088DB02…5FBD39` → 换 U 盘 dist 或切预录；不用 T30 旧 dist 冒充。
+- **F0 dist 缺失/SHA 不符**：`Get-FileHash dist\lfz.exe` 不是 `E53AB450…49D2` → 换 U 盘 dist 或切预录；不用 T30 旧 dist 冒充。
 - **F1 `--version` 失败**：换备份 dist；仍失败切封面预录。
-- **F2 测试非全绿**：记录 FAIL/ERROR 用例名，切 `tests/evidence/2026-12-04-v2/` 预录；不重跑碰运气。
+- **F2 测试非全绿**：记录 FAIL/ERROR 用例名，切 `tests/evidence/2026-12-07-runner-fix/` 预录；不重跑碰运气。
 - **F3 debug_scope_story 失败**：先 `--help` 确认 V2；仍失败切 P5 预录。
 - **F4 state_machine 失败**：切 P6 预录；不改 demo。
 - **F5 sortviz 太慢/终端窄**：用 `--small 4 --big 30 --no-frames`；仍慢切 golden。
 - **F6 GUI 失败**：`--self-test`；无显示用截图。
 - **F7 中文乱码**：`chcp 65001` 或编辑器打开；不是 LFZ 算错。
 - **F8 终端卡死**：`Ctrl+C`，切预录。
-- **F9 被问性能**：R304 OPEN 两窗 16/19；825 为 2026-12-04 verifier 重跑、本次无 Rust 未复跑；不宣称 19/19 或全面提速。
+- **F9 被问性能**：R304 OPEN（重建基线 18/19；历史两窗 16/19）；841 为 2026-12-07 重建 + verifier 独立复跑；不宣称 19/19 或全面提速。
 
 ---
 
@@ -181,14 +181,14 @@ python app\gui\lfz_studio.py
 | 备份 | 内容 |
 |---|---|
 | ① PPT | `docs/slides/LFZ-defense.pptx`（13 页）+ `docs/slides/LFZ-defense.pdf`（13 页，已导出） |
-| ② dist | `dist\lfz.exe`（1,488,384 B，SHA `7088DB02…5FBD39`） |
+| ② dist | `dist\lfz.exe`（1,485,824 B，SHA `E53AB450…49D2`） |
 | ③ demo | `examples/demos/*.lfz`、`app/sortviz.lfz`、`app/gui/screenshot.png` |
 | ④ 命令 | 本文件 §3 |
 | ⑤ 输出 | 248 汇总、debug_scope_story、state_machine、sortviz 预录 |
 | ⑥ 兜底 | 「记录在 <文件>，会后补充」 |
 
 **答辩前 5 分钟核对**：
-- [ ] `dist\lfz.exe --version` = `lfz 2.0.0`，SHA = `7088DB02…5FBD39`。
+- [ ] `dist\lfz.exe --version` = `lfz 2.0.1`，SHA = `E53AB450…49D2`。
 - [ ] `dist\lfz.exe test --json` 预跑 248/248。
 - [ ] `debug_scope_story.lfz`、`state_machine.lfz`、`app/sortviz.lfz`、`app/gui/screenshot.png` 存在。
 - [ ] GUI 可打开，或截图可展示。
@@ -196,17 +196,17 @@ python app\gui\lfz_studio.py
 
 ---
 
-## 7. 可核证据（2026-12-06，dist）
+## 7. 可核证据（2026-12-07，dist）
 
 | 命令 | 实测结果 | 退出码 |
 |---|---|---|
-| `dist\lfz.exe --version` | `lfz 2.0.0` | 0 |
+| `dist\lfz.exe --version` | `lfz 2.0.1` | 0 |
 | `dist\lfz.exe test --json` | `total=248 passed=248 failed=0 errored=0` | 0 |
 | `debug_scope_story.lfz` | `earlyReturn(1) = early` + 两行日志 | 0 |
 | `state_machine.lfz` | `after pay: paid, total=99.5` / `auditState: paid` | 0 |
 | `sortviz.lfz --small ...` | `5 种算法全部通过正确性校验`；150 次 0 失败 | 0 |
 | `verify_sortviz.py` | `16/16` | 0 |
 | `t30_orders\verify.py` | `15/15` | 0 |
-| Rust `cargo test` | 825/825（2026-12-04 verifier 重跑） | 0 |
+| Rust `cargo test` | 841/841（2026-12-07 重建 + verifier 复跑） | 0 |
 
-> 性能数字来自 `V2-python-comparison.md`（2026-12-04 历史对照，本次未重测）；R304 仍 OPEN。
+> 性能数字来自 `V2-python-comparison-fresh.md`（2026-12-06 复跑）与 `R304-window-20261206.md`（重建基线 18/19）；R304 仍 OPEN。
