@@ -1634,3 +1634,14 @@ findIndex 加入现有高阶内置表，延续局部、捕获、全局绑定优�
 - 决策 4（电池口径，全部候选 04）：Rust 并行/串行各 **841/841**；`lfz test --json` 两轮 **248/248**（25,269 B / `98884AC4…33ABF`，两轮逐字节同且等于 `tests/evidence/2026-12-07-runner-fix/run-01.json`）；T30 CSV **56/56**（`SHA_UNCHANGED true`）；sortviz **16/16**（显式 `--expected-sha` 04）；订单 **15/15**（显式 `--expected-sha` 04）；4 演示 exit 0、stderr 0 字节，sortviz 演示 ≡ `app/golden/v2/custom.stdout`。demo stdout SHA 与候选 03 完全相同（输出与版本号无关）。
 - 决策 5（不变性与边界）：`git status --short -- src tests` **空**；`Cargo.toml`/`Cargo.lock` 仅 version 行。tooling 未触碰 `dist/`、全局 PATH、tag；未提交、未 push。
 - 证据：`Temp/V2/candidate-04/`（`evidence.md`、`cargo-build-release.log`、`cargo-test-{parallel,serial}.log`、`lfz-test-run-0{1,2}.json`、`csv56/report.json`、`sortviz-check.json`、`t30-orders/results.json`、`demo-*.out`）。
+
+### [2026-12-07 18:47] [release-manager] v2.0.1 发布：tag 身份、发布物唯一性与字节证据的行尾钉住
+
+- 来源：用户批准发布 v2.0.1（runner 通道分离修复 + 黑盒 oracle 增强）；team-lead 子会话任务书；候选 04 由 tooling-dev 冻结。
+- 决策 1（tag 身份）：annotated tag **`v2.0.1`** 对象 **`a680eec05792291c33b227350809d5148c262508`**，peel commit **`25df254`**（`docs(reports): add v2.0.1 delivery checklist and release evidence`，其父 `1a7a1a3` 为 `chore(release): bump version to 2.0.1`）。tag 在「版本号提交 + 交付清单发布节」之后创建，对象 SHA 只在 post-tag 回执提交中补记，tag 不移动。`v2.0.0`（`2a74af32…c9de` / peel `e9b4519`）与 `v1.4.0`（`8e100317…5705` / peel `448e6ba`）保持不动。
+- 决策 2（发布物唯一性，跨角色）：发布物 = 冻结文件 `Temp/V2/candidate-04/lfz.exe`（1,485,824 B，SHA-256 `E53AB45077573630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2`，`lfz 2.0.1`）→ `dist/lfz.exe` 与全局 `C:\Users\19170\AppData\Local\Programs\lfz\lfz.exe` 均为其同字节副本。因 MSVC 链接器 PE 时间戳/调试 GUID 使 clean 构建 SHA 不可复现，**一切验收必须使用该冻结文件；禁止重建后比对 SHA**（verifier 复核以本节 SHA 为准）。旧 v2.0.0 归档 `dist/archive/lfz-v2.0.0.exe`（1,488,384 B，`7088DB02…FBD39`）。
+- 决策 3（字节证据行尾钉住，跨角色）：仓库 `core.autocrlf=true` 会在 checkout 把 LF 改写成 CRLF，破坏按字节核对的证据。`.gitattributes` 新增 `-text` 钉住：`/docs/reports/V2-release-evidence/v2.0.1/**`、`/tests/evidence/2026-12-07-runner-fix/run-0*.json`。钉前已核「工作区字节 == 索引字节」（`run-01/02.json` 均 25,269 B、单个 LF），不产生既有文件 dirty。今后新增字节绑定证据目录时沿用同一做法。
+- 决策 4（团队记录写入纪律）：PS 5.1 双引号 here-string 会把反引号当转义序列（`` `t ``→TAB、`` `v ``→VT、`` `r ``→CR、`` `a ``→BEL、`` `0 ``→NUL），且 `Out-File -Encoding utf8` 会写 BOM；团队记录/提交信息/标签信息一律用**单引号 here-string + UTF-8 无 BOM 写入**（`[IO.File]::WriteAllText` + `UTF8Encoding($false)`）。本轮首次追加曾因此在 DECISIONS/JOURNAL 产生控制字符与孤立 CR（并使 git 跳过行尾归一化），已从 HEAD 恢复后按本纪律重写。
+- 决策 5（提交分组）：① `1a7a1a3` 版本行 + tooling STATUS/JOURNAL + tooling 两条候选冻结 ADR；② `25df254` 交付清单 v2.0.1 节 + 发布证据 + `.gitattributes`。放弃把清单与版本号合并（清单需要引用 dist 实测结果，且 tag 必须落在清单之后）。
+- 证据：`docs/reports/delivery-checklist.md` §「2026-12-07 v2.0.1 发布」A–G、`docs/reports/V2-release-evidence/v2.0.1/README.md`、`git ls-remote --tags origin v2.0.1`（对象/peel 与本地一致）、`dist\lfz.exe test --json` 248/248（25,269 B / `98884AC4…33ABF` = golden）。
+- 边界：未 force-push、未 merge `main`、未改产品代码/README/docs guide、未提交 `Temp/`。

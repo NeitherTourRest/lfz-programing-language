@@ -1070,3 +1070,18 @@
 - push：`git push origin v2-language-identity`（普通推送，非 force）。
 - 终验：`git status --short` 仅余已知无关未跟踪物；`git rev-parse v2.0.0` = `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`；`git ls-remote --heads origin` v2 = 本地 HEAD；`git log --oneline -5` 见回执。
 - 边界：未改产品代码内容；未动 tag；未提交 Temp/dist/target/`__pycache__`；未在项目外创建/修改文件。
+
+## [2026-12-07 18:47] v2.0.1 发布：版本提交 + dist/全局切换 + annotated tag + 交付清单
+
+- 来源：team-lead 子会话任务书；用户已批准发布 **v2.0.1**（runner 通道分离修复 + 黑盒 oracle 增强），候选 04 已冻结（1,485,824 B / `E53AB450…49D2` / `lfz 2.0.1`）。
+- 预检：分支 `v2-language-identity`，base HEAD `002dc2c`（= 远端）；`git status --short` 仅 5 项本轮改动（Cargo.toml/lock、tooling STATUS/JOURNAL、DECISIONS）+ 无关未跟踪物（`.mineru-service.lock*`、`blobs/`）；候选 04 复核字节/SHA/版本一致；`dist/lfz.exe` 与全局安装均为 v2.0.0（`7088DB02…`）。
+- 提交 1 **`1a7a1a3`** `chore(release): bump version to 2.0.1`（Cargo 两文件仅 version 行 + tooling 记录/ADR）。
+- 切换发布物：`dist/lfz.exe` ← 候选 04（1,485,824 B / `E53AB450…49D2` / `lfz 2.0.1`）；旧 v2.0.0 归档 `dist/archive/lfz-v2.0.0.exe`（1,488,384 B / `7088DB02…FBD39`）；全局 `C:\Users\19170\AppData\Local\Programs\lfz\lfz.exe` 先核 SHA 再覆盖，覆盖后同字节，`lfz --version=lfz 2.0.1`。dist `test --json` **248/248**（25,269 B / `98884AC4…33ABF`，与 golden 逐字节同、stderr 0 B）。
+- 提交 2 **`25df254`** `docs(reports): add v2.0.1 delivery checklist and release evidence`（清单 v2.0.1 节 A–G + `V2-release-evidence/v2.0.1/` + `.gitattributes` 钉 `-text`）。
+- 打 tag：`git tag -a v2.0.1 -F`（消息含 runner 修复三件、两方向回归、Rust 841/841、黑盒 248/248 含 6 attach/12 msg_contains、候选 04 SHA/字节、候选 03 与 v2.0.0 为历史、R304 OPEN、基于 HEAD）；对象 **`a680eec05792291c33b227350809d5148c262508`**，peel **`25df254`**。
+- push：`git push origin v2-language-identity`（`002dc2c..25df254`）+ `git push origin v2.0.1`（new tag），均 exit 0；`git ls-remote --tags origin v2.0.1` = 本地对象/peel；`v2.0.0`/`v1.4.0` 未移动；非 force-push、未 merge main。
+- 终验：`git status --short` 仅余并行会话无关未跟踪物；`dist\lfz.exe --version`=lfz 2.0.1、SHA `E53AB450…49D2`；`lfz --version`=lfz 2.0.1。
+- 决策：① 版本号 + tooling 记录合并为一个 release 提交；清单/证据单独一个 docs 提交（tag 前）；② 证据字节在 `.gitattributes` 钉 `-text`（`docs/reports/V2-release-evidence/v2.0.1/**`、`tests/evidence/2026-12-07-runner-fix/run-0*.json`），因 `core.autocrlf=true` 会在 checkout 改写字节；③ 提交/标签/记录文本用单引号 here-string 或 UTF-8 无 BOM 文件写入——PS 双引号 here-string 会把反引号当转义（`` `t ``→TAB、`` `v ``→VT、`` `r ``→CR、`` `a ``→BEL、`` `0 ``→NUL），本轮首次追加曾因此污染两份团队记录并已重写。
+- 边界：未重建二进制（clean 构建 SHA 不可复现，只用冻结文件）；未动 `v2.0.0`/`v1.4.0` tag；未 merge main；未改产品代码/README/docs guide。
+- 下一步：docs-writer/ppt 刷新计数与候选口径（v2.1-G1）；verifier 独立复核用冻结文件 + `cmd /c` 抓字节。
+- 阻塞：无。

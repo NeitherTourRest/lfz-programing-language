@@ -1,32 +1,24 @@
 # release-manager — 工作状态
 
-> 最后更新：2026-12-07 18:34 by release-manager（子会话任务：runner 通道分离修复 4 组提交 + push）
+> 最后更新：2026-12-07 by release-manager（子会话任务：发布 v2.0.1 = runner 通道分离修复 + 黑盒 oracle 增强）
 
-## 当前状态：runner 修复提交完成并 push `v2-language-identity`
+## 当前状态：**v2.0.1 已发布**（tag 已建并 push；dist 与全局 PATH 已切候选 04）
 
-- 分支：`v2-language-identity`；本次 base HEAD **`42a3172`**（`team: tutorial round records`），远端当时同为 `42a3172`。
-- 组 1 `fix(test-runner): separate stdout/stderr channels for expect capture` → **`90a5275`**
-  - `src/builtins.rs`、`src/test_runner.rs`、`src/cli.rs`、`tests/test_runner.rs`、`tests/cli.rs`、`docs/tooling/runner-contract.md`（6 文件 +744/−97）
-- 组 2 `test(blackbox): migrate attach goldens to stderr, add msg_contains and IO output oracles` → **`23ea3e1`**
-  - `tests/cases.json`、`tests/lfz/test_builtins_io.lfz`、`tests/lfz/test_enum.lfz`、`tests/lfz/test_named_args.lfz`、`tests/REPORT.md`、`tests/coverage-matrix.md`、`tests/evidence/2026-12-07-runner-fix/**`（16 文件 +614/−46）
-- 组 3 `docs: independent review of runner channel fix` → **`6546d14`**
-  - `docs/reports/runner-fix-independent-review.md`（279 行）
-- 组 4 `team: runner fix round records` → 见最终回执
-  - `.opencode/team/DECISIONS.md`（3 条本轮 ADR：runtime 三态 sink / tooling capture-child+schema / test-engineer golden 迁移与负例口径）、runtime-dev/tooling-dev/test-engineer/verifier 的 `STATUS.md`+`JOURNAL.md`，另并入本人 `STATUS.md`/`JOURNAL.md`
-- 版本锚点未动：annotated tag **`v2.0.0`** 仍 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`；未推 tag、未 merge main、非 force-push。
-
-## 提交前核对（逐项 `git status --short`）
-
-| 项 | 结果 |
-|---|---|
-| 已跟踪修改 | 21 项，与任务书 4 组文件一一对应，无多无少 |
-| 未跟踪（入库） | `docs/reports/runner-fix-independent-review.md`、`tests/evidence/2026-12-07-runner-fix/`（10 文件，含 3 个 0 字节 `.err` 反证文件） |
-| 未跟踪（不入库、未触碰） | `.mineru-service.lock`（0 B）、`.mineru-service.lock.baiduyun.uploading.cfg`（472 B）、`blobs/`（2 blob 文件）——与本任务无关的外部工具/缓存产物，按任务书要求保持未跟踪并如实报告 |
-| 禁止项 | `Temp/`、`dist/` 被 `.gitignore` 忽略；`__pycache__/`、`target/` 无入库项 |
+- 分支 `v2-language-identity`；本轮 base HEAD `002dc2c`（与远端一致）。
+- 发布提交（tag 前）：
+  - `1a7a1a3 chore(release): bump version to 2.0.1` — `Cargo.toml`/`Cargo.lock` 仅 version 行（2.0.0→2.0.1）+ tooling-dev STATUS/JOURNAL + DECISIONS（tooling 两条候选冻结 ADR）。
+  - `25df254 docs(reports): add v2.0.1 delivery checklist and release evidence` — 交付清单新增 v2.0.1 节（A–G）、`docs/reports/V2-release-evidence/v2.0.1/`（README + `dist-test.json` 25,269 B + 0 B stderr）、`.gitattributes` 钉住该目录与 runner-fix `run-0*.json` 为 `-text`（autocrlf 不得改字节）。
+- **annotated tag `v2.0.1`**：对象 **`a680eec05792291c33b227350809d5148c262508`**，peel **`25df254`**；已 `git push origin v2.0.1`，`git ls-remote --tags origin v2.0.1` 与本地一致。
+- 版本锚点未动：`v2.0.0` 对象 `2a74af32…`（peel `e9b4519`）、`v1.4.0` 对象 `8e100317…`（peel `448e6ba`）均未移动；**非 force-push、未 merge main**。
+- 发布物（本地，dist 为 gitignore）：
+  - `dist/lfz.exe` = 候选 04 冻结文件同字节，**1,485,824 B**，SHA-256 `E53AB45077573630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2`，`--version=lfz 2.0.1`。
+  - `dist\lfz.exe test --json` → **248/248**、25,269 B、SHA `98884AC4…33ABF` 与 golden `tests/evidence/2026-12-07-runner-fix/run-01.json` 逐字节同、stderr 0 B。
+  - 旧 v2.0.0 归档 `dist/archive/lfz-v2.0.0.exe`（1,488,384 B，`7088DB02…FBD39`）。
+  - 全局 `lfz` = `C:\Users\19170\AppData\Local\Programs\lfz\lfz.exe`：覆盖前 `7088DB02…`（v2.0.0）→ 覆盖后 `E53AB450…49D2`；`lfz --version=lfz 2.0.1`。
 
 ## 进行中
 
-- 无。4 组提交、push、终验在本任务内闭环。
+- 无。版本提交 → dist/全局切换 → tag/push → 清单 → 回执提交在本任务内闭环。
 
 ## 阻塞
 
@@ -34,14 +26,14 @@
 
 ## 下一步（建议）
 
-1. 本轮为 `v2.0.0` tag 之后的普通提交追加；tag 是否移动由 team-lead 明确授权，我默认不动。
-2. 无关未跟踪物（`.mineru-service.lock*`、`blobs/`）建议由 team-lead 决定是否加入 `.gitignore` 或清理，我不擅自处理。
-3. `docs/reports/delivery-checklist.md` 是否体现本轮 runner 修复，由 docs-writer/team-lead 决定。
+1. docs-writer 刷新 README/guide/PPT 的计数与候选口径（v2.0.1 语言语义未变，现有示例仍绑候选 02/825/248；清单 §D 已列 `v2.1-G1`）。
+2. verifier 独立复核 v2.0.1：用冻结文件（不重建），抓字节用 `cmd /c` 或字节写入（PS 5.1 `>` 写 UTF-16LE）。
+3. R304 仍 OPEN（重建基线窗 18/19）；不得对外宣称 19/19。
 
 ## 关键经验
 
-- **分组提交按任务书路径显式 `git add`**：禁止 `git add .`；每组提交前 `git diff --cached --stat` 核对条目与任务书一致。
-- **0 字节证据文件也是证据**：`tests/evidence/.../run-*.err` 为空正是「stderr 无输出」的反证，应原样入库。
-- **无关未跟踪物不臆断**：`.mineru-service.lock*`、`blobs/` 不与任务书相关，保持未跟踪、不修改、在汇报中列明。
-- **PowerShell 5.1 不支持 `&&`**：多命令用 `;` 分句。
-- **收工记录并入末组提交**：本人 STATUS/JOURNAL 在组 4 前更新并一并提交，既满足收工协议又保证终态 `git status --short` 为空。
+- **PS 5.1 提交/标签消息文件必须 UTF-8 无 BOM**：`Out-File -Encoding utf8` 会写 BOM，导致 `chore(release): …` 变成 `﻿chore(release)`；用 `[IO.File]::WriteAllText(path, text, New-Object System.Text.UTF8Encoding($false))` + `git commit -F/-amend -F`、`git tag -a -F`。
+- **core.autocrlf=true 会破坏字节证据**：`LF will be replaced by CRLF` 警告意味着新 clone 的 golden 会多字节；字节绑定的证据目录必须在 `.gitattributes` 钉 `-text`（本轮 `docs/reports/V2-release-evidence/v2.0.1/**` 与 `tests/evidence/2026-12-07-runner-fix/run-0*.json`）。钉之前先核「工作区字节 == 索引字节」，否则会把既有文件变 dirty。
+- **冻结产物优先于重建**：MSVC 链接器 PE 时间戳/调试 GUID 使 clean 构建 SHA 不可复现；发布/验收只用冻结文件，绝不「重建后比 SHA」。
+- **清单先于 tag**：交付清单的发布节必须在打 tag 前提交，tag 对象 SHA 只能在 post-tag 回执提交里补记（tag 不移动）。
+- **PowerShell 5.1 不支持 `&&`**：多命令用 `;`；抓 stdout 字节用 `cmd /c "... > file"`。

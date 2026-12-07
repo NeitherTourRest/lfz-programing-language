@@ -106,7 +106,8 @@ lfz --version                                             # lfz 2.0.1（全局 P
 
 ### G. 发布回执（tag `v2.0.1`）
 
-- annotated tag **`v2.0.1`**：对象 SHA 与 peel commit 由 `git rev-parse v2.0.1` / `git rev-parse v2.0.1^{}` 复核，并由 post-tag 普通提交 `chore(release): record v2.0.1 receipt` 补记于此（**不写入被 tag 的提交自身**，tag 不移动）。
+- annotated tag **`v2.0.1`** 对象 SHA **`a680eec05792291c33b227350809d5148c262508`**，peel commit **`25df254696ee44a4befa6b79cac312681e12d83e`**（`docs(reports): add v2.0.1 delivery checklist and release evidence`，含版本号提交 `1a7a1a3`、本节与候选/电池证据）；`git rev-parse v2.0.1` / `v2.0.1^{}` 与 `git ls-remote --tags origin v2.0.1` 三处一致。tag 对象 SHA 由 post-tag 普通提交 `chore(release): record v2.0.1 receipt` 补记于此（**不写入被 tag 的提交自身**，tag 不移动）。
+- 本轮发布提交：`1a7a1a3 chore(release): bump version to 2.0.1`（Cargo.toml/lock + tooling 记录 + ADR）→ `25df254 docs(reports): add v2.0.1 delivery checklist and release evidence`（本节 + 发布证据 + `.gitattributes` 字节钉住）。
 - 已 push origin：分支 `v2-language-identity` + tag `v2.0.1`；`git ls-remote --tags origin v2.0.1` 与本地一致；**非 force-push、未 merge `main`**。
 - `v2.0.0` 保持不动（对象 `2a74af32…c9de`，peel `e9b4519`）；`v1.4.0` 保持不动（对象 `8e100317…5705`，peel `448e6ba`）。
 - 发布物：`dist/lfz.exe` = 候选 04，1,485,824 B，SHA `E53AB450…49D2`；归档 `dist/archive/lfz-v2.0.0.exe`（1,488,384 B，`7088DB02…FBD39`）、`dist/archive/lfz-v1.4.0.exe`（1,209,344 B，`E7C2CD40…A8194`）。
