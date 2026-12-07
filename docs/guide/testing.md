@@ -3,7 +3,7 @@
 > LFZ 内建测试运行器（`lfz test`）。本页讲清：**怎么跑、怎么写、负例怎么放、结果怎么读**。
 > 权威契约：[`docs/spec/interface-contract.md`](../spec/interface-contract.md) §11.2（**T-R1 … T-R4**）；实现侧派生：[`docs/tooling/runner-contract.md`](../tooling/runner-contract.md)。
 > 配套：[`README.md`](README.md) ｜ [`tutorial.md`](tutorial.md) ｜ [`reference.md`](reference.md) ｜ [`errors.md`](errors.md)
-> 最后更新: 2026-12-06（V2.0.0；`dist\lfz.exe test` 248/248） by docs-writer
+> 最后更新: 2026-12-07（V2.0.1：runner 通道分离修复；`dist\lfz.exe test` 248/248） by docs-writer
 
 ---
 

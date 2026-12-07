@@ -3,9 +3,9 @@
 > **学完你能做什么**：从零掌握 LFZ 的核心语法（`#42`、变量、控制流、函数与递归、闭包、结构体、管道 `|>`、富字符串插值、调试范围 `; … ;`、`enum`/`switch`、命名实参、`assert`/`check`、字符串处理），并独立写出一个能运行的小程序。
 > 每一步都有**完整可运行代码**和**实测输出**。照着敲，一次就能成功。
 > 权威定义见 [`docs/spec/`](../spec/)；本教程只讲怎么用。配套：[`README.md`](README.md) · [`reference.md`](reference.md) · [`errors.md`](errors.md) · [`testing.md`](testing.md)
-> 最后更新: 2026-12-04（V2：调试范围 / enum / switch / 命名实参；候选 02） by docs-writer
+> 最后更新: 2026-12-07（V2.0.1：runner 通道分离修复；示例语义与 V2.0.0 相同） by docs-writer
 
-**说明**：所有示例的第一行都是 `#42`（LFZ 文件前导）。本文中的每段代码都已在发布物 `dist/lfz.exe` 上实际运行过（V2.0.0，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`lfz 2.0.0`），输出为**真实结果**。日常使用时把示例存成 `xxx.lfz`，用 `lfz run xxx.lfz`（或 `cargo run --quiet -- run xxx.lfz`）运行。
+**说明**：所有示例的第一行都是 `#42`（LFZ 文件前导）。本文中的每段代码都已在发布物 `dist/lfz.exe` 上实际运行过（V2.0.0：SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`lfz 2.0.0`），输出为**真实结果**。V2.0.1 只修测试 runner（当前 `dist/lfz.exe` 为 1,485,824 B、SHA-256 `E53AB450…`），解释器语义未变，示例输出不变。日常使用时把示例存成 `xxx.lfz`，用 `lfz run xxx.lfz`（或 `cargo run --quiet -- run xxx.lfz`）运行。
 
 ---
 

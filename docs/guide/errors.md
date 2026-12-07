@@ -428,7 +428,7 @@ HTTP局部timeout/大小/UTF8等ValueError可attempt，全局取消/deadline不�
 
 T30 **不新增错误类**，复用既有类；`attempt` 白名单仅为整数越界并列增加 `CsvSum`。
 
-| 场景 | 错误类 | 真实消息（候选 02 实跑） |
+| 场景 | 错误类 | 真实消息（候选 02 / V2.0.0 实跑；语义同 V2.0.1） |
 |---|---|---|
 | 解构 RHS 不是 struct 实例 | `TypeError` | `记录解构需要 struct 实例，得到 array`（位置=语句 `let`） |
 | 解构缺字段 | `FieldError` | `结构体没有字段 'note'`（位置=字段名） |

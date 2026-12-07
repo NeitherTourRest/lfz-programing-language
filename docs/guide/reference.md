@@ -2,7 +2,7 @@
 
 > 每一条都标注了 **spec 章节号**（`SY` = [`docs/spec/syntax.md`](../spec/syntax.md)，`SE` = [`docs/spec/semantics.md`](../spec/semantics.md)，`IC` = [`docs/spec/interface-contract.md`](../spec/interface-contract.md)）。本参考是**导读**，权威定义以 spec 为准。
 > 配套：上手 [`README.md`](README.md) ｜ 教程 [`tutorial.md`](tutorial.md) ｜ 错误 [`errors.md`](errors.md) ｜ 测试 [`testing.md`](testing.md)
-> 最后更新: 2026-12-04（V2：调试范围 / enum / switch / 命名实参；候选 02） by docs-writer
+> 最后更新: 2026-12-07（V2.0.1：runner 通道分离修复，语法/语义与 V2.0.0 相同） by docs-writer
 
 ---
 

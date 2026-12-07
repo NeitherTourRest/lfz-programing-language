@@ -1,17 +1,19 @@
 # LFZ 单页教程：实例验证记录
 
-> 生成日期：2026-12-07（B-1 修复后复验：09:52）。§3 的逐例数据由 `Temp/tutorial-gen/gen.py` 根据实际运行结果生成；§6 为 B-1 修复后的输入字节复验（docs-writer 手工同步）。页面中每个「运行结果」框都来自下表记录的同一批运行。
+> 生成日期：2026-12-07（B-1 修复后复验 09:52；**V2.0.1 全量复验见 §7**）。§3 的逐例数据由 `Temp/tutorial-gen/gen.py` 根据实际运行结果生成；§6 为 B-1 修复后的输入字节复验（docs-writer 手工同步）；§7 为 V2.0.1 发布物上的 42 例复验。页面中每个「运行结果」框都来自下表记录的同一批运行。
 
 ## 1. 环境
 
 | 项目 | 值 |
 |---|---|
 | 解释器 | `dist/lfz.exe` |
-| 版本 | `lfz 2.0.0`（`lfz --version`） |
-| 字节数 | 1488384 |
-| SHA-256 | `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39` |
+| 版本 | `lfz 2.0.1`（`lfz --version`） |
+| 字节数 | 1485824 |
+| SHA-256 | `e53ab45077573630e371fbc21ca70caf47ceb4a5ead80c9a1091ed2e477349d2` |
 | 运行平台 | Windows（标准输入/输出按 UTF-8 解码） |
-| 页面 | `docs/tutorial/lfz-tutorial.html`（96450 bytes，SHA-256 `490b51c6175823a853da903b32b445e7c1ca5b77ae17abff9e599472ec91f3de`） |
+| 页面 | `docs/tutorial/lfz-tutorial.html`（96448 bytes，SHA-256 `4feb33835bb36b036749e33d085a9405d06160492987fb4a6a0461677871ef34`） |
+
+> 说明：§3 的逐例哈希由 V2.0.0 发布物（1,488,384 B，SHA-256 `7088db02…fbd39`）生成；V2.0.1 在该 42 例上与 V2.0.0 逐项一致（§7），因此 §3 数据继续有效。
 
 ## 2. 方法与统计
 
@@ -110,3 +112,68 @@
 **O-1 口径修正**：结果框展示的是 stdout / stderr 文本，**统一去掉末尾换行**，不是「完整输出未删改」；原始字节数与完整 SHA-256 以本文件 §3 为准。
 
 **O-2 说明**：`file_io` 实跑 stdout 为 `line1\nline2\n\n`（13 B，SHA-256 `12b4fcdcf6796382…`），结果框按上述统一口径显示为 `line1\nline2`，故少一个空行。若在结果框保留末尾空行，会破坏 42 例一致采用的「结果框 = 输出去末尾换行」对照口径；因此选择在页面该例下加注说明真实 stdout 字节，不单独改动结果框。
+
+## 7. V2.0.1 复验（2026-12-07）
+
+**背景**：V2.0.1（`dist/lfz.exe`，1,485,824 B，SHA-256 `E53AB45077573630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2`，`lfz 2.0.1`）只修测试 runner 的通道分离，未改解释器语法/求值路径，`docs/spec/` 零改动。用页面同一套 42 个实例与 2 个输入文件在新 dist 上重跑，逐项比对 V2.0.0 基线（§3）与页面结果框。
+
+复验脚本：`Temp/tutorial-gen/verify_v201.py`（解析 `docs/tutorial/lfz-tutorial.html`，写入独立目录后按页面命令实跑；原始结果 `Temp/tutorial-gen/results-v201.json`）。
+
+| 检查 | 结果 |
+|---|---|
+| 实例数 | 42 |
+| exit 0 / exit 2 | 28 / 14 |
+| 与预期不符 | 0 |
+| exit 与 stdout/stderr 原始字节 SHA-256 与 §3 一致 | **42/42** |
+| 页面结果框（去末尾换行口径）与实跑输出一致 | **42/42** |
+
+逐例（编号与 §3 相同；“SHA”= exit + stdout/stderr 原始字节哈希与 §3 一致，“页面”= 结果框一致）：
+
+| # | 实例 | exit | SHA | 页面 |
+|---|---|---|---|---|
+| 1 | `hello` | 0 | OK | OK |
+| 2 | `no_header` | 2 | OK | OK |
+| 3 | `repl` | 0 | OK | OK |
+| 4 | `check_bad` | 2 | OK | OK |
+| 5 | `vars` | 0 | OK | OK |
+| 6 | `let_rebind` | 2 | OK | OK |
+| 7 | `cond_int` | 2 | OK | OK |
+| 8 | `i64_overflow` | 2 | OK | OK |
+| 9 | `array_ref` | 0 | OK | OK |
+| 10 | `struct_faces` | 0 | OK | OK |
+| 11 | `struct_missing` | 2 | OK | OK |
+| 12 | `operators` | 0 | OK | OK |
+| 13 | `expr_value` | 0 | OK | OK |
+| 14 | `if_else` | 0 | OK | OK |
+| 15 | `loops` | 0 | OK | OK |
+| 16 | `switch_enum` | 0 | OK | OK |
+| 17 | `switch_no_match` | 2 | OK | OK |
+| 18 | `fn_basic` | 0 | OK | OK |
+| 19 | `lambda_closure` | 0 | OK | OK |
+| 20 | `pipe` | 0 | OK | OK |
+| 21 | `hof` | 0 | OK | OK |
+| 22 | `enum_demo` | 0 | OK | OK |
+| 23 | `named_args` | 0 | OK | OK |
+| 24 | `named_builtin` | 2 | OK | OK |
+| 25 | `debug_scope` | 0 | OK | OK |
+| 26 | `debug_early` | 0 | OK | OK |
+| 27 | `debug_container` | 0 | OK | OK |
+| 28 | `index_error` | 2 | OK | OK |
+| 29 | `attempt` | 0 | OK | OK |
+| 30 | `check_soft` | 0 | OK | OK |
+| 31 | `assert_fail` | 2 | OK | OK |
+| 32 | `step_limit` | 2 | OK | OK |
+| 33 | `json_roundtrip` | 0 | OK | OK |
+| 34 | `csv_demo` | 0 | OK | OK |
+| 35 | `file_io` | 0 | OK | OK |
+| 36 | `argv_demo` | 0 | OK | OK |
+| 37 | `stdin_demo` | 0 | OK | OK |
+| 38 | `builtin_tour` | 0 | OK | OK |
+| 39 | `old_semicolon` | 2 | OK | OK |
+| 40 | `string_index` | 2 | OK | OK |
+| 41 | `enum_iterate` | 2 | OK | OK |
+| 42 | `concat_idiom` | 0 | OK | OK |
+
+> 输入文件 `bad_syntax.lfz`（12 B，`e58e5164…`）与 `orders.csv`（92 B，`cab9b122…`）的页面字节未变；在 V2.0.1 上实跑得到的 `check_bad` stderr 与 `csv_demo` stdout 哈希仍与 §4/§6 一致。
+>
+> **结论**：runner 修复不影响解释语义；42 例在 V2.0.1 上 exit/SHA 与 V2.0.0 逐项一致，页面结果框无需改动。本轮页面仅更新版本标识与发布物 SHA（`V2.0.0`/`7088db02…` → `V2.0.1`/`E53AB450…`）及 `--version` 示例输出，示例代码与结果框未改。

@@ -3,9 +3,9 @@
 > 面向人类开发者。本页讲两件配套的事：**记录解构**（把 struct 里的字段一次检查、一次绑定）与 **CSV 内置**（`csvRead` / `csvGroupSum`，把 CSV 读成 struct 数组或直接按条件分组求和）。
 > 语法/语义权威：[`docs/spec/syntax.md`](../spec/syntax.md) §30、[`docs/spec/semantics.md`](../spec/semantics.md) §30、[`docs/spec/interface-contract.md`](../spec/interface-contract.md) §30 与 [`docs/spec/T30-contract.md`](../spec/T30-contract.md)。本页只做讲解与实跑示例，不定义新语法。
 > 配套：[开发者指南](README.md) ｜ [语言参考](reference.md) ｜ [错误模型](errors.md) ｜ [示例应用](../../app/t30_orders/README.md)
-> 最后更新：2026-12-04（V2 provenance 标注）。
+> 最后更新：2026-12-07（当前发布物 V2.0.1；runner 修复，语言未变）。
 >
-> **当前候选（V2）**：发布物 `dist/lfz.exe`（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）。V2 **未改 CSV 内置**；本页 REPL 迁移片段已在发布物上复跑，记录见 [`docs/reports/V2-human-guide-evidence.md`](../reports/V2-human-guide-evidence.md)。
+> **当前发布物（V2.0.1）**：`dist/lfz.exe`（1,485,824 bytes，SHA-256 `E53AB45077573630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2`，`--version` → `lfz 2.0.1`）。V2 **未改 CSV 内置**；本页 REPL 迁移片段已在 V2.0.0 发布物（SHA-256 `7088DB02…FBD39`）上复跑，记录见 [`docs/reports/V2-human-guide-evidence.md`](../reports/V2-human-guide-evidence.md)；V2.0.1 只修 runner，解释语义未变。
 >
 > **历史基线（CSV 主示例）**：T30 固定功能候选为历史基线，归档在 `dist/archive/lfz-v1.4.0.exe`（1,209,344 bytes，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`）。本页 CSV 主示例（`csvRead` / `csvGroupSum` 及错误、边界）是 **T30 历史实跑结果**，**未在 V2 候选 02 重跑**；因 V2 未改 CSV 内置，保留为历史基线。
 

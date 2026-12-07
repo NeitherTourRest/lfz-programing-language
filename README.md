@@ -1,12 +1,18 @@
 # LFZ 语言与解释器 — 程序设计课程作业
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-> 最后更新: 2026-12-06（V2.0.0 已发布并推送 GitHub） by docs-writer
+> 最后更新: 2026-12-07（V2.0.1 已发布：runner 通道分离修复） by docs-writer
 > 仓库地址: https://github.com/NeitherTourRest/lfz-programing-language
 
 LFZ 是一个解释型通用脚本语言及其解释器，配套黑盒测试、性能对比、人/AI 开发指南与 Agent 开发应用。项目由 14 名 opencode AI 开发团队协作完成。
 
-## V2.0.0 已发布并推送 GitHub（2026-12-04，tag v2.0.0）
+## V2.0.1 已发布（2026-12-07，tag v2.0.1）
+
+V2.0.1 只修测试 runner，不改语言：`print`（逻辑 stdout）与 `eprint`（stderr）不再混流，`expect.stdout` 只比对 `print` 字节；新增 `expect.stderr` 与 `expect.msg_contains`（必须与 `expect.error` 同时声明，否则清单非法）；`stdout_hex` 仅内部字段、正常 `test --json` 不泄漏。`docs/spec/` 零改动，`;` 调试日志仍走 stderr，**语法/语义与 V2.0.0 完全一致**。
+
+> 发布物：`dist/lfz.exe`（**1,485,824 bytes**，SHA-256 `E53AB45077573630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2`，`--version` → `lfz 2.0.1`；由候选 04 冻结文件同字节复制）。annotated tag **`v2.0.1`**（tag 对象 `a680eec05792291c33b227350809d5148c262508`，peel `25df254`）。Rust **841/841**（并行、串行各一遍；V2.0.0 为 825，+16 项 runner 回归；构成 lib 621 / main 74 / cli 32 / test_runner 22 / cli_t12 12 / cli_t14 12 / cli_t16b 7 / cli_t16c 5 / cli_t17 9 / cli_t18a 6 / cli_t18b 3 / cli_t20 7 / cli_t21 5 / unit 26），黑盒 **248/248**（两轮逐字节一致），旧 229 零回归。verifier 独立复核 **PASS 15 / FAIL 0**，见 [runner 通道分离修复独立复核](docs/reports/runner-fix-independent-review.md)。教程网页 42 例已在新 dist 复验：exit 与 stdout/stderr SHA-256 与 V2.0.0 **逐项一致**（runner 修复不影响解释语义），记录见 [教程示例证据](docs/tutorial/evidence.md) §7。发布复跑证据见 [v2.0.1 release evidence](docs/reports/V2-release-evidence/v2.0.1/README.md)。V2.0.0 发布物归档在 `dist/archive/lfz-v2.0.0.exe`（1,488,384 bytes，SHA-256 `7088DB02…FBD39`），保留为历史。
+
+## V2.0.0 已发布并推送 GitHub（2026-12-04，tag v2.0.0）— 历史
 
 V2 把 v1 的 `;;` 全量变量快照改为**调试范围** `; … ;`，并新增三项语言能力：
 
@@ -19,9 +25,9 @@ V2 把 v1 的 `;;` 全量变量快照改为**调试范围** `; … ;`，并新�
 
 权威规范见 [V2 契约](docs/spec/V2-contract.md) 与 `docs/spec/` 三份 spec 的 §31–§33；人类向讲解见 [开发者指南](docs/guide/README.md)、[语言参考](docs/guide/reference.md)、[语法教学网页（菜鸟风格单页）](docs/tutorial/lfz-tutorial.html) 与 [单页教程](docs/guide/lfz-tutorial.html)。
 
-> 发布物：`dist/lfz.exe` 由 V2 候选 02 同字节复制（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`）。annotated tag **`v2.0.0`**（tag 对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`），已推送 origin（4 个分支 + `v1.4.0`/`v2.0.0` tags；2026-12-06 `git ls-remote` 已核验）。回归为 Rust **825/825**、黑盒 **248/248**。2026-12-06 已用项目内便携 rustc/cargo 1.100.1 在 Windows 复跑：并行/串行各 **825/825**，新 exe SHA-256 `57F0163CA4DEB3FDC39F71072610FE6D6334A013A411DE5D48F668366DB20CA6`（工具链不同，与发布物**字节不同、仅功能等价**），`lfz test` **248/248**、sortviz **16/16**；verifier 独立复跑双 PASS，见 [V2 重建/跨平台证据独立复核](docs/reports/V2-rebuild-independent-review.md) §A。Linux（WSL2 Ubuntu）同日复跑 Rust **789/789**、黑盒 **248/248** 且与 Windows golden 零差异（同报告 §B）。**R304 OPEN，不作全面提速声明**。发布复跑证据见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)，示例证据见 [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)。
+> **V2.0.0 历史发布物**：`dist/archive/lfz-v2.0.0.exe`（1,488,384 bytes，SHA-256 `7088DB021FD0AB048C013702F5D50788787DDFE27E939BB35BBFC5F3225FBD39`，`--version` → `lfz 2.0.0`；当时由 V2 候选 02 同字节复制，现归档保留）。annotated tag **`v2.0.0`**（tag 对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`），已推送 origin（4 个分支 + `v1.4.0`/`v2.0.0` tags；2026-12-06 `git ls-remote` 已核验）。**当时**回归为 Rust **825/825**、黑盒 **248/248**（当前 V2.0.1 为 841/841，见文首）。2026-12-06 已用项目内便携 rustc/cargo 1.100.1 在 Windows 复跑：并行/串行各 **825/825**，新 exe SHA-256 `57F0163CA4DEB3FDC39F71072610FE6D6334A013A411DE5D48F668366DB20CA6`（工具链不同，与发布物**字节不同、仅功能等价**），`lfz test` **248/248**、sortviz **16/16**；verifier 独立复跑双 PASS，见 [V2 重建/跨平台证据独立复核](docs/reports/V2-rebuild-independent-review.md) §A。Linux（WSL2 Ubuntu）同日复跑 Rust **789/789**、黑盒 **248/248** 且与 Windows golden 零差异（同报告 §B）。**R304 OPEN，不作全面提速声明**。发布复跑证据见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)，示例证据见 [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)。
 >
-> **性能口径**：启动 **4.47×**（2026-12-06 fresh；历史 2026-12-04 为 4.54×）、总耗时 **14/18 更快**；R304 **OPEN**（重建基线窗 **18/19**，`numeric_loop 10000` FAIL，verifier 独立复算一致）。**不宣称 19/19 或“全面提速”**。详见 [V2 Python 对照（fresh）](docs/reports/V2-python-comparison-fresh.md)、[R304 2026-12-06 窗口](docs/reports/R304-window-20261206.md)、[独立复核](docs/reports/R304-window-20261206-independent-review.md) 与 [V2 最终验收](docs/reports/V2-final-verification.md)。
+> **性能口径**：启动 **4.47×**（2026-12-06 fresh；历史 2026-12-04 为 4.54×）、总耗时 **14/18 更快**；R304 **OPEN**（重建基线窗 **18/19**，`numeric_loop 10000` FAIL，verifier 独立复算一致）。**不宣称 19/19 或“全面提速”**。详见 [V2 Python 对照（fresh）](docs/reports/V2-python-comparison-fresh.md)、[R304 2026-12-06 窗口](docs/reports/R304-window-20261206.md)、[独立复核](docs/reports/R304-window-20261206-independent-review.md) 与 [V2 最终验收](docs/reports/V2-final-verification.md)。以上为 V2.0.0 窗口；**V2.0.1 未重跑性能**（只修 runner，未改解释器求值路径），R304 仍 OPEN。
 
 ## T30 记录解构与 CSV 内置（历史能力，已在 V2 中保留）
 
@@ -32,7 +38,7 @@ T30 轮次在隔离工作区加入两项面向脚本的能力，用于编写更�
 
 示例、边界与常见错误见 [记录解构与 CSV 指南](docs/guide/records-csv.md)，实跑证据见 [T30 人类指南证据](docs/reports/T30-human-guide-evidence.md)，权威细则见 [T30 契约](docs/spec/T30-contract.md)，订单示范见 [t30_orders](app/t30_orders/README.md)。
 
-> **历史证据**：上述示例在 T30 固定功能候选上实跑；该候选是**历史基线**，归档在 `dist/archive/lfz-v1.4.0.exe`（1,209,344 bytes，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`），不是当前发布物。V2 保留记录解构与 CSV 内置，当前 `dist/lfz.exe` 为 V2.0.0（候选 02）。
+> **历史证据**：上述示例在 T30 固定功能候选上实跑；该候选是**历史基线**，归档在 `dist/archive/lfz-v1.4.0.exe`（1,209,344 bytes，SHA-256 `E7C2CD40CFB721113CC5E33D4956EF2C46E31BEAB70FBCC2B3C3D2264CEA8194`），不是当前发布物。V2 保留记录解构与 CSV 内置；当前 `dist/lfz.exe` 为 **V2.0.1**（1,485,824 B，SHA-256 `E53AB450…`），V2.0.0（候选 02）归档为 `dist/archive/lfz-v2.0.0.exe`。
 
 ## T29 历史候选（2026-11-21）
 
@@ -210,20 +216,20 @@ T12 历史工作快照为 **1.4.0 候选、72 内置，非正式发布**；当�
 
 > **本 README 由 release-manager 在每个阶段里程碑实时更新**，以反映最新交付状态、Git 基线与版本标签。
 
-## 当前 V2.0.0 发布物验证
+## 当前 V2.0.1 发布物验证
 
 | 项 | 命令/来源 | 结果 |
 | -- | -- | -- |
-| 版本 | `dist\lfz.exe --version` | `lfz 2.0.0`（exit 0） |
-| dist | `dist\lfz.exe` | **1,488,384 B**，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`；由候选 02 同字节复制 |
-| Rust 回归 | 便携 rustc/cargo 1.100.1（2026-12-06） | **825/825**（并行、串行各一遍；新 exe SHA `57F0163C…20CA6`，功能等价） |
-| 黑盒 | `dist\lfz.exe test` | **248/248**，exit 0（Windows 与 Linux 结果逐字节一致） |
-| 性能 | R304 重建基线窗（2026-12-06） | **OPEN，18/19**（`numeric_loop 10000` FAIL）；启动 4.47×、14/18 更快；独立复算一致 |
-| 标签 | `git tag` | annotated `v2.0.0`（对象 `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`，peel `e9b4519`）；已推送 origin（4 个分支 + `v1.4.0`/`v2.0.0` tags） |
+| 版本 | `dist\lfz.exe --version` | `lfz 2.0.1`（exit 0） |
+| dist | `dist\lfz.exe` | **1,485,824 B**，SHA-256 `e53ab45077573630e371fbc21ca70caf47ceb4a5ead80c9a1091ed2e477349d2`；runner 通道分离修复（语义未变） |
+| Rust 回归 | 便携 rustc/cargo 1.100.1（2026-12-07） | **841/841**（并行、串行各一遍；V2.0.0 为 825，+16 项 runner 回归；构成 lib 621 / main 74 / cli 32 / test_runner 22 等，详见独立复核 §4） |
+| 黑盒 | `dist\lfz.exe test` | **248/248**，exit 0（两轮逐字节一致；与候选 02 基线逐条 0 差异） |
+| 性能 | R304 重建基线窗（2026-12-06，V2.0.0 窗口） | **OPEN，18/19**（`numeric_loop 10000` FAIL）；启动 4.47×、14/18 更快；独立复算一致。V2.0.1 未重跑性能 |
+| 标签 | `git tag` | annotated `v2.0.1`（对象 `a680eec05792291c33b227350809d5148c262508`，peel `25df254`）；历史 `v2.0.0`（对象 `2a74af32…`，peel `e9b4519`） |
 
-> 发布复跑见 [V2 release evidence](docs/reports/V2-release-evidence/README.md)；详细验收见 [V2 最终验收](docs/reports/V2-final-verification.md)、[V2 重建/跨平台独立复核](docs/reports/V2-rebuild-independent-review.md)、[R304 2026-12-06 窗口](docs/reports/R304-window-20261206.md) 与[独立复核](docs/reports/R304-window-20261206-independent-review.md)。
+> 发布复跑见 [v2.0.1 release evidence](docs/reports/V2-release-evidence/v2.0.1/README.md)；runner 修复见 [独立复核](docs/reports/runner-fix-independent-review.md)；详细验收见 [V2 最终验收](docs/reports/V2-final-verification.md)、[V2 重建/跨平台独立复核](docs/reports/V2-rebuild-independent-review.md)、[R304 2026-12-06 窗口](docs/reports/R304-window-20261206.md) 与[独立复核](docs/reports/R304-window-20261206-independent-review.md)。
 
-> **诚实边界（2026-12-06 收尾口径）**：① Windows 825 已用便携工具链复跑（§A，verifier 独立 PASS）；② Linux 已复跑 789/789，36 项差额为 `cfg(windows)` 门禁（§B）；③ V2 Agent 对照已执行（4/4 会话、每会话 12/12 hidden、首跑 4/4、`field_misuse` 0；OLD/NEW 均 2/2 全对，**未观察到防错优势**，N=4 个案），verifier 独立复核 PASS；④ PPT 已导出 PDF 并逐页目检 **13/13 PASS**。R304 仍 **OPEN**，不得宣传 19/19 或全面提速。证据：[Agent 对照结果](docs/reports/V2-agent-eval-results.md) · [独立复核](docs/reports/V2-agent-eval-independent-review.md) · [PPT 目检](docs/slides/visual-check.md)。
+> **诚实边界（2026-12-07 更新）**：① Windows Rust 回归已用便携工具链复跑：V2.0.0 为 825/825（§A，verifier 独立 PASS），V2.0.1 为 **841/841** 并行/串行（author 声明；verifier 独立复跑 841/841，PASS 15 / FAIL 0）；② Linux 上次复跑为 V2.0.0 的 789/789，36 项差额为 `cfg(windows)` 门禁（§B）；**V2.0.1 未重跑 Linux**，不作 841 跨平台断言；③ V2 Agent 对照已执行（4/4 会话、每会话 12/12 hidden、首跑 4/4、`field_misuse` 0；OLD/NEW 均 2/2 全对，**未观察到防错优势**，N=4 个案），verifier 独立复核 PASS；④ PPT 已导出 PDF 并逐页目检 **13/13 PASS**。R304 仍 **OPEN**，不得宣传 19/19 或全面提速。证据：[Agent 对照结果](docs/reports/V2-agent-eval-results.md) · [独立复核](docs/reports/V2-agent-eval-independent-review.md) · [PPT 目检](docs/slides/visual-check.md)。
 
 ## T12 历史功能验证（候选 47ED，非当前）
 | 项 | 命令 | 实测结果 |
@@ -249,7 +255,7 @@ T12 历史工作快照为 **1.4.0 候选、72 内置，非正式发布**；当�
 | 2 | LFZ 解释器源程序 | `src/`（**26 个 `.rs`** 文件，Rust 仅 std；2026-12-06 实测） | 1（20 分） |
 | 3 | LFZ 完整黑盒测试集 | `tests/`（**248 用例** = `tests/lfz` 47（含 3 个 `attach`）+ `tests/csv` 29 + `cases.json` 172 条 fixture 用例；`coverage-matrix.md` + `REPORT.md`） | 2（20 分） |
 | 4 | LFZ 性能测试报告 | `benchmarks/` + `docs/reports/performance.md` + `V2-python-comparison-fresh.md` + `R304-window-20261206.md`（+ 独立复核） | 3（10 分） |
-| 5 | 开发指南（人 + AI） | `docs/guide/` + `docs/guide/ai/` + `.opencode/skills/lfz-programming/` + 语法教学网页 `docs/tutorial/lfz-tutorial.html`（单文件离线） | 4（20 分） |
+| 5 | 开发指南（人 + AI） | `docs/guide/` + `docs/guide/ai/` + `.opencode/skills/lfz-programming/` + 语法教学网页 `docs/tutorial/lfz-tutorial.html`（单文件离线；**42 例已在 V2.0.1 复验**） | 4（20 分） |
 | 6 | 应用源代码 + 开发记录 | `app/sortviz.lfz`（**370 行**，`wc -l` 实测；5 算法；2026-12-06）+ `app/jsonflow.lfz` + `app/DEV_RECORD.md` | 5（30 分） |
 | 7 | Git 历史记录 | `.git/`（仓库历史 + 版本标签） | — |
 | 8 | 系统介绍 PPT | `docs/slides/`（`LFZ-defense.pptx` **13 页（10 分钟版）** + `LFZ-defense.pdf` 同名 13 页（**已导出，398,277 B**）+ `demo-script.md` + `qa-prep.md` + `acceptance-outline.md` + `visual-check.md`（**逐页目检 13/13 PASS**）；含 V2 调试范围/enum/switch/命名实参、R304 OPEN 与诚实边界） | — |
@@ -257,9 +263,12 @@ T12 历史工作快照为 **1.4.0 候选、72 内置，非正式发布**；当�
 ## 验收与证据
 | 证据 | 位置 |
 | -- | -- |
-| V2 人类向指南示例（候选 02，命令/stdout/exit/SHA） | [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)（2026-12-04） |
-| T30 记录解构与 CSV 人类指南示例（候选 02，命令/stdout/exit/SHA） | [T30 人类指南证据](docs/reports/T30-human-guide-evidence.md)（2026-12-03） |
-| V2 重建 / 跨平台证据独立复核（Windows 825 复跑 §A、Linux 789 复跑 §B，双 PASS） | [V2 重建独立复核](docs/reports/V2-rebuild-independent-review.md)（2026-12-06） |
+| v2.0.1 发布复跑（dist 切换、黑盒 248/248 两轮逐字节、与 golden 相同） | [v2.0.1 release evidence](docs/reports/V2-release-evidence/v2.0.1/README.md)（2026-12-07） |
+| runner 通道分离修复独立复核（Rust 841/841 并行/串行、黑盒 248/248 两轮、旧 229 零回归；PASS 15 / FAIL 0） | [runner 修复独立复核](docs/reports/runner-fix-independent-review.md)（2026-12-07） |
+| 教程网页 42 例 V2.0.1 复验（exit 与 stdout/stderr SHA-256 与 V2.0.0 逐项一致） | [教程示例证据](docs/tutorial/evidence.md) §7（2026-12-07） |
+| V2 人类向指南示例（V2.0.0 / 候选 02，命令/stdout/exit/SHA） | [V2 人类向指南证据](docs/reports/V2-human-guide-evidence.md)（2026-12-04） |
+| T30 记录解构与 CSV 人类指南示例（T30 候选 → 候选 02，命令/stdout/exit/SHA） | [T30 人类指南证据](docs/reports/T30-human-guide-evidence.md)（2026-12-03） |
+| V2 重建 / 跨平台证据独立复核（Windows 825 复跑 §A（V2.0.0）、Linux 789 复跑 §B，双 PASS） | [V2 重建独立复核](docs/reports/V2-rebuild-independent-review.md)（2026-12-06） |
 | V2 Agent 对照结果与独立复核（4/4 会话、12/12 hidden、首跑 4/4、`field_misuse` 0；未观察到防错优势，N=4） | [对照结果](docs/reports/V2-agent-eval-results.md)、[独立复核](docs/reports/V2-agent-eval-independent-review.md)（2026-12-06） |
 | V2 Python 对照 fresh（18/18 一致、启动 4.47×、14/18 更快） | [V2 Python 对照（fresh）](docs/reports/V2-python-comparison-fresh.md)（2026-12-06） |
 | R304 重建基线窗 18/19（`numeric_loop 10000` FAIL，R304 OPEN）+ 独立复算 | [窗口报告](docs/reports/R304-window-20261206.md)、[独立复核](docs/reports/R304-window-20261206-independent-review.md)（2026-12-06） |
@@ -334,13 +343,13 @@ powershell -File scripts\build-release.ps1
 # 安装到用户 PATH（scripts\install-lfz.ps1 默认 dry-run，带 PATH 备份与 -Uninstall）
 powershell -File scripts\install-lfz.ps1
 
-# 运行 Rust release 测试（V2：2026-12-06 便携工具链并行/串行各 825 passed / 0 failed；T29 历史为 726）
+# 运行 Rust release 测试（V2.0.1：2026-12-07 并行/串行各 841 passed / 0 failed；V2.0.0 为 825；T29 历史为 726）
 cargo test --release
 
-# Linux（WSL2 Ubuntu 24.04）用同一条命令：V2 实测 789 passed / 0 failed（2026-12-06）；T29 历史为 693
-# V2 的 825 − 789 = 36 项为 cfg(windows) 门禁（lib 27 + cli_t18a 6 + cli_t18b 3）
+# Linux（WSL2 Ubuntu 24.04）用同一条命令：V2.0.0 实测 789 passed / 0 failed（2026-12-06）；T29 历史为 693
+# V2.0.0 的 825 − 789 = 36 项为 cfg(windows) 门禁（lib 27 + cli_t18a 6 + cli_t18b 3）；V2.0.1 未重跑 Linux
 
-# 运行黑盒测试集（一个命令跑全部，2026-12-06 V2 实测 248 用例；T29 历史为 182）
+# 运行黑盒测试集（一个命令跑全部，2026-12-07 V2.0.1 实测 248 用例；T29 历史为 182）
 cargo run -- test
 
 # 运行示例应用（排序算法可视化）
@@ -373,7 +382,7 @@ New-Item -ItemType Directory -Force Temp | Out-Null
 
 ## 趣味 Demo（`examples/demos/`）
 
-`examples/demos/README.md` 提供 6 个可运行 demo，均用发布物 `dist\lfz.exe`（V2.0.0）运行：
+`examples/demos/README.md` 提供 6 个可运行 demo，均用发布物 `dist\lfz.exe`（V2.0.1）运行：
 
 | 文件 | 展示 |
 | --- | --- |
