@@ -1,45 +1,31 @@
 # verifier 工作状态
 
-> 2026-12-06 完整任务（最新）：独立复核 **R304 重建基线窗（2026-12-06）**（只验证不修复）。结论：**独立复算一致（CONSISTENT）**，**0 缺陷**，5 项非阻塞观察；**R304 仍 OPEN（18/19）**。产出 `docs/reports/R304-window-20261206-independent-review.md`。
->
-> 关键数字（独立从 `window.json` 原始样本重算，未复制作者 summary）：19 项每组 7 formal+2 warmup；**18 PASS / 0 ENV / 1 FAIL**；FAIL = `numeric_loop 10000` new **18.6215** vs 线 **17.9676**，contemporaneous old **17.4404** ≤ 线 → 按原规则 **FAIL 非 ENV**（规则应用正确）；**532 正式 + 152 预热 = 684**，exit≠0=0、stdout≠oracle=0；`struct_ops 8000` new 22.5382 ≤ 62.62186 → 目标 PASS 降 74.8063%；能力组 126+36、dist 探针 7+2 median 105.8144。
->
-> 协议不变性：运行副本 vs 冻结运行器**仅 2 处 diff**（baseline 覆盖 + preflight addendum 记录；9 insertions/1 deletion）；`window.json.protocol` vs `protocol.json` 递归 diff **仅 baselines 4 字段**（19 项阈值/2+7/5s/15s/组序/判定/冻结输入全同）。addendum 的 thresholds/decision 为文字改写（无功能影响，观察 O-2）。
->
-> 基线重建：old=`lfz 1.0.1`/732,672/`8606FBF0…35BC`，源码 `53e6d88`（v1.3.0，tag 注解自证原 SHA `149B184E…D5AB`）；t12=`lfz 1.4.0`/739,840/`547A94BD…A73A`，源码 `9fe5e40`；rustc/cargo 1.98.1；worktree detached+clean；smoke 57/57 all_ok；独立实跑 `numeric_loop 10000` 三枚均正确。原 SHA 不可恢复：协议路径不存在、项目与 `D:\XUE` 精确大小 0 命中、21 ref 可达对象 `.exe`=0、archive 仅 T29/v1.4.0。
->
-> quiet：CPU 20.5163%<30%、重建 old noop median 15.1801≤16.3071（口径为重建 old，已披露）。
->
-> 口径合规：报告明确「重建基线窗、不与历史 A/B 混算、R304 OPEN、不写本窗 PASS」；单窗 `window.json`、`out.exists()` 拒覆盖、BLOCKED preflight 为计时前（timing_samples=0），无重跑/挑样本迹象。`git -c core.whitespace=cr-at-eol diff --check` exit 0。
->
-> **O-1（需 team-lead 处理）**：任务书给的作者报告 SHA `8BADE1A1…24AF` ≠ 当前文件实算 `B8E69F15…8F369`；perf JOURNAL 显示该文件曾为「19/19 NOT_RUN」中间版，23:48 更新为 18/19 完成版。建议以 `B8E69F15…8F369` 重钉。其余 O-2…O-5 为文字精度/历史完整性/路径差异，非缺陷。
->
-> 2026-12-06 前序：V2 Agent 对照评分独立复核 PASS（`V2-agent-eval-independent-review.md`）；Windows 825 / Linux 789 证据审计 PASS（`V2-rebuild-independent-review.md`）。
->
-> 2026-12-04：V2 最终候选02 独立验收——功能/黑盒/应用/文档/数据 GO（可交付）；性能 R304 OPEN。
+> 最新任务（2026-12-07）：**B-1 复验（教学网页）**。结论：**B-1 已闭合，报告结论更新为「通过（B-1 已闭合）」**。修复版页面 96,450 B / `490b51c6…f3de`，evidence 10,358 B / `7f6cd74c…b76c`；两个输入块 SHA 与 evidence 对齐（`bad_syntax.lfz` 12 B / `e58e5164…`、`orders.csv` 92 B / `cab9b122…`）；42 例全量回归 42/42 复现 evidence、页面一致性 42/42。产出 `docs/reports/tutorial-independent-review.md`（18,465 B / SHA-256 `6cd5c089…e6cb`，含 §10 复验小节）。
 
 ## 当前状态
-- 交付（本任务）：`docs/reports/R304-window-20261206-independent-review.md`（§0 摘要、§1 方法、§2 协议不变性、§3 基线重建、§4 独立复算表、§5 quiet、§6 口径合规、§7 观察 O-1…O-5、§8 缺陷单=0、§9 回归、§10 结论、§11 证据、§12 未改声明）。
-- 一次性复核物（Temp，不入交付物）：`Temp/verifier-r304-20261206/recompute.py`。
-- 未改任何输入：protocol/addendum/运行副本/window.json/作者报告复核前后 SHA 不变；未重跑窗口；未提交/委派。
+- 交付（本任务）：`docs/reports/tutorial-independent-review.md` §10「2026-12-07 B-1 复验」；§0 结论改为「通过（B-1 已闭合）」；§7 B-1 标注 CLOSED；§9 回归记录更新。
+- 一次性复核物（Temp，不入交付物）：`Temp/verifier-tutorial/`（脚本 + 修复后 42 例原始 stdout/stderr）。
+- 未改作者文件：`docs/tutorial/lfz-tutorial.html`、`docs/tutorial/evidence.md`、`src/builtins.rs` 未动；未提交/未委派。
+- `git -c core.whitespace=cr-at-eol diff --check` exit 0。
 
-## 关键裁定
-- **独立复算一致**：19 项中位、判定、684 样本、目标、quiet 全部可独立复现。
-- `numeric_loop 10000`：old 未超线 → FAIL 而非 ENV，作者规则应用正确。
-- 重建基线可作为**本窗内部对照**；原字节不可得，绝对值不得冒充 2026-10 原基线；历史 A/B 不混算。
-- **R304 仍 OPEN（18/19）**，不得据此关闭。
+## 复验证据（独立实跑）
+- 修复版页面：96,450 B，SHA-256 `490b51c6175823a853da903b32b445e7c1ca5b77ae17abff9e599472ec91f3de`。
+- 输入块：`bad_syntax.lfz` 12 B / `e58e5164b6cab8eb…0f38`；`orders.csv` 92 B / `cab9b122a826dead…5381`（均与 evidence 对齐，末尾 LF 已补）。
+- 提示：两个输入块均含「⚠ 输入末尾需含换行（本页「复制」已包含末尾 LF）…」。
+- `check_bad`：exit 2，stderr 140 B / `ddc602cd56c5fd73…`，结果框逐字符一致（去末尾 1 LF）。
+- `csv_demo`：exit 0，stdout 38 B / `dddc7cae3ccecb5d…`，结果框一致。
+- 42 例全量：`exit0=28 exit2=14 unexpected=0`；vs evidence **42/42 PASS**；页面一致性 **42/42 PASS**。
+- 结构/内置/口径：HTMLParser 0 错误、12 section、41 锚点全命中、无外链；79 行集合相等；`ZS`/`19/19`/`全面提速` 0 命中，`;;` 仅「已删除」语境。
 
-## 进行中 / 阻塞
-- 无阻塞。
-- 待 team-lead 决策：O-1 报告 SHA 重钉；是否接受「重建基线 + 18/19」的解释、是否再开新窗。
+## 观察（非阻塞，维持）
+- O-1（低）：结果框统一去末尾换行，evidence「完整 stdout 未删改」措辞不严谨。
+- O-2（低）：`file_io` stdout `line1\nline2\n\n`（13 B），页面少显示一个空行。
 
 ## 下一步
-- team-lead 收「R304 重建基线窗独立复算一致，18/19，R304 OPEN；报告 SHA 实际 `B8E69F15…8F369`，请据此重钉」。
-- 若 addendum/运行副本/窗口数据/重建基线字节再变，需重新复核。
+- 向 team-lead 汇报：B-1 CLOSED，通过；O-1/O-2 可选修正，不阻断交付。
+- 若页面/evidence 再变更，需重新复核 42 例与输入块 SHA。
 
 ## 关键经验
-- 独立复算必须从 `window.json` 的 `runs[].elapsed_ms` 重算，不要复制 `summary.json`（其键为 `median` 而非 `median_ms`）。
-- 协议不变性最稳的验证：递归 diff `window.json.protocol` vs `protocol.json`，确认只有 baseline 绑定字段变化。
-- 判断 FAIL/ENV 必须看 contemporaneous old 的分组**中位**是否超线，不看单样本。
-- v1.3.0 tag 注解自带原 old SHA `149B184E…D5AB`，是重建源码对应性的强证据。
-- 重建二进制未强凑字节：LF 版 old 仍 732,672/`7CF7C138…`，可作「未凑字节」的反证。
+- 「输入文件」块必须按字节核对：末尾 LF 足以改变 LFZ 语法错误文案（“文件末尾” vs “行尾不能终止表达式”）。
+- 修复复验要重跑全量 42 例，不能只看目标两例；本次其余 40 例 mismatches=[]。
+- 结果框普遍去末尾换行，判定「逐字符」需先声明展示口径，并单列空行丢失（file_io）。

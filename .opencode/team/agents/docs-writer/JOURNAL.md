@@ -228,3 +228,19 @@ team-lead 实跑最终候选 4816058d，check、主示例及预算终止 3/3。�
 - 决策: 只改当前 V2 段，历史快照（T29/T30/T12 等）不动；不提交、不委派；不改 src/tests/spec/PPT/app/dist。
 - 下一步: 交 team-lead/verifier 复核。
 - 阻塞: 无。
+
+## [2026-12-07 09:35] 菜鸟风格 LFZ 单页语法教学网页
+- 来源: team-lead 子任务「模仿菜鸟教程生成 LFZ 语法教学网页」
+- 完成: 新建 `docs/tutorial/lfz-tutorial.html`：12 章、42 个实例、79 内置速查表；顶栏/粘性分组目录/滚动高亮/过滤/深色代码块/复制/运行结果/上下节；单文件无外链无构建。每个实例用 `dist/lfz.exe`（SHA 7088db02…fbd39，lfz 2.0.0）逐一实跑并注入真实 stdout；14 个预期错误贴真实 stderr 并标红。
+- 产出: `docs/tutorial/lfz-tutorial.html`（95,900 B，SHA-256 `9c49fb3995e48f4ebe1a04aebf33b465f50730c6fcf6830e2b14a21109279ada`）；`docs/tutorial/evidence.md`（逐例命令/exit/输出哈希）；`docs/tutorial/README.md`；`README.md`、`docs/guide/README.md` 各加链接。实跑统计 42 = 28×exit0 + 14×预期 exit2，不符 0；HTMLParser 标签/锚点/79 内置核对通过；`git -c core.whitespace=cr-at-eol diff --check` exit 0。
+- 决策: 新页作为完整单页教学；旧 `docs/guide/lfz-tutorial.html` 保留不动；实例按 12 章重写并全部重跑（与旧指南同题但非逐字复用）；不写性能数字。
+- 下一步: team-lead/verifier 复核；答辩前浏览器目检一次。
+- 阻塞: 无。
+
+## [2026-12-07 09:52] 修复 verifier 缺陷单 B-1（输入文件末尾 LF）并修正 O-1/O-2 口径
+- 来源: team-lead 转 verifier `docs/reports/tutorial-independent-review.md` 缺陷 B-1（中）；观察 O-1/O-2（低）。
+- 完成: ① `bad_syntax.lfz` / `orders.csv` 两个「输入文件」代码块在 `</code>` 前补末尾 LF，复制按钮按 `textContent` 带走完整字节；两块下各加「⚠ 输入末尾需含换行」提示。② 从页面重新解析输入字节实跑：`bad_syntax.lfz` 12 B `e58e5164…` → `lfz check` exit 2 / stderr 140 B `ddc602cd…`，与结果框去末尾 LF 后逐字符一致；`orders.csv` 92 B `cab9b122…` → `csv_demo` exit 0 / stdout 38 B `dddc7cae…`，与结果框一致。负控（删末尾 LF）复现 `a015c8d7…` 错误文案，确认 B-1 根因。③ 更新 `evidence.md`：页面 96,450 B / `490b51c6…`，§2 写清结果框「统一去掉末尾换行」口径，§4 输入表补字节数/末尾 LF，新增 §6 复验记录；`README.md` 同步口径与输入文件数量。④ O-2：`file_io` stdout 实为 `line1\nline2\n\n`（13 B），结果框按统一口径显示 `line1\nline2`；为不破坏 42 例对照口径，未单独改结果框，改在页面该例下加注说明真实字节。
+- 产出: `docs/tutorial/lfz-tutorial.html`（96,450 B，SHA-256 `490b51c6175823a853da903b32b445e7c1ca5b77ae17abff9e599472ec91f3de`）；`docs/tutorial/evidence.md`；`docs/tutorial/README.md`；复验脚本 `Temp/tutorial-gen/{fix_b1,check_evidence,regress_check}.py`。42 例结果框/命令/exit 与 verifier 基线逐项一致（mismatches=[]），HTMLParser 12 节/41 锚点/79 内置通过；`git -c core.whitespace=cr-at-eol diff --check` exit 0。
+- 决策: 两个输入块同时采用「补 LF + 提示」；O-2 不改结果框（会破坏统一展示/对照口径），改用页内注 + evidence 说明。
+- 下一步: 交 verifier 复验 B-1（页面输入 SHA 与复跑 stderr）；答辩前浏览器目检提示行显示。
+- 阻塞: 无。

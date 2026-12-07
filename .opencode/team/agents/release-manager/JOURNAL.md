@@ -1,5 +1,17 @@
 # release-manager — 工作日志
 > 只追加，最新条目在最上方。
+
+## [2026-12-07 09:55] 教程网页轮 2 组提交 + push + 终验
+
+- 来源: team-lead 子会话任务书（教程网页已交付并通过独立复核；要求 2 组逻辑提交后 push `v2-language-identity`，不 force-push、不动 tag、不 merge main；不提交 `Temp/**`/`dist/**`/`__pycache__`）。
+- 预检: 分支 `v2-language-identity`，base HEAD `d2cc473`（`team: closure round records`，远端同 SHA）；`git status --short --untracked-files=all` 仅 8 项修改 + 4 个新文件，与任务书分组逐项对应，无 Temp/dist/target/`__pycache__`。
+- 抽查（提交前，工作区实测）: `docs/tutorial/lfz-tutorial.html` 96,450 B / SHA-256 `490B51C6…91F3DE`；`docs/tutorial/evidence.md` 10,358 B / `7F6CD74C…9BB76C`；`docs/tutorial/README.md` 5,581 B / `2D61E5B7…07EF17`；`docs/reports/tutorial-independent-review.md` 18,465 B / `6CD5C089…FAE6CB`——两个关键文件字节数与哈希与任务书完全一致。
+- 口径扫描（入库前）: `Get-ChildItem docs\tutorial -Recurse | Select-String 'ZS|19/19 全面提速'` **0 命中**；单独 `19/19` 亦 0 命中（如实记录）。
+- 组 1: `docs(tutorial): add runoob-style LFZ tutorial website` → **`a607c46`**（6 文件：教程页 3 件 + 独立复核报告 + `README.md` + `docs/guide/README.md` 链接行；`git diff --stat` 为 4 行/2 行链接改动，未混入其他改动）。
+- 组 2: `team: tutorial round records`（`PROJECT_STATE.md` +6 行本轮记录、`TEAM_BOARD.md` V2-43 一行、`docs-writer`/`verifier` STATUS+JOURNAL，另按收工协议并入本人 STATUS/JOURNAL）→ 见最终回执。
+- push: `git push origin v2-language-identity`（普通推送，非 force）；未推 tag、未 merge main、未动 `v2.0.0`。
+- 终验: `git status --short` 空；`git rev-parse v2.0.0` = `2a74af32bd9a32b76ed2a4156ea61ab85943c9de`；`git ls-remote --heads origin` v2 = 本地 HEAD；`git log --oneline -4` 见回执；`git grep -I -n 'ZS\|19/19 全面提速' -- docs/tutorial` **0 命中**。
+- 边界: 未改产品代码；未动 tag；未提交 Temp/dist/target/`__pycache__`；未在项目外创建/修改文件。
 ## [2026-09-27 23:55] ✅ T11-10 发布收口：重建 `dist/lfz.exe` + 刷新 README 计数 + `Cargo.toml`→1.0.1 + 打 `v1.2.1` 附注标签 + 5 原子提交 + 推送（含 tag）
 - 来源: team-lead 任务书（完整启动；T11-10 发布收口——verifier 已判 T11 修复批次通过 FAIL=0。要求：① 用 `scripts/build-release.ps1` 重建 `dist/lfz.exe`（当前仍 704000 B 修复前构建）并证明同源（字节数+mtime+3 冒烟）；② 刷新 README 陈旧计数（445→482 / 85→90 / P10→已完成 / 里程碑增标签 / 证据索引 / dist 体积）；③ `Cargo.toml` 1.0.0→1.0.1，提交后打附注标签 `v1.2.1`（消息列明 6 条 ADR + `;;`×`--json` + 越界写 span）；④ 5 组原子提交；⑤ 删除 `examples/test.lfz`（越界探针），提交 `examples/life.lfz`；⑥ `git push origin main` + `git push origin v1.2.1`。禁区：不改 `src/**` 行为（仅 Cargo.toml 版本）、不改 `docs/spec/**`·`tests/**`、不 force-push、不删既有标签、不提交 `Temp/`）
 - 完成:

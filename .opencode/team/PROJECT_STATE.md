@@ -1,3 +1,9 @@
+## 2026-12-07 菜鸟教程风格语法教学网页 + 测试设计讲解
+
+用户要求：① 模仿菜鸟教程生成 LFZ 语法教学网页；② 详细讲解测试设计与结果。
+- 网页：`docs/tutorial/lfz-tutorial.html`（单文件自包含、12 章、42 实例全用 `dist\lfz.exe` 实跑：28 exit 0 + 14 预期错误、0 不符）；`evidence.md` 逐例记录命令/exit/stdout+stderr SHA；`README.md` 与主 README/guide README 已链。verifier 独立复跑 42/42 一致 + HTML 结构/79 内置表/口径扫描通过；发现 B-1（页面两个输入块缺末尾 LF → 复制复跑输出与结果框措辞不一致）→ docs-writer 修复 → verifier 复验闭合（报告 `docs/reports/tutorial-independent-review.md`，结论「通过（B-1 已闭合）」）。
+- 测试设计讲解：三层体系（Rust 825/789 单测集成 → LFZ 黑盒 248 一条命令 → 性能/Agent 受控实验）；黑盒设计原则（spec-only、用例用 LFZ 写、负例断错误类不断文本、每特性≥3、旧 229 零回归、golden 逐字节、缺陷闭环回填）；性能（6 对×3 规模、stdout 逐字节一致、启动 4.47×、14/18、R304 19 项门禁 18/19 OPEN）；Agent 对照（OLD/NEW 分指南、24 hidden、冻结+掷币、只测行为、N=4 未观察到优势）。已向用户交付讲解，数字全部可复现。
+
 ## 2026-12-06 收尾轮：缺口闭环（R304 仍 OPEN）
 
 用户要求把「未跑/未完善」的缺口全部闭环。结果：

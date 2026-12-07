@@ -44,6 +44,7 @@
 | V2-40 | ai-dx / team-lead / verifier | 已完成（对照执行） | 材料+冻结（seed=5977646989002178936、bit=0）+4 学生并发；4/4 PASS、各 12/12、first_run 4/4、misuse 0；OLD/NEW 均 2/2 → 未观察到防错优势（N=4）；verifier 独立复评分一致 |
 | V2-41 | perf-engineer | 已完成（fresh 对照 + R304 窗） | 2026-12-06 Python 对照 18/18 一致、4.47×、14/18 更快；R304 基线重建（用户授权，rustc 1.98.1，ADR+addendum）完整窗 **18/19（numeric_loop 10000 FAIL）→ R304 仍 OPEN**；verifier 独立复算一致 |
 | V2-42 | requirements / docs | 已完成（同步） | R-613/614/615/418 补录 + R-304/306 增量；README/checklist/linux-compatibility 同步 |
+| V2-43 | docs-writer / verifier | 已完成（教程网页） | 菜鸟教程风格 `docs/tutorial/lfz-tutorial.html`（12 章、42 实例：28 exit0 + 14 预期错误、全实跑）；evidence.md/README；verifier 独立复跑 42/42 + B-1（输入块末尾 LF）已闭合，报告 tutorial-independent-review.md |
 | V2-04 | team-lead | 进行中 | 记录边界裁决（绑定不记账、显式赋值记账、self排除），协调评审后进入实现 |
 
 用户已定：`;` 开关、格式 `文件名.(作用域).变量名: 值`、分号只用于此功能、不兼容旧 `;;`、测试重写；缝合围绕 Agent coding 与场景特化，优先 C/C++/Python/Java。

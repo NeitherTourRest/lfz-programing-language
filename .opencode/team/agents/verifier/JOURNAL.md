@@ -572,3 +572,23 @@ cea78b7原始窗口，dist76ac4cb，684样本/19阈值/9能力/交付路径证�
 - 决策: 独立复算一致（CONSISTENT），0 缺陷，5 项非阻塞观察；R304 仍 OPEN（18/19），不得据此关闭。O-1：任务书给的作者报告 SHA 8BADE1A1…24AF 与当前文件实算 B8E69F15…8F369 不一致（perf JOURNAL 显示曾为 19/19 NOT_RUN 中间版，23:48 更新为完成版），建议 team-lead 以 B8E69F15…8F369 重钉；O-2 addendum 阈值/判定为文字改写；O-3 重建 old 源码树与原构建树非字节可证等价；O-4 §8 未列 2026-12-04 d 窗；O-5 dist 探针与主路径数值差异。
 - 证据: window.json 3379B44B…FA6A/401,381B；summary 6CF8A3D3…；table19 68E53619…；smoke 7BFF3415…；quiet EAF83326…；addendum 9C7AAC30…；runner F751740D…；author report B8E69F15…；git -c core.whitespace=cr-at-eol diff --check exit 0。
 - 阻塞: 无。未改 protocol/addendum/运行副本/window.json/作者报告；未重跑窗口；未提交/委派。
+
+
+## [2026-12-07] 菜鸟教程风格 LFZ 教学网页独立复核（只验证不修复）
+- 来源: 用户任务书（team-lead 子会话）：独立复核 docs/tutorial/lfz-tutorial.html 与 evidence.md，42 例复跑、页面逐字符、HTML 结构、79 内置、口径扫描。
+- 完成: 从 HTML 独立提取 42 个可运行实例 + 2 个输入文件块，全部在 Temp/verifier-tutorial/run/<name>/ 用 dist/lfz.exe 重跑；核对 exit、stdout bytes、stdout/stderr SHA 与 evidence；程序化比对页面结果框、HTMLParser 结构、79 内置集合、ZS/19:19/;;/版本/日期/SHA 口径。
+- 产出: docs/reports/tutorial-independent-review.md（16,124 B，SHA-256 f710fbac396e6f77577489595a8d575b457404cefa30feec1c9d6b842a5ff554）；一次性脚本与原始输出在 Temp/verifier-tutorial/。
+- 证据: dist SHA 7088db02…fbd39 / lfz 2.0.0；page SHA 9c49fb39…9ada；42/42 复现 evidence（28 exit0、14 exit2、unexpected 0）；HTMLParser errors=[]、12 section、41 锚点全命中、无外链；79 行=源码 79 名集合相等；ZS/19:19/全面提速 0 命中；`git -c core.whitespace=cr-at-eol diff --check` exit 0。
+- 决策: 结论“有条件交付”。B-1（中）：bad_syntax.lfz 页面输入块缺末尾 LF（页面 558e48f7… vs evidence e58e5164…），照页面复制得到不同 SyntaxError 文案（a015c8d7… vs ddc602cd…）；orders.csv 同因但输出不变。O-1 结果框去末尾换行、O-2 file_io 少一个空行。
+- 下一步: docs-writer 补两个输入块末尾 LF 并重生成 evidence；修复后复验页面输入 stderr 哈希。
+- 阻塞: 无。未改作者文件、未提交/未委派。
+
+
+## [2026-12-07] 教学网页 B-1 复验（只验证不修复）
+- 来源: 用户任务书：docs-writer 已修复 B-1，要求快速复验输入块 SHA、两例逐字符、42 例全量回归并更新报告结论。
+- 完成: 从修复版页面独立提取两个输入块并计算 SHA；全量重跑 42 例（全新 run 目录）；核对 evidence 42 行 exit/stdout bytes/stdout/stderr SHA；重跑页面结果框比对、HTML 结构、79 内置、口径扫描；报告追加 §10 并更新 §0 结论。
+- 产出: docs/reports/tutorial-independent-review.md（18,465 B，SHA-256 6cd5c089ba8e5b15c068cdf002b684d1306b0028d7dc3c0cc97a041135fae6cb，含 §10）；一次性物 Temp/verifier-tutorial/。
+- 证据: 修复版页面 96,450 B / 490b51c6…f3de；evidence 10,358 B / 7f6cd74c…b76c；bad_syntax.lfz 12 B / e58e5164…，orders.csv 92 B / cab9b122…；check_bad stderr 140 B / ddc602cd…，csv_demo stdout 38 B / dddc7cae…；42 例 exit0=28 exit2=14 unexpected=0，vs evidence 42/42 PASS，页面一致性 42/42 PASS；结构 0 错误、12 section、41 锚点全命中、无外链；79 内置集合相等；ZS/19:19/全面提速 0 命中。
+- 决策: B-1 CLOSED；报告结论由「有条件交付」更新为「通过（B-1 已闭合）」。O-1/O-2 维持低优先级观察，不阻断交付。
+- 下一步: 向 team-lead 汇报 B-1 已闭合；页面/evidence 再变则重跑。
+- 阻塞: 无。未改作者文件、未提交/未委派；git -c core.whitespace=cr-at-eol diff --check exit 0。
