@@ -40,3 +40,7 @@ assert(calc.add(b: 2, a: 1) == 3, "named_method")
 assert("${add3(a: 1, b: 2, c: 3)}" == "6", "named_interpolation")
 assert("${add3(a: 1, b: 2, c: 3):>3}" == "  6", "named_interpolation_format")
 assert("${7:>3}" == "  7", "named_old_format_unchanged")
+
+// ---- 输出 oracle（cases.json attach golden）：命名实参调用结果 ----
+print(add3(1, c: 3, b: 2))
+print(calc.add(b: 2, a: 1))

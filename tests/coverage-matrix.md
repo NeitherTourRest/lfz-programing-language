@@ -1,8 +1,9 @@
-# LFZ V2 黑盒覆盖快照（2026-12-04）
+# LFZ V2 黑盒覆盖快照（2026-12-07）
 
-> 当前口径：分支 `v2-language-identity`，V2 最终候选 02 `Temp/V2/candidate-02/lfz.exe`，1,488,384 B，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`，`--version=lfz 2.0.0`；官方 Rust **825/825**（824 + runtime fast-path）。
-> `lfz test --json` → **248 / 248 PASS，0 FAIL，0 ERROR，exit 0**（两次逐例 path/verdict 相同）。
-> 构成：76 个自动发现 `.lfz`（`tests/lfz` 47 + `tests/csv` 29）+ 172 条 `cases.json` 用例（JSON 条目 175，其中 3 条 `attach` 不计数）。
+> 当前口径：分支 `v2-language-identity`，runner 通道分离修复后的 release 构建 `Temp/rust-toolchain/target/release/lfz.exe`，1,485,824 B，SHA-256 `27236a1ac71cf4f728cda1ff28fbd73f22d536344458d60e63449c813bdf3719`，`--version=lfz 2.0.0`；官方 Rust **841/841**（本轮 tooling 全目标）。上一轮候选 02（`7088db02…`）证据作为历史保留。
+> `lfz test --json` → **248 / 248 PASS，0 FAIL，0 ERROR，exit 0**（连续两轮逐字节相同）；`lfz test` 人类可读同为 248 PASS。
+> 构成：76 个自动发现 `.lfz`（`tests/lfz` 47 + `tests/csv` 29）+ 172 条 `cases.json` 用例（`cases.json` 条目 **178** = 172 清单 + **6 条 `attach`**，attach 不计数）。
+> 断言能力（契约 v1.4 §16）：`expect.stdout` 只比 `print`；`expect.stderr` 比子进程真 stderr（`eprint` / `;` 调试日志 / `check` 警告）；`expect.msg_contains` 对错误 `message` 做子串核对（须与 `expect.error` 同条）。
 > **以下“T12 当前覆盖快照”及其后续 `;;` 行属 v1 历史**，保留不改；v2 已用单 `;` 写入日志取代 `;;` 快照。
 
 ## V2.1 用例构成
@@ -12,29 +13,46 @@
 | 自动发现 `tests/lfz/*.lfz` | **47** | 旧 43（`test_dump` 重写）+ 4 新：`test_enum`、`test_enum_import`、`test_switch`、`test_named_args` |
 | 自动发现 `tests/csv/*.lfz` | **29** | 未变 |
 | `cases.json` 清单用例 | **172** | 旧 157 + 15 条 V2 解析期负例 |
-| `expect.stdout` attach | **3** | `test_dump`、`test_switch`、`test_enum_import`；不增加 `total` |
+| `expect.stderr` attach | **3** | `test_dump`（581 B）、`test_switch`（35 B）、`test_enum_import`（24 B）= 原 `expect.stdout` golden，内容原字节不变，只改键；不增加 `total` |
+| `expect.stdout` attach | **3** | `test_builtins_io`（10 B）、`test_enum`（21 B）、`test_named_args`（4 B）；不增加 `total` |
+| `expect.msg_contains` 负例 | **12** | 错误类 + 稳定消息子串双核对（不取行号/列号/字节偏移） |
 | **默认集合计** | **248** | 47 + 29 + 172；`lfz test --json` 实测 248/248 |
+
+## V2.1b 输出 / 消息断言一览（2026-12-07）
+
+| attach 用例 | 流 | 期望字节 | 覆盖点 |
+|---|---|---:|---|
+| `lfz/test_dump.lfz` | stderr | 581 | `;` 调试日志行格式、作用域标签、遮蔽去重 |
+| `lfz/test_switch.lfz` | stderr | 35 | 分支体 `block L:C` 标签 |
+| `lfz/test_enum_import.lfz` | stderr | 24 | 被导入模块 `enum_dep.lfz.(top).x` 标签 |
+| `lfz/test_builtins_io.lfz` | stdout | 10 | `print` 内容（`"\nx\na b\n\na\n"`），`eprint` **不得**混入 |
+| `lfz/test_builtins_io.lfz` | stderr | 17 | `eprint("b")` 与 `check(false)` 警告（`"\n\nb\ncheck 失败\n"`） |
+| `lfz/test_enum.lfz` | stdout | 21 | `print(str(Status))` / 成员值 / `len`：`"<enum Status>\npaid\n3\n"` |
+| `lfz/test_named_args.lfz` | stdout | 4 | 命名实参调用结果：`"6\n3\n"` |
+
+> 逐 golden 的字节数 / SHA-256 / 实测比对见 `tests/evidence/2026-12-07-runner-fix/golden-inventory.json`。
 
 ## V2.2 特性覆盖
 
-| 特性 | 用例组 | assert 数 | 负例 | stdout attach | 状态 | 证据 |
+| 特性 | 用例组 | assert 数 | 负例 | 输出 attach | 状态 | 证据 |
 |---|---|---:|---:|---:|---|---|
-| 调试范围：解析 / 独占行 / 配对 / AST | `test_dump` + 4 neg | 19（与下行同一文件） | 4 | 1 | 通过 | `tests/evidence/2026-12-04-v2/` |
-| 调试范围：T1–T9 / T12 合法 / T17–T19 / T26–T29 / T31–T32 | `test_dump` | 19 | 0 | 1 | 通过 | stdout-test_dump.txt |
+| 调试范围：解析 / 独占行 / 配对 / AST | `test_dump` + 4 neg | 19（与下行同一文件） | 4（`msg_contains` 2） | 1（stderr） | 通过 | `tests/evidence/2026-12-07-runner-fix/` |
+| 调试范围：T1–T9 / T12 合法 / T17–T19 / T26–T29 / T31–T32 | `test_dump` | 19 | 0 | 1（stderr） | 通过 | `golden-inventory.json`（581 B） |
 | 调试范围：T13–T15 入口 / `--json` / `check` | 外部补充 | 0 | 0 | 0 | 待补（外部 harness） | `docs/reports/V2-blackbox.md` §8 |
-| `enum` 值/成员/不可变/JSON/显示 | `test_enum` + 4 neg | 25 | 4 | 0 | 通过（缺失成员 attempt 已回填，bug-20261204-01 关闭） | `tests/evidence/2026-12-04-v2/candidate-02/` |
-| `enum` 导入 / 模块 basename / `export` | `test_enum_import` + module | 9 | 0 | 1 | 通过（T16/T33） | stdout-test_enum_import.txt |
-| `switch` 首匹配/默认/重复/无匹配/非标量/控制流 | `test_switch` + 3 neg | 12 | 3 | 1 | 通过 | stdout-test_switch.txt |
-| 分支体 `block L:C` 标签 | `test_switch` | 含上行 12 | 0 | 1 | 通过 | stdout-test_switch.txt |
-| 命名实参位置/未知/重复/缺参/管道/内置/`self:` | `test_named_args` + 4 neg | 16 | 4 | 0 | 通过 | `tests/evidence/2026-12-04-v2/` |
-| 命名实参插值 / format spec | `test_named_args` | 含上行 16 | 0 | 0 | 通过 | 同上 |
-| 旧 229 回归 | 旧套件 | 229 paths | 0 | 0 | 通过（test_dump ERROR→PASS，其余 228 不变） | baseline-compare.txt |
+| `enum` 值/成员/不可变/JSON/显示 | `test_enum` + 4 neg | 25 | 4（`msg_contains` 1） | 1（stdout） | 通过（缺失成员 attempt 已回填，bug-20261204-01 关闭） | `golden-inventory.json`（21 B） |
+| `enum` 导入 / 模块 basename / `export` | `test_enum_import` + module | 9 | 0 | 1（stderr） | 通过（T16/T33） | `golden-inventory.json`（24 B） |
+| `switch` 首匹配/默认/重复/无匹配/非标量/控制流 | `test_switch` + 3 neg | 12 | 3 | 1（stderr） | 通过 | `golden-inventory.json`（35 B） |
+| 分支体 `block L:C` 标签 | `test_switch` | 含上行 12 | 0 | 1（stderr） | 通过 | `golden-inventory.json`（35 B） |
+| 命名实参位置/未知/重复/缺参/管道/内置/`self:` | `test_named_args` + 4 neg | 16 | 4 | 1（stdout） | 通过 | `golden-inventory.json`（4 B） |
+| 命名实参插值 / format spec | `test_named_args` | 含上行 16 | 0 | 1（stdout） | 通过 | 同上 |
+| `print` / `eprint` 输出通道（stdout vs stderr） | `test_builtins_io` | 14 | 0 | 2（stdout 10 B + stderr 17 B） | 通过 | `golden-inventory.json` |
+| 旧 229 回归 | 旧套件 | 229 paths | 0 | 0 | 通过（与候选 02 基线 248 path/verdict 0 差异；229 为子集） | `tests/evidence/2026-12-07-runner-fix/baseline-compare.txt` |
 
 ## V2.3 未纳入默认集的外部补充（待 tooling/verifier 能力）
 
 | 项 | 原因 |
 |---|---|
-| T12 四条 `;` 非法消息/span、T35 精确消息 | `cases.json` 只断错误类名 |
+| T12 四条 `;` 非法消息/span、T35 精确消息 | `cases.json` 的 `expect.msg_contains` 只做**稳定子串**核对，不覆盖精确消息/span |
 | T13 `-e`/stdin/REPL、T14 `--json` 通道、T15 `check` | `lfz test` 只执行文件；需 CLI 子进程 |
 | T19 加/删 `;` 双程序逐字节 diff | `expect.stdout` 是单文件固定 golden |
 | T34 10000/10001 深度生成输入 | 大输入不入库，需生成器 |
@@ -103,7 +121,7 @@
 - **容量溢出回归**：`repeat` / `range` 超大入参的容量溢出（`bug-20260927-03` / `bug-20260927-04`）由负例 `builtin_repeat_capacity_overflow` / `builtin_range_capacity_overflow` 锁定（断言错误类 `OverflowError`；直跑 `lfz run <fixture>` 退出码 `2`，**不 panic / 不崩溃**）——见 §5.5 / §8。
 - **解析期上限回归**：`syntax.md` §3.8 `PARSE_DEPTH_LIMIT = 1000` 与 §3.9 `AST_DEPTH_LIMIT = 10000` 由「限内放行正例 + 超限负例」双向锁定——`(`×1000 / `1+1+…`×9999 合法（`test_parse_limits`），`(`×1001 / `1+1+…`×10000 → `SyntaxError`（`parse_nesting_overflow` / `ast_depth_overflow`，直跑 exit 2，**不 panic / 不 abort**）——见 §1.1 / §5.6 / §8。
 - **错误模型**：§8.1 **12 个具体错误类** → **11 个**由黑盒负例覆盖，**1 个（`IOError`）** 由 Rust 单测覆盖（见 §3 / §4）；基类 `LfzError` 不直接抛出（spec §8.1），无触发用例。
-- **不可断言项**：`;;` 输出文本、错误消息文本、行号/列号、`input`、程序 stdout 捕获等 —— 逐条在 §4 给出「为什么测不到 + 由谁覆盖」。
+- **不可断言项**：`;;` 输出文本、错误消息文本、行号/列号、`input`、程序 stdout 捕获等 —— 逐条在 §4 给出「为什么测不到 + 由谁覆盖」。**V2（2026-12-07）起**：`;` 调试日志 / `print` / `eprint` 文本分别由 `expect.stderr` / `expect.stdout` 逐字节覆盖，错误原因由 `expect.msg_contains` 做稳定子串核对（见顶部 V2.1 / V2.1b）。
 
 ---
 
@@ -324,7 +342,7 @@
 ## 3. 错误类覆盖表（`interface-contract.md` §8.1，12 个具体类 + 基类，逐个）
 
 > 权威来源：错误类触发条件与消息由 `semantics.md` §8.1 规范性给出；本表为**黑盒触发证据**对照。
-> 断言口径：错误用例**只断言错误类**（§8.1 的 12 类名之一），**不逐字断言中文消息 / 行号 / 列号**（理由见 §4）。
+> 断言口径：错误用例**只断言错误类**（§8.1 的 12 类名之一），**不逐字断言中文消息 / 行号 / 列号**（理由见 §4）。**V2（2026-12-07）起**：关键负例（12 条）另用 `expect.msg_contains` 做**稳定消息子串**核对，仍不逐字、不绑行列。
 > 计数：`tests/cases.json` 中 `expect.error` 逐类出现次数，合计 **62**。
 
 | # | 错误类（`--json` / `class_name()`） | 阶段 | 触发用例（fixture → manifest 名） | 数量 | 状态 |
@@ -352,11 +370,14 @@
 
 runner 契约（`runner-contract.md` §6 / §9.3）规定：非 `--json` 模式下解释器内建 `print` / `;;`（含 `check` 警告）写 **stdout/stderr**，runner **不对程序 stdout 做捕获与比对**（报告本身也写 stdout）；`--json` 模式下程序输出重定向到 stderr，但 JSON 仅含 verdict / 错误字段，**不含程序输出文本**。故以下项**无法在黑盒 LFZ `assert` 中逐字判定**，采用「诚实标注 + 保底不报错 + 注明替代覆盖者」策略：
 
+> **V2 更新（2026-12-07，契约 v1.4 §16）**：本段描述的是 v1 runner。V2 runner 已支持 `expect.stdout`（仅 `print`）与 `expect.stderr`（子进程真 stderr）逐字节比对，以及 `expect.msg_contains`（错误 `message` 子串）。下表 #1 / #3 / #6 已按此部分升级，其余项（`<cycle>` 字面量、行号/列号、`input`、traceback 折叠）仍为不可断言。
+
+
 | # | 不可断言项 | 为什么测不到 | 由谁覆盖（替代证据） | spec 依据 |
 |---|---|---|---|---|
 | 1 | `;;` dump 的**输出文本**（`<name> ： <value>` 行、内→外顺序、遮蔽去重） | `;;` 写程序 stdout；runner 不捕获程序 stdout；`--json` 下亦**不**重定向（契约 §9.3 仅覆盖 `print`/`input` 提示） | ① 黑盒保底：`tests/lfz/test_dump.lfz` 执行到 `;;` **不报错**（7 条断言均 PASS）；② Rust 单测覆盖 dump 渲染逻辑；③ 带外证据：人工 `cargo run -- run` 观察 | semantics.md §3.6 |
 | 2 | 自引用容器的 **`<cycle>` 渲染字面量** | 同上（写 stdout）；渲染文本非 `assert` 可直接比对的返回值 | ① 黑盒：`test_cycle_safety.lfz` 断言 `==` 环等价 + `str(cycle)` 不抛错；② Rust 单测覆盖显示渲染 | semantics.md §3.7 / §4.5.9 |
-| 3 | 所有错误用例的**中文消息文本** | 消息措辞的稳定性无契约保证；黑盒无「读取错误消息」通道 | ① 黑盒：只断言**错误类**（§8.1 的 12 类名之一）；② Rust 单测逐条断言消息（`src/error.rs::tests`） | interface-contract.md §8.1 |
+| 3 | 所有错误用例的**中文消息文本** | 消息措辞的稳定性无契约保证；黑盒无「读取错误消息」通道 | ① 黑盒：只断言**错误类**（§8.1 的 12 类名之一）；**V2（2026-12-07）起关键负例（12 条）已用 `expect.msg_contains` 做稳定子串核对**（不逐字、不绑行列，见顶部 V2.1）；② Rust 单测逐条断言消息（`src/error.rs::tests`） | interface-contract.md §8.1 |
 | 4 | 错误的**行号 / 列号**（span） | LFZ 程序内无「反射自身 span」能力；runner 报告中的位置仅供人工定位 | Rust 单测（`src/error.rs` span 断言）+ CLI e2e（`tests/cli.rs` 断言报告位置） | semantics.md §8.2 / §8.4 |
 | 5 | `input()` 的端到端行为 | runner 不提供 stdin 约定；`input()` 可能 EOF 或**阻塞**（结果不可复现） | **跳过自动发现用例**；Rust 单测：`src/builtins.rs::tests::input_reads_line_crlf_and_eof`（CRLF 去尾 + EOF→`IOError`） | interface-contract §10.7 `input`；semantics §8.1 `IOError` |
 | 6 | 程序 **stdout 捕获 / 逐字比对**（`print` / `eprint` / `check` 警告文本） | runner 契约 §6：程序输出不捕获（`--json` 下重定向到 stderr，但 JSON 不含程序输出文本） | ① 黑盒：仅断言返回值（`nil`/`bool`）与「执行不报错」；② CLI e2e：`tests/cli.rs::json_run_print_*` 断言重定向行为 | semantics.md §4.5.10；interface-contract §10.7 |

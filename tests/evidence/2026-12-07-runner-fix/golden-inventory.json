@@ -1,0 +1,87 @@
+[
+    {
+        "path":  "lfz/test_dump.lfz",
+        "name":  null,
+        "child_exit":  0,
+        "child_verdict":  "PASS",
+        "stderr":  {
+                       "golden_bytes":  581,
+                       "golden_sha256":  "8935ea95e54edcef6e6c124e117f5566a3f716a906b55a274f895c93418af4a1",
+                       "actual_bytes":  581,
+                       "actual_sha256":  "8935ea95e54edcef6e6c124e117f5566a3f716a906b55a274f895c93418af4a1",
+                       "match":  true
+                   }
+    },
+    {
+        "path":  "lfz/test_switch.lfz",
+        "name":  null,
+        "child_exit":  0,
+        "child_verdict":  "PASS",
+        "stderr":  {
+                       "golden_bytes":  35,
+                       "golden_sha256":  "8228506369ef2ebe6e18f64e63b7fdb31a551134a8dd894ddf105719e91cd083",
+                       "actual_bytes":  35,
+                       "actual_sha256":  "8228506369ef2ebe6e18f64e63b7fdb31a551134a8dd894ddf105719e91cd083",
+                       "match":  true
+                   }
+    },
+    {
+        "path":  "lfz/test_enum_import.lfz",
+        "name":  null,
+        "child_exit":  0,
+        "child_verdict":  "PASS",
+        "stderr":  {
+                       "golden_bytes":  24,
+                       "golden_sha256":  "629ea87a1a73c5d1792d691f92f13df175848bac628241de27f1fc76a2d8daf6",
+                       "actual_bytes":  24,
+                       "actual_sha256":  "629ea87a1a73c5d1792d691f92f13df175848bac628241de27f1fc76a2d8daf6",
+                       "match":  true
+                   }
+    },
+    {
+        "path":  "lfz/test_builtins_io.lfz",
+        "name":  null,
+        "child_exit":  0,
+        "child_verdict":  "PASS",
+        "stdout":  {
+                       "golden_bytes":  10,
+                       "golden_sha256":  "03a6bec2241cdb2d28869b322ed86738bf6e1ba4763aed725c1370ab5e53f4df",
+                       "actual_bytes":  10,
+                       "actual_sha256":  "03a6bec2241cdb2d28869b322ed86738bf6e1ba4763aed725c1370ab5e53f4df",
+                       "match":  true
+                   },
+        "stderr":  {
+                       "golden_bytes":  17,
+                       "golden_sha256":  "e688b27c122eb3d0aa5dfd17b2947672f553fd84fdf4ed80c05ec1edc8b160ce",
+                       "actual_bytes":  17,
+                       "actual_sha256":  "e688b27c122eb3d0aa5dfd17b2947672f553fd84fdf4ed80c05ec1edc8b160ce",
+                       "match":  true
+                   }
+    },
+    {
+        "path":  "lfz/test_enum.lfz",
+        "name":  null,
+        "child_exit":  0,
+        "child_verdict":  "PASS",
+        "stdout":  {
+                       "golden_bytes":  21,
+                       "golden_sha256":  "12fe1ee52e7b4ecd9c697ca7d30abac4cb2812f120d4ec7657b5062383809696",
+                       "actual_bytes":  21,
+                       "actual_sha256":  "12fe1ee52e7b4ecd9c697ca7d30abac4cb2812f120d4ec7657b5062383809696",
+                       "match":  true
+                   }
+    },
+    {
+        "path":  "lfz/test_named_args.lfz",
+        "name":  null,
+        "child_exit":  0,
+        "child_verdict":  "PASS",
+        "stdout":  {
+                       "golden_bytes":  4,
+                       "golden_sha256":  "d82a9eb64a6286b5a7a51e5ffcb47bdd1801dfac7a5bd3b1ed97a6d42cd6e127",
+                       "actual_bytes":  4,
+                       "actual_sha256":  "d82a9eb64a6286b5a7a51e5ffcb47bdd1801dfac7a5bd3b1ed97a6d42cd6e127",
+                       "match":  true
+                   }
+    }
+]

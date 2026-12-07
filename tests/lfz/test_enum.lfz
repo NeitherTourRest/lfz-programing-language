@@ -66,3 +66,8 @@ assert(memberWrite.error["class"] == "TypeError", "enum_member_write_class")
 // A later same-scope let may shadow the enum name (enum itself is immutable).
 let Shadowed = 1
 assert(Shadowed == 1, "enum_name_can_be_shadowed")
+
+// ---- 输出 oracle（cases.json attach golden）：稳定的 enum 状态打印 ----
+print(str(Status))
+print(Status.Paid)
+print(len(Status))

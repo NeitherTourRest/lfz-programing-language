@@ -1,0 +1,9 @@
+baseline = tests/evidence/2026-12-04-v2/candidate-02/lfz-test-run1.json (candidate-02, 248 cases)
+current  = tests/evidence/2026-12-07-runner-fix/run-01.json (runner-fix build, 248 cases)
+old_cases = 248
+new_cases = 248
+old_missing = 0
+new_only = 0
+verdict_changed = 0
+old_paths_present = 248
+note = 旧 229 是上述 248 的子集；本对比覆盖全部 248 条，因此 229 全在、且 verdict 与候选 02 基线逐条相同

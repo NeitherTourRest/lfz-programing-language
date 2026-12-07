@@ -1,0 +1,63 @@
+{
+    "needle_used":  "JSON 解析失败",
+    "msg_contains_hit_json_bad_escape":  {
+                                             "exit":  0,
+                                             "total":  1,
+                                             "passed":  1,
+                                             "failed":  0,
+                                             "errored":  0,
+                                             "verdict":  "PASS",
+                                             "message":  null,
+                                             "error":  null,
+                                             "stdout_diff":  null,
+                                             "stderr_diff":  null,
+                                             "raw_json":  "{\"ok\":true,\"total\":1,\"passed\":1,\"failed\":0,\"errored\":0,\"cases\":[{\"name\":\"tests/fixtures/neg.lfz\",\"path\":\"tests/fixtures/neg.lfz\",\"verdict\":\"PASS\"}]}"
+                                         },
+    "msg_contains_miss_after_switching_fixture_to_int_abc":  {
+                                                                 "exit":  1,
+                                                                 "total":  1,
+                                                                 "passed":  0,
+                                                                 "failed":  1,
+                                                                 "errored":  0,
+                                                                 "verdict":  "FAIL",
+                                                                 "message":  "无法把 string 转换为 int（\u0027abc\u0027）",
+                                                                 "error":  "ValueError",
+                                                                 "stdout_diff":  null,
+                                                                 "stderr_diff":  null,
+                                                                 "raw_json":  "{\"ok\":false,\"total\":1,\"passed\":0,\"failed\":1,\"errored\":0,\"cases\":[{\"name\":\"tests/fixtures/neg.lfz\",\"path\":\"tests/fixtures/neg.lfz\",\"verdict\":\"FAIL\",\"error\":\"ValueError\",\"message\":\"无法把 string 转换为 int（\u0027abc\u0027）\",\"file\":\"tests/fixtures/neg.lfz\",\"line\":3,\"col\":9,\"traceback\":[{\"file\":\"tests/fixtures/neg.lfz\",\"line\":3,\"func\":\"\u003cmodule\u003e\"}]}]}"
+                                                             },
+    "stdout_golden_deliberately_wrong":  {
+                                             "exit":  1,
+                                             "total":  1,
+                                             "passed":  0,
+                                             "failed":  1,
+                                             "errored":  0,
+                                             "verdict":  "FAIL",
+                                             "message":  null,
+                                             "error":  null,
+                                             "stdout_diff":  {
+                                                                 "offset":  0,
+                                                                 "expected_bytes":  2,
+                                                                 "actual_bytes":  10
+                                                             },
+                                             "stderr_diff":  null,
+                                             "raw_json":  "{\"ok\":false,\"total\":1,\"passed\":0,\"failed\":1,\"errored\":0,\"cases\":[{\"name\":\"tests/lfz/test_builtins_io.lfz\",\"path\":\"tests/lfz/test_builtins_io.lfz\",\"verdict\":\"FAIL\",\"stdout_diff\":{\"offset\":0,\"expected_bytes\":2,\"actual_bytes\":10}}]}"
+                                         },
+    "stderr_golden_deliberately_wrong":  {
+                                             "exit":  1,
+                                             "total":  1,
+                                             "passed":  0,
+                                             "failed":  1,
+                                             "errored":  0,
+                                             "verdict":  "FAIL",
+                                             "message":  null,
+                                             "error":  null,
+                                             "stdout_diff":  null,
+                                             "stderr_diff":  {
+                                                                 "offset":  0,
+                                                                 "expected_bytes":  2,
+                                                                 "actual_bytes":  17
+                                                             },
+                                             "raw_json":  "{\"ok\":false,\"total\":1,\"passed\":0,\"failed\":1,\"errored\":0,\"cases\":[{\"name\":\"tests/lfz/test_builtins_io.lfz\",\"path\":\"tests/lfz/test_builtins_io.lfz\",\"verdict\":\"FAIL\",\"stderr_diff\":{\"offset\":0,\"expected_bytes\":2,\"actual_bytes\":17}}]}"
+                                         }
+}

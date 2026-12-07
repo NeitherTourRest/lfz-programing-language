@@ -3,18 +3,23 @@
 // test_builtins_io.lfz — IO / 断言内置（print eprint check assert）
 // 覆盖: print eprint 返回值；check 非致命；assert 成功返回 nil
 // spec: interface-contract.md §10.7; semantics.md §4.5.10（A4）
-// 说明: runner 契约 §6 —— 程序 stdout/stderr 文本不可端到端捕获，
-//       故本组仅断言「返回值 / 不报错」，不逐字断言输出文本。
+// 说明: 返回值断言在脚本内；输出文本的逐字节 oracle 走 cases.json attach
+//       （expect.stdout = 仅 print 家族；expect.stderr = 子进程真 stderr）。
 // 负例: fixtures/fail_raises.lfz（fail → AssertionError）
 // ============================================================
 
-// ---- print / eprint：返回 nil（输出通道不可捕获） ----
+// ---- print / eprint：返回 nil（输出文本由 attach golden 核对） ----
 assert(print("") == nil, "print_returns_nil")
 assert(print("x") == nil, "print_one_arg_returns_nil")
 assert(print("a", "b") == nil, "print_multi_arg_returns_nil")
 assert(type(print("")) == "nil", "print_return_type_nil")
 assert(eprint("") == nil, "eprint_returns_nil")
 assert(type(eprint("")) == "nil", "eprint_return_type_nil")
+
+// ---- V2 输出通道 oracle（attach golden）----
+// print("a") 只能进 stdout；eprint("b") 只能进 stderr（不得混流）。
+print("a")
+eprint("b")
 
 // ---- check：失败非致命，返回 false，程序继续（A4） ----
 assert(check(true) == true, "check_true_returns_true")

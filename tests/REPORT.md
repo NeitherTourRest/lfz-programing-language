@@ -1,18 +1,35 @@
 # LFZ 黑盒测试集 — 当前状态（2026-12-01）
 
-> 本文件结构：**顶部 = V2 当前状态（2026-12-04）→ 2026-12-01 当前实测（历史当前状态）**；其下依次是各历史阶段的**原文段落**（T12 快照 → 报告正文 P5 → T11-13 → T14 → T15 → T16-B）。历史段落里的 90 / 130 / 166 / 178 等计数属于各自当时的语境，**按原日期原样保留，本轮不改写**。
+> 本文件结构：**顶部 = V2 当前状态（2026-12-07）+ V2 上一轮状态（2026-12-04）→ 2026-12-01 当前实测（历史当前状态）**；其下依次是各历史阶段的**原文段落**（T12 快照 → 报告正文 P5 → T11-13 → T14 → T15 → T16-B）。历史段落里的 90 / 130 / 166 / 178 等计数属于各自当时的语境，**按原日期原样保留，本轮不改写**。
 
 ---
 
-## V2 当前状态（2026-12-04，分支 `v2-language-identity`）
+## V2 当前状态（2026-12-07，runner 通道分离修复后）
 
-> 本节是本轮 V2 黑盒整合的当前口径；其下的 2026-12-01 及更早段落是历史原文，保留不改。
+> 本节为最新口径；下方「V2 上一轮状态（2026-12-04）」是候选 02 冻结时的同一 248 集合记录，保留不改。
+
+- **被测二进制**：`Temp/rust-toolchain/target/release/lfz.exe`，1,485,824 B，SHA-256 `27236a1ac71cf4f728cda1ff28fbd73f22d536344458d60e63449c813bdf3719`，`--version` = `lfz 2.0.0`（评审缺陷 1「runner 通道分离」修复后的 release 构建）。上一轮候选 `Temp/V2/candidate-02/lfz.exe`（`7088db02…`）保留了历史证据，不再代表当前 runner 语义。
+- **runner 能力（契约 v1.4 §16）**：`expect.stdout` 只与**进程内捕获的 `print`** 逐字节比较；新增 `expect.stderr`（与**子进程真 stderr** 逐字节比较：`eprint`、`;` 调试日志、`check` 警告、回收诊断）；新增 `expect.msg_contains`（对实际错误 `message` 做**子串**匹配，必须与 `expect.error` 同条，否则清单非法 exit 2）。
+- **官方一键**：`lfz.exe test --json` → **248 / 248 PASS，0 FAIL，0 ERROR，exit 0**；连续两轮输出**逐字节相同**（`run-01.json` = `run-02.json`，SHA-256 `98884ac41e8c2babb774bf83d047b77148b040079cc77a4d6158165945d33abf`）。`lfz.exe test`（人类可读）同样 **248 行 `PASS` / 0 `FAIL` / 0 `ERROR`**，末行「共 248 个用例，通过 248，失败 0，错误 0」，exit 0。
+- **构成不变**：248 = 76 个自动发现 `.lfz`（`tests/lfz` 47 + `tests/csv` 29）+ **172 条** `tests/cases.json` 清单用例；`cases.json` 条目 **178** = 172 清单 + **6 条 `attach`**（attach 不增加 `total`，新增 3 条输出 oracle 全部是 attach，故**总数保持 248**）。
+- **3 条 attach golden 改走 `expect.stderr`**（**内容与字节数原样不变，只改键**）：`lfz/test_dump.lfz` **581 B**、`lfz/test_switch.lfz` **35 B**、`lfz/test_enum_import.lfz` **24 B** —— 它们输出的是 `;` 调试日志，按新语义属**子进程真 stderr**，不再属 `print` 的 stdout。
+- **新增输出 oracle（3 条 attach，正例）**：`test_builtins_io`（stdout `"\nx\na b\n\na\n"` = 10 B，**只含 `print`**；stderr `"\n\nb\ncheck 失败\n"` = 17 B，含 `eprint("b")` 与 `check(false)` 警告 → 证明 `print`/`eprint` **通道分离**）、`test_enum`（stdout `"<enum Status>\npaid\n3\n"` = 21 B）、`test_named_args`（stdout `"6\n3\n"` = 4 B）。
+- **负例口径升级**：由「只断错误类」改为「**错误类匹配 + 关键负例消息子串核对**」。当前 **12 条**关键负例带 `expect.msg_contains`（只取该错误类的**稳定消息片段**，不取行号/列号/字节偏移）：`CosmosAnswerError` 1、`SyntaxError` 4（`;` 非独占、`;;` 已废弃、嵌套深度超限、枚举成员名重复）、`NameError` 1、`TypeError` 1、`ZeroDivisionError` 1、`OverflowError` 1、`FieldError` 1、`ValueError` 2（JSON 解析失败、`int("abc")`）。
+- **判别力自检（负向控制）**：把 JSON 非法转义夹具换跑 `int("abc")` 后，`ValueError` 类仍匹配但 `msg_contains` 不再命中 → 判 **FAIL**（exit 1），证明子串断言不是同义反复；故意写错 stdout golden（2 B vs 实际 10 B）与 stderr golden（2 B vs 实际 17 B）同样判 **FAIL** 并给出 `stdout_diff` / `stderr_diff`。证据：`tests/evidence/2026-12-07-runner-fix/discriminative-controls.json`。
+- **对照基线（逐条）**：与候选 02 已验收基线（`tests/evidence/2026-12-04-v2/candidate-02/lfz-test-run1.json`，248 条）比较 → `old_missing = 0`、`new_only = 0`、`verdict_changed = 0`（248/248 path 与 verdict 完全一致）；旧 229 是该 248 的子集，故 **229 全在且未变**。证据：`tests/evidence/2026-12-07-runner-fix/baseline-compare.txt`。
+- **证据**：`tests/evidence/2026-12-07-runner-fix/`（两轮 `--json`、人类可读一轮、`golden-inventory.json` 逐 golden 的字节数 + SHA-256 + 实测比对、判别力对照组）。
+
+---
+
+## V2 上一轮状态（2026-12-04，分支 `v2-language-identity`，候选 02；原文保留）
+
+> 本节是候选 02 冻结时的 248 集合记录（当时 3 条 attach 走 `expect.stdout`）；其下的 2026-12-01 及更早段落是历史原文，保留不改。
 
 - **被测二进制（当前最终候选）**：`Temp/V2/candidate-02/lfz.exe`，1,488,384 B，SHA-256 `7088db021fd0ab048c013702f5d50788787ddfe27e939bb35bbfc5f3225fbd39`，`--version` = `lfz 2.0.0`（候选 01 `fa351b…` 与 fc95 runner 证据保留为历史）。
 - **官方一键**：`Temp\V2\candidate-02\lfz.exe test --json` → **248 / 248 PASS，0 FAIL，0 ERROR，exit 0**；连续两次逐例 path/verdict 相同。
 - **官方 Rust**：候选 02 串行/默认并行均为 **825 / 825**（824 + runtime fast-path 测试），作为当前发布候选计数。
 - **构成**：**248 = 76 个自动发现 `.lfz`（`tests/lfz` 47 + `tests/csv` 29）+ 172 条 `tests/cases.json` 清单用例**。其中 `tests/lfz` 47 = 旧 43（含重写的 `test_dump`）+ 4 新正向（`test_enum`/`test_enum_import`/`test_switch`/`test_named_args`）；`tests/csv` 29 未变；清单 172 = 旧 157 + 15 条 V2 解析期负例。JSON 条目 157→175，其中 3 条为 `attach`，不增加 `total`。
-- **`expect.stdout` attach（3）**：`lfz/test_dump.lfz`（581 B）、`lfz/test_switch.lfz`（35 B）、`lfz/test_enum_import.lfz`（24 B）；逐字节含换行/ASCII 冒号/`block L:C` 标签。
+- **`expect.stdout` attach（3，2026-12-04 当时口径）**：`lfz/test_dump.lfz`（581 B）、`lfz/test_switch.lfz`（35 B）、`lfz/test_enum_import.lfz`（24 B）；逐字节含换行/ASCII 冒号/`block L:C` 标签。**2026-12-07 起已按新 runner 语义迁移为 `expect.stderr`（内容不变），见顶部 V2 当前状态。**
 - **旧 229 对照**：旧 229 个 path 全部仍在；除 `tests/lfz/test_dump.lfz` 按设计由 `ERROR`（旧 `;;`）变为 `PASS` 外，其余 228 条 verdict 不变；新增 19 条全部 PASS。
 - **T30 扩展 runner**：`python -B tests/t30_csv_cli.py --binary target\release\lfz.exe --output-dir Temp\v2-stage\csv56` → **56/56 PASS、FAIL 0、SHA_UNCHANGED true**（fc95 runner 上回归；不计入 248，候选 02 未重跑）。
 - **`;;` 检查**：`tests/lfz`、`tests/csv`、`tests/cases.json` 0 命中；新正向 0 命中；仅负例 `tests/fixtures/v2/neg/legacy_double_semi.lfz` 含 `;;`（迁移消息负例）。`app`/`examples`/`docs/guide`/`docs/slides`/`src` 仍有旧 `;;`，属对应 owner 的未完成迁移，不在本文件改写。
@@ -109,7 +126,7 @@ release 1.4.0正式黑盒 **166/166 PASS，0 FAIL/ERROR，exit 0**；原130项�
 ### 2.3 断言与判定口径
 
 - **正向**：`assert(cond, msg)`（失败致命 → `AssertionError`）；`check(cond, msg)`（软检查，读返回值，非致命，A4）。
-- **负例**：只断言**错误类**（§8.1 的 12 类名之一），**不逐字断言中文消息 / 行号 / 列号**（理由见 §6）。
+- **负例**：只断言**错误类**（§8.1 的 12 类名之一），**不逐字断言中文消息 / 行号 / 列号**（理由见 §6）。**V2（2026-12-07）起**：关键负例另用 `expect.msg_contains` 做**消息子串**核对（12 条，见顶部 V2 段），仍不逐字断言整条消息、不绑行号/列号。
 - 判定与退出码（D-008 / 契约 §4–§5）见 §3.2。
 
 ### 2.4 每特性 ≥3 用例（正常 / 边界 / 错误）
@@ -225,12 +242,12 @@ runner 契约 §6 / §9.3：非 `--json` 模式下程序 `print` / `;;` 写 stdo
 
 | # | 不可断言项 | 为什么测不到 | 由谁覆盖 |
 |---|---|---|---|
-| 1 | `;;` dump 的**输出文本**（行格式、内→外顺序、遮蔽去重） | `;;` 写程序 stdout，runner 不捕获；`--json` 下亦不重定向（契约 §9.3 仅覆盖 `print`/`input` 提示，见 §3.1 注意） | 黑盒保底「执行不报错」+ Rust 单测渲染逻辑 + 带外人工观察 |
+| 1 | `;;` dump 的**输出文本**（行格式、内→外顺序、遮蔽去重） | `;;` 写程序 stdout，runner 不捕获；`--json` 下亦不重定向（契约 §9.3 仅覆盖 `print`/`input` 提示，见 §3.1 注意） | 黑盒保底「执行不报错」+ Rust 单测渲染逻辑 + 带外人工观察。**V2（2026-12-07）起**：`;` 调试日志可用 `expect.stderr` 逐字节断言（`test_dump`/`test_switch`/`test_enum_import` 已启用） |
 | 2 | 自引用容器的 **`<cycle>` 渲染字面量** | 写 stdout；渲染文本非可返回值 | 黑盒 `==` 环等价 + Rust 单测显示渲染 |
-| 3 | 错误用例的**中文消息文本** | 消息措辞无契约稳定性保证；黑盒无读取消息通道 | 黑盒只断言**错误类**；Rust 单测逐条断言消息（`src/error.rs::tests`） |
+| 3 | 错误用例的**中文消息文本** | 消息措辞无契约稳定性保证；黑盒无读取消息通道 | 黑盒只断言**错误类**；Rust 单测逐条断言消息（`src/error.rs::tests`）。**V2（2026-12-07）起**：12 条关键负例已用 `expect.msg_contains` 做**稳定子串**核对（不逐字、不绑行列），见顶部 V2 段 |
 | 4 | 错误的**行号 / 列号**（span） | LFZ 程序内无反射自身 span 能力 | Rust 单测（`src/error.rs`）+ CLI e2e（`tests/cli.rs`） |
 | 5 | `input()` 的端到端行为 | runner 不提供 stdin；`input()` 可能 EOF 或**阻塞** | **跳过**；Rust 单测 `src/builtins.rs::tests::input_reads_line_crlf_and_eof` |
-| 6 | 程序 **stdout 捕获 / 逐字比对**（`print`/`eprint`/`check` 警告） | 契约 §6：程序输出不捕获 | 黑盒仅断言返回值/不报错；CLI e2e `tests/cli.rs::json_run_print_*` |
+| 6 | 程序 **stdout 捕获 / 逐字比对**（`print`/`eprint`/`check` 警告） | 契约 §6：程序输出不捕获 | 黑盒仅断言返回值/不报错；CLI e2e `tests/cli.rs::json_run_print_*`。**V2（2026-12-07）起**：`expect.stdout`（仅 `print`）与 `expect.stderr`（真 stderr）可逐字节比对，`test_builtins_io` 已用作通道 oracle |
 | 7 | 内置名作**一等值**（`type(type)`） | spec §10.7 未声明（示例均传 lambda） | 不作断言（仅 `type(<lambda>)=="function"`） |
 | 8 | `traceback` **折叠** / `--json` 字段**逐字符** | 属 runner/CLI 输出契约，非语言内可观察量 | Rust 单测 + CLI e2e |
 
