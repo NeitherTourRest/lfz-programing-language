@@ -48,6 +48,12 @@
 /benchmarks/t30/results/** -text
 /docs/reports/T30-release-evidence/** -text
 
+# Preserve V2.0.1 release evidence bytes: the dist `lfz test --json` output is
+# byte-compared against the runner-fix golden and its SHA-256 is recorded in the
+# delivery checklist, so autocrlf must not rewrite these on checkout.
+/docs/reports/V2-release-evidence/v2.0.1/** -text
+/tests/evidence/2026-12-07-runner-fix/run-0*.json -text
+
 # Pin T30 candidate source bytes: the 28-file manifest SHA-256 was measured on the LF
 # working tree, so a Windows autocrlf checkout must not rewrite CRLF into those files.
 /src/** -text

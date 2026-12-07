@@ -6,6 +6,113 @@
 
 ---
 
+## 2026-12-07 v2.0.1 发布（runner 通道分离修复 + 黑盒 oracle 增强，tag `v2.0.1`）
+
+> 复核人：release-manager ｜ 日期：2026-12-07 ｜ 分支 **`v2-language-identity`**
+> 发布物：`dist/lfz.exe` = **候选 04 冻结文件**同字节（来源 `Temp/V2/candidate-04/lfz.exe`，Temp 不入库），**1,485,824 B**，SHA-256 **`E53AB45077573630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2`**，`--version` = **`lfz 2.0.1`**
+> 版本锚点：annotated tag **`v2.0.1`** 指向包含本节的提交（对象 SHA 记入 §G 回执，tag 打完后由 post-tag 普通提交补记，不写入被 tag 的提交自身）；`v2.0.0`/`v1.4.0` 均未移动。
+> 口径不变：本节只回答「**齐不齐 / 在哪 / 能否按命令复现**」；「**对不对**」以 verifier 的 `runner-fix-independent-review.md`（runner 修复两方向回归）与 `V2-final-verification.md`（功能 **GO**；性能 **R304 OPEN**）为准。
+> **发布物唯一性**：本版一律使用候选 04 冻结文件；同源码 clean 构建的 SHA **不可复现**（MSVC 链接器 PE 时间戳/调试 GUID，两枚 clean 产物仅差 20 B / 5 段），不重建、不比对重建 SHA（见 §C.4）。
+
+### A. v2.0.0 → v2.0.1 变化点
+
+`git log --oneline v2.0.0..HEAD`：tag 之后共 **30** 个提交 + 本轮发布提交。按关注点归类：
+
+| 类别 | 变化 | 代表提交 |
+|---|---|---|
+| **fix(runner)** | `expect.stdout` 只比逻辑 stdout；新增 `expect.stderr`（子进程真 stderr 逐字节）与 `expect.msg_contains`（错误消息子串，须与 `expect.error` 同条）；`test --json <case>` 以 `LFZ_TEST_CAPTURE_CHILD=1` 由子进程 `stdout_hex` 携带捕获；`;` 调试日志仍走 stderr（V2-contract §31 未变）；人类/JSON 报告按流标 `stdout_diff`/`stderr_diff`；`attach` 不增计数 | `90a5275` |
+| **test(blackbox)** | 3 条 attach golden 由 `expect.stdout` 迁到 `expect.stderr`；新增 `test_builtins_io` 的 stdout/stderr 双 oracle、`test_enum`/`test_named_args` stdout golden；12 条负例以 `msg_contains` 核关键子串 | `23ea3e1` |
+| **docs(review)** | runner 修复独立评审（真实缺陷 A/B 复现、两方向回归、6 attach 逐字节核、旧 229 零回归） | `6546d14` + [`runner-fix-independent-review.md`](runner-fix-independent-review.md) |
+| **chore(release)** | `Cargo.toml`/`Cargo.lock` version `2.0.0 → 2.0.1`（仅版本行） | `1a7a1a3` |
+| 期间已入库的其它交付 | 教程网页（`docs/tutorial/lfz-tutorial.html`）、6 个演示/游戏、LFZ Studio GUI runner、PPT 13 页 10 分钟版 + PDF + 13/13 目检、V2 Agent 对照、fresh Python 对照、R304 重建基线窗、Windows 825/Linux 789 重建复核、项目结构文档 | `a3dbcb9`…`7a1f548`、`cc0dfcc`、`a607c46` |
+
+**修复语义（要点）**：修复前 runner 把子进程 stderr 当逻辑 stdout，导致「`eprint` 假通过 / `print`+`eprint` 假失败」；修复后两通道分离，`attach` 的 `;` 日志断言改挂 `expect.stderr`。黑盒计数不变：**248 = 47（`tests/lfz`）+ 29（`tests/csv`）+ 172（`cases.json` 计数用例）**；`cases.json` 共 **178** 条目 = 172 + **6 attach**（`test_dump`/`test_switch`/`test_enum_import`/`test_builtins_io`/`test_enum`/`test_named_args`），含 **12** 条 `msg_contains`。
+
+### B. 8 项提交物（`task-info.md` §「作业提交的内容」，v2.0.1 现状）
+
+| # | 提交物 | 实际位置 | 复现命令 / 本轮证据 | 状态 |
+|---|---|---|---|---|
+| 1 | 语法规则文档 | `docs/spec/syntax.md`（109,364 B）、`semantics.md`（74,402 B）、`interface-contract.md`（178,419 B）、`V2-contract.md`（34,023 B） | 本轮未改 spec；V2 契约 §31–§33 + I1–I8 仍在（调试范围 `;`、enum/switch/命名实参） | ✅ 齐备 |
+| 2 | 解释器源程序（评分项 1） | `src/**` **26** 个 `.rs` + `Cargo.toml`/`Cargo.lock`（**2.0.1**） | 候选 04（同源码 HEAD `002dc2c` + 版本行）：Rust **841/841** 并行 + 串行各一遍（825 基线 **+16** = runtime 三态 sink 3 + runner 单测 6 + `tests/test_runner.rs` 集成 7）；`dist\lfz.exe test --json` **248/248**（两次逐字节同、等于 golden） | ✅ 齐备（Windows 841；Linux 未在本轮重跑，见 §D） |
+| 3 | 完整黑盒测试集（评分项 2） | `tests/lfz` 47 + `tests/csv` 29 + `tests/cases.json` 178 条目（172 用例 + 6 attach）+ `tests/fixtures/v2/` + `tests/REPORT.md` + `tests/coverage-matrix.md` + `tests/evidence/2026-12-07-runner-fix/` | 默认 `lfz test --json` **248/248**、stderr 0 B；旧 **229** 零回归；3 条 attach golden 已按新通道迁移并逐字节核（`runner-fix-independent-review.md` §5.3） | ✅ 齐备 |
+| 4 | 性能测试报告（评分项 3） | `docs/reports/V2-performance-final.md`、`V2-python-comparison-fresh.md`、`R304-window-20261206.md`（+ 独立复核）及历史报告 + `benchmarks/t25`、`benchmarks/t30` harness | 与 v2.0.0 同口径：R304 重建基线窗 **18/19**（唯一 FAIL `numeric_loop 10000` 18.6215 vs 线 17.9676 ms）→ **R304 仍 OPEN**；Python 对照 fresh 18/18 一致、启动 4.47×、总耗时 LFZ 更快 14/18。本轮为 runner 修复，未重跑性能窗（不宣称性能变化） | ✅ 齐备（R304 OPEN） |
+| 5 | 开发指南 + AI 文档（评分项 4） | `README.md`、`docs/guide/**`、`docs/tutorial/lfz-tutorial.html`、`.opencode/skills/lfz-programming/**` | 本轮未改文档正文（由 docs-writer 后续刷新）；现存示例证据仍绑 **候选 02 / `lfz 2.0.0` / Rust 825 / 黑盒 248**，对 v2.0.1 适用（语言语义未变，仅 runner 通道与测试口径变化），计数差异见 §D 的 v2.1-G2 | ✅ 齐备（示例计数待刷新） |
+| 6 | Agent 应用源代码 + 开发记录（评分项 5） | `app/sortviz.lfz`（≥200 行）、`app/DEV_RECORD.md`、`app/golden/{v1,v2}/`、`app/t30_orders/`、`examples/demos/`（6 演示/游戏） | 候选 04 实跑：`verify_sortviz.py` **16/16**（含 150 次自测 0 失败、V1/V2 golden 字节不变）；`t30_orders/verify.py` **15/15**；4 个演示 exit 0、stderr 0 B、sortviz 演示 ≡ `app/golden/v2/custom.stdout` | ✅ 齐备 |
+| 7 | 所有工作的 Git 历史记录 | 本地 `.git/` + GitHub `origin`，分支 `v2-language-identity` | `git log --oneline v2.0.0..HEAD` 原子提交序列（修复/测试/评审/记录分离）；annotated tag **`v2.0.1`**；`v2.0.0`、`v1.4.0` 未移动（§G） | ✅ 齐备（已 push origin） |
+| 8 | 系统介绍 PPT | `docs/slides/LFZ-defense.pptx`（13 页 10 分钟版，113,344 B，SHA `011BD11C…97532F2`）+ `LFZ-defense.pdf`（398,277 B）+ `demo-script.md` + `qa-prep.md` + `acceptance-outline.md` + `visual-check.md`（13/13 PASS） | 本轮未改 PPT；页内指标仍写 **825/248**（runner 修复不改变对外行为，答辩时可按本节更新口径陈述） | ✅ 齐备（指标待刷新） |
+
+### C. 发布证据（候选 04 / dist / 全局安装）
+
+**C.1 候选 04 身份（冻结，不重建）**
+
+| 项 | 值 |
+|---|---|
+| 文件 | `Temp/V2/candidate-04/lfz.exe`（冻结文件，Temp 不入库） |
+| 字节数 / SHA-256 | **1,485,824** / **`E53AB45077573630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2`** |
+| `--version` | **`lfz 2.0.1`**（exit 0） |
+| 源码锚点 | HEAD `002dc2c` + `Cargo.toml` version `2.0.1`；`git status --short -- src tests` 建前建后为空 |
+
+**C.2 候选 04 完整电池（`Temp/V2/candidate-04/evidence.md`）**
+
+| 电池 | 结果 |
+|---|---|
+| Rust `cargo test --release` | **841/841**（并行）、**841/841**（`--test-threads=1`），exit 0 两次 |
+| `lfz test --json` ×2 | **248/248**；25,269 B；`98884AC4…33ABF` 两轮逐字节同、且与 `tests/evidence/2026-12-07-runner-fix/run-01.json` 逐字节同；stderr 0 B |
+| T30 CSV 扩展 | **56/56**（`SHA_UNCHANGED true`） |
+| sortviz | **16/16**（含 150 次自测、V1/V2 golden、6 项坏参数拒绝） |
+| 订单应用 | **15/15**（`status=completed`） |
+| 演示 ×4 | 全 exit 0、stderr 0 B |
+
+**C.3 dist 与全局安装（复跑证据 [`V2-release-evidence/v2.0.1/`](V2-release-evidence/v2.0.1/README.md)）**
+
+| 项 | 值 |
+|---|---|
+| `dist/lfz.exe` | 1,485,824 B，SHA `E53AB450…49D2`（= 候选 04），`--version` = `lfz 2.0.1` |
+| `dist\lfz.exe test --json` | exit 0；**248/248**；25,269 B；SHA `98884AC4…33ABF` **等于 golden**；stderr 0 B |
+| 旧 v2.0.0 归档 | `dist/archive/lfz-v2.0.0.exe`，1,488,384 B，SHA `7088DB02…FBD39`（原 `dist/lfz.exe` 字节原样保存） |
+| 全局 PATH 安装 | `C:\Users\19170\AppData\Local\Programs\lfz\lfz.exe`：覆盖前 `7088DB02…`（v2.0.0）→ 覆盖后 `E53AB450…49D2`（同字节）；`lfz --version` = **`lfz 2.0.1`** |
+
+**C.4 构建字节不可复现（如实披露）**
+
+同源码/同工具链（便携 rustc/cargo 1.100.1 MSVC）/同参数 clean 构建三次得 `A08B19B4…`（增量）、`E53AB450…`（clean #1，冻结采用）、`41FE57B5…`（clean #2）；两枚 clean 产物逐字节仅差 **20 字节 / 5 段**（偏移 256、1254036、1254064、1254092 各 1 B，1254384–1254399 共 16 B 为 PE 调试目录 GUID 区），`.text` 与业务数据相同 → MSVC 链接器时间戳/GUID 所致。**口径**：候选身份 = 源码 HEAD + version + 钉住的确切 SHA；**不宣称**「同源码可重现同一 SHA」，验收一律使用冻结文件。
+
+### D. 缺口口径（沿用 + 本轮增量）
+
+| 编号 | 缺口 | 说明 |
+|---|---|---|
+| V2-G1 | **R304 OPEN** | 重建基线窗 18/19（`numeric_loop 10000` 唯一 FAIL），verifier 独立复算一致；不得宣传 19/19 或全面提速。 |
+| V2-G2 | **T25 残余** | `recursion`≈1.184、`noop`≈1.188 仍慢于基线；有范围 O(k) 非严格线性；限当前回调策略。 |
+| V2-G3 | V2 Agent 对照 | 已执行（4/4、各 12/12、首跑 4/4、误用 0；OLD/NEW 均 2/2）→ **未观察到防错优势**（N=4），不推断收益。 |
+| V2-G4 | Linux 复跑 | 上次 Linux **789/789** 对应 825 基线（2026-12-06）；本轮 **841** 计数未在 Linux 重跑，`841−789` 差额含 36 项 `cfg(windows)` 与本轮新增测试，**未经实测不主张 Linux 841**。 |
+| V2-G5 | dist / Temp 不入库 | `dist/`、`Temp/` 被忽略；交付包须附 `dist/lfz.exe`（SHA 见 §C.3）。 |
+| v2.1-G1 | docs / PPT 指标未刷新 | 指南与 PPT 仍标 **825 / 候选 02**（示例与页内文字）；语言语义未变，仅计数口径滞后，由 docs-writer / ppt-presenter 后续刷新。 |
+| v2.1-G2 | 黑盒口径变更的文档面 | `expect.stdout` 不再接收 stderr、`;` 日志断言改用 `expect.stderr` 的新规则已写入 `docs/tooling/runner-contract.md` v1.4；若后续文档写旧规则即过时。 |
+
+### E. 本节结论
+
+- **8 / 8 提交物实体存在、位置正确、命令可复现**；#4 附口径缺口（V2-G1 R304 OPEN），#5/#8 附计数刷新项（v2.1-G1），均非交付物缺失。
+- **发布物已切换**：`dist/lfz.exe` 与全局 PATH `lfz` 均为候选 04 同字节（`E53AB450…49D2`，`lfz 2.0.1`），旧 v2.0.0 已归档 `dist/archive/lfz-v2.0.0.exe`。
+- **runner 修复**有独立评审（[`runner-fix-independent-review.md`](runner-fix-independent-review.md)）：缺陷 A/B 真实复现→修复后两方向回归通过、6 attach 逐字节核、旧 229 零回归、Rust 全量未过滤 841。
+- 结论只覆盖「齐备 / 在哪 / 能否复现」；功能是否正确以 verifier 独立验收为准。
+
+### F. 复跑命令（发布物）
+
+```powershell
+dist\lfz.exe --version                                   # lfz 2.0.1, exit 0
+cmd /c "dist\lfz.exe test --json > out.json 2> out.err"   # ok=true total=248 passed=248, exit 0
+(Get-FileHash dist\lfz.exe -Algorithm SHA256).Hash        # E53AB450…49D2
+lfz --version                                             # lfz 2.0.1（全局 PATH）
+```
+
+### G. 发布回执（tag `v2.0.1`）
+
+- annotated tag **`v2.0.1`**：对象 SHA 与 peel commit 由 `git rev-parse v2.0.1` / `git rev-parse v2.0.1^{}` 复核，并由 post-tag 普通提交 `chore(release): record v2.0.1 receipt` 补记于此（**不写入被 tag 的提交自身**，tag 不移动）。
+- 已 push origin：分支 `v2-language-identity` + tag `v2.0.1`；`git ls-remote --tags origin v2.0.1` 与本地一致；**非 force-push、未 merge `main`**。
+- `v2.0.0` 保持不动（对象 `2a74af32…c9de`，peel `e9b4519`）；`v1.4.0` 保持不动（对象 `8e100317…5705`，peel `448e6ba`）。
+- 发布物：`dist/lfz.exe` = 候选 04，1,485,824 B，SHA `E53AB450…49D2`；归档 `dist/archive/lfz-v2.0.0.exe`（1,488,384 B，`7088DB02…FBD39`）、`dist/archive/lfz-v1.4.0.exe`（1,209,344 B，`E7C2CD40…A8194`）。
+
+---
+
 ## 2026-12-04 V2.0.0 最终交付（语言身份迭代，tag `v2.0.0`）
 
 > 复核人：release-manager ｜ 日期：2026-12-04 ｜ 分支 **`v2-language-identity`**（base `75faa0d`，V2 设计冻结）
