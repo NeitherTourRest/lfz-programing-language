@@ -1,5 +1,12 @@
 # requirements-analyst — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-07 23:20] v2.0.1 追加 R-616（runner oracle 可靠性）+ R-613 刷新待办
+- 来源: 调度者子任务（轻量启动）：v2.0.1 发布（评审缺陷 1/2/3 修复链）已过 verifier 独立验收，要求向 REQUIREMENTS.md 追加一条新 R 条目并注明 R-613 随版刷新。
+- 完成: 读 `docs/reports/runner-fix-independent-review.md`（15 PASS/0 FAIL、2 条低危观察、0 缺陷单）与 `delivery-checklist.md` §G；新增文首「2026-12-07 v2.0.1 增量」节，含 R-616 一行（需求/来源/11 条可命令验收标准/通过/交付物映射与评分项 2）与 R-613 刷新状态小节（口径 v2.0.0→v2.0.1、文件 SHA 未变、刷新未执行、不记新通过）；版本头改 v20。R-ID 唯一性核对仅 1 处 R-616；未改历史条目、阈值、评分矩阵与 R-304 OPEN 结论。
+- 产出: `.opencode/team/REQUIREMENTS.md` 626 行 / 154,699 B / SHA-256 `49A9DB6B…54A4`，全 CRLF（LF=CRLF=626）；`git diff --numstat` +20/−2；`git -c core.whitespace=cr-at-eol diff --check` → **exit 0**。实算证据：runner 报告 16,655 B / `94982F8C…2749`；tag `v2.0.1` 对象 `a680eec0…2508` → peel `25df2546…d83e`；候选 04 `E53AB450…49D2`（1,485,824 B，`lfz 2.0.1`）；PPT `011BD11C…32F2`/PDF `955C0F99…8442` 未变。
+- 决策: 只新增 R-616，不重编号、不改旧条；R-613 刷新未完成后不预记通过；O-1/O-2 记为非阻塞观察。
+- 下一步: 等 team-lead 更新看板/PROJECT_STATE；ppt-presenter 完成 PPT 口径刷新后回填 R-613 并请 verifier 复核。
+- 阻塞: 无（PPT 刷新属其他角色待办，非本角色阻塞）。
 ## [2026-12-03 22:40] T30 四条按候选02与独立审阅更新
 - 来源: 调度者子任务（完整启动），要求只更新 R-141/R-142/R-143/R-144，不碰 R-306/R-417/R-304 及其它条目。
 - 完成: 读 REQUIREMENTS.md T30 表与 `T30-functional-candidate-02.md` 及六份独立/作者报告结论段。仅动四条状态与验收列：(1) R-141/142/143 改为“通过（限候选02）”，证据写候选02 路径/字节/SHA `E7C2CD40…CEA8194`、789/0 串行与并行、229/229 默认、56/56 扩展，并分别绑定 `T30-record-integration-review.md`（仅 05C1/C2 语法切片，31/0+witness4/0）、`T30-csv-builtins-review.md`（契约 §3–7，两内置+资源）、`T30-migration-review.md`（迁移/旧182/新增47/字段3负控），注明各报告未覆盖范围；(2) R-144 改“部分通过（R304待复验）”，写明资源 14/14 与变异 FAIL、旧回归 789/229/56/10应用全过，同时写明 `verify_resources.py` 未交付且 R-304 原协议未在候选02复跑、门槛不变。保留原验收文本/历史/评分矩阵；文末追加 22:40 修订注记，记 R-306/R-417 仍待办、R-512 维持限候选01。

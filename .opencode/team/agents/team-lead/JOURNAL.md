@@ -1,6 +1,17 @@
 # team-lead — 工作日志
 > 只追加，最新条目在最上方。
 
+## [2026-12-07] runner 通道修复 + v2.0.1 发布（评审 4 条闭环）
+- 来源: 用户转来另一会话评审截图（MinerU OCR 提取，4 条问题），要求验证并解决。
+- 完成:
+  - 逐条核验：问题 1（capture_case 以子进程 stderr 比 expect.stdout，假通过/假失败成立）、问题 2（judge 只比错误类）、问题 3（248 仅 3 个输出 oracle）、问题 4（README 索引已同步，仅剩历史语境 362 行标注，无需改）。
+  - 修复链：runtime-dev 三态 sink（lib 621）→ tooling-dev capture-child + expect.stderr/msg_contains + 双向回归（Rust 841）→ test-engineer 3 golden 迁 stderr + 12 条 msg_contains + 3 正例 stdout 断言（248/248）→ verifier 独立验收 15 PASS/0 FAIL。
+  - 发布（用户批准）：v2.0.1 tag `a680eec0`、候选 04 `E53AB450…49D2`、dist/全局 PATH 切换、旧版存档；clean 构建 SHA 不可复现立 ADR。
+  - 五路文档口径刷新（README/guide/教程 42 例复验、PPT+PDF、审计注、R-616、REPORT）；待最终提交。
+- 决策: v2.0.1 发布物=候选 04；验收以冻结文件 SHA 为准、不重建比 SHA。
+- 下一步: 最终提交推送；答辩前 P9 隐藏卡取舍。
+- 阻塞: 无。
+
 ## [2026-12-06] 收尾轮：全部缺口闭环（R304 仍 OPEN）
 - 来源: 用户「没跑的你不跑？不完善你不会继续完善？」
 - 完成:

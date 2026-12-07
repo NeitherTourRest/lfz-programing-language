@@ -1,5 +1,11 @@
 # test-engineer — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-07 21:05] 补记 v2.0.1 发布基线（候选 04）一句
+- 来源: team-lead 子任务（v2.0.1 已发布，候选 04 `E53AB450…49D2`；只在 REPORT 当前状态段末尾补一句基线说明，不改数字与历史，不提交不委派）。
+- 改动: `tests/REPORT.md`「V2 当前状态（2026-12-07）」段末新增 1 行 **发布基线** —— 发布物 `dist\lfz.exe` = v2.0.1 候选 04（1,485,824 B，SHA-256 `E53AB450…49D2`），248/248 两轮一致、golden 字节同；clean 构建 SHA 不可复现（MSVC 链接时间戳/GUID），验收以冻结文件为准。
+- 证据: `Get-FileHash dist\lfz.exe` → `E53AB4507757630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2`；`.Length` = 1,485,824（与任务书一致）。`git -c core.whitespace=cr-at-eol diff --check` → **exit 0**；`git diff --stat` → `tests/REPORT.md | 1 +`，1 file changed, 1 insertion(+)，**0 deletions**（证明未动任何数字/历史段落）。
+- 未做: 未重跑 `lfz test`（本轮不涉及用例变更，沿用 `tests/evidence/2026-12-07-runner-fix/` 的 248×2 证据）；未改 `tests/cases.json`/`.lfz`/`coverage-matrix.md`；未提交/未委派。
+- 口径提醒: 报告里黑盒**被测构建**（`Temp/.../lfz.exe`, `27236a1a…`）与**发布物**（`dist\lfz.exe`, `E53AB450…`）同为 1,485,824 B 但哈希不同，属不同构建产物；引用时勿混用。
 ## [2026-12-07 20:20] runner 通道分离修复：3 条 attach 迁 stderr + 消息子串/输出 oracle 增强，248/248
 - 来源: team-lead 子任务（tooling 已修评审缺陷 1 并新增 `expect.stderr` / `expect.msg_contains`；要求迁移 3 条 attach、给关键负例补消息子串、给关键正例补输出断言、实跑复验与文档更新）。
 - 被测: `Temp/rust-toolchain/target/release/lfz.exe`，1,485,824 B，SHA-256 `27236a1ac71cf4f728cda1ff28fbd73f22d536344458d60e63449c813bdf3719`，`lfz 2.0.0`。

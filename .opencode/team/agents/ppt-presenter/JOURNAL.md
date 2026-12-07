@@ -1,5 +1,15 @@
 # ppt-presenter — 工作日志
 > 只追加，最新条目在最上方。
+## [2026-12-07 18:53] v2.0.1 答辩材料口径同步（PPT+PDF+3 文档）
+- 来源: team-lead 子任务（v2.0.1 已发布，答辩材料同步新口径，结构不变只改事实）
+- 完成: PPT 13 页更新 P1/P9/P12/P13；PowerPoint COM 重导 PDF；13 张 PNG 逐页导出，改动页目检 PASS、其余页逐像素相同；demo-script/qa-prep/acceptance-outline 同步 v2.0.1；visual-check 增修订记录
+- 产出: `docs/slides/LFZ-defense.pptx` 113,372 B / `6D427C84…96E6F6`；`LFZ-defense.pdf` 13 页 / 399,507 B / `9B8CDDC2…CFF121`；`demo-script.md` `49F5A438…D6A2`；`qa-prep.md` `5D6872E8…A526`；`acceptance-outline.md` `E83319DB…7CC`；`visual-check.md` `04103845…E095`；PNG `Temp/ppt-render-v201/`
+- 决策: P9/P12 性能对齐当前口径（4.47×、11.354/50.711、R304 重建基线 18/19），原稿 4.54×/16/19 为历史；P10 指南锚点保留 825（指南证据仍绑候选 02/825，不能改为 841）
+- 证据: dist 1,485,824 B / `E53AB450…49D2` / `lfz 2.0.1` / test 248/248；PDF 13 页；diff-check exit 0
+- 遗留: P9 第 4 卡（TextBox 18）被右侧面板覆盖为 v2.0.0 起既有版式问题，本次未改版式
+- 下一步: 答辩机复开 PDF；请 team-lead 决定隐藏卡去留；按脚本预演
+- 阻塞: 无
+
 ## [2026-12-06] 闭合 V2-G5：PPT 13 页 PDF 导出 + 逐页 PNG 目检
 - 来源: team-lead 要求用本机 PowerPoint COM 导出 PDF、逐页目检并修复排版
 - 完成: ① 用 PowerPoint COM `Presentation.SaveAs(path,32)` 导出 `docs/slides/LFZ-defense.pdf`（13 页，398,277 B）。② 用 `Slides.Item(i).Export(...,"PNG",1280,720)` 导出 13 张到 `Temp/ppt-render/`。③ 逐页目检：P3 两处标题样式、P7 长处标题/正文样式、P8 证据卡长文件名右溢出；在 PPT 内修复后重导 PDF/PNG。④ 13/13 PASS；17 组文本断言/validate 仍通过。⑤ demo-script 备份表补 PDF；README 第 8 行补 PDF/acceptance/visual-check。

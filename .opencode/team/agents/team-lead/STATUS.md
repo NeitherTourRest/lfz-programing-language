@@ -1,3 +1,15 @@
+## 2026-12-07 runner 修复与 v2.0.1 发布（评审 4 条闭环）
+
+另一会话评审发现 4 个问题，逐条核验后全部闭环：
+1. **expect.stdout 通道混淆（真 bug）**：capture_case 把子进程 stderr 当逻辑 stdout 比较，纯 eprint 假通过、print+eprint 假失败。修复：builtins 三态 sink（Stdout/Stderr/Capture，runtime-dev，lib 618→621）+ runner capture-child（stdout_hex 内嵌 JSON，tooling-dev）+ 双向回归测试。verifier 独立复现方向 A（FAIL）/方向 B（PASS）均正确。
+2. **负例只断错误类**：新增 `expect.msg_contains`（错误原因子串，12 条关键负例，判别力对照实证 int("abc") 改跑必 FAIL）。
+3. **正例无输出 oracle**：6 条 attach（7 个流期望）：test_dump/test_switch/test_enum_import golden 迁 stderr，test_builtins_io（print/eprint 通道证明）、test_enum、test_named_args 加 stdout 断言。
+4. **README 索引数字**：前几轮已同步（26/248/370/13 页），确认无需改动。
+- Rust **841/841**（+16：sink +3、runner 单测 +6、集成回归 +7）；黑盒 **248/248** 两轮逐字节一致；verifier 独立验收 15 PASS/0 FAIL（`runner-fix-independent-review.md`）。
+- 用户批准发布 **v2.0.1**：版本号提交（`1a7a1a3`）→ 候选 04 冻结（`E53AB450…49D2`、1,485,824 B、`lfz 2.0.1`，全电池 841/248/56/16/15+demo）→ annotated tag `v2.0.1`（对象 `a680eec0…`，peel `25df254`）→ dist/全局 PATH 切换（旧 v2.0.0 `7088db02…` 存档 `dist/archive/lfz-v2.0.0.exe`）→ 交付清单 v2.0.1 节。clean 构建 SHA 不可复现（MSVC 时间戳/GUID）已立 ADR：验收一律用冻结文件。
+- 全口径文档刷新（docs-writer/ppt-presenter/verifier/requirements/test-engineer 五路并行）：README/guide/教程页（42 例新 dist 复验一致）、PPT+PDF（13 页重导、改动页目检）、V2-final 审计注、R-616、REPORT 基线句。
+- 待收尾：最终提交推送；P9 隐藏卡版式小问题（非本次引入）待答辩前决定去留。
+
 ## 2026-12-06 收尾轮：缺口全部闭环（除 R304 仍 OPEN）
 
 用户要求「没跑的要跑、不完善的继续完善」。本轮把此前列出的全部缺口闭环，只剩 R304 一项仍 OPEN（诚实口径）：

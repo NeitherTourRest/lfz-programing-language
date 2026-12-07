@@ -1,27 +1,27 @@
 # requirements-analyst — 工作状态
-> 2026-12-06 性能收尾轮：R-304 重建基线窗 18/19 仍 OPEN（写入新节，不改历史）；R-306 补 12-06 六对 Python 对照描述性复跑；未提交/未委派
+> 2026-12-07 v2.0.1 轮：REQUIREMENTS.md 追加 R-616（黑盒 runner oracle 可靠性修复，通过）；R-613 PPT 口径刷新记为待办；未提交/未委派
 
 ## 当前状态
-- **REQUIREMENTS.md v19（2026-12-06）**：文首新增「2026-12-06 性能收尾轮增量」节（8–41 行）。
-  - **R-304 = 进行中（重建基线窗 18/19，仍 OPEN；未通过）**：用户授权重建原不可恢复基线（old `53e6d88a` / t12 `9fe5e401`，rustc/cargo 1.98.1），增补 `benchmarks/t13/protocol-addendum-20261206.json`（4,927 B / `9C7AAC30…83F4`）；窗口 **18 PASS / 0 ENV / 1 FAIL**，684 样本（532 正式 + 152 预热）全部 exit0/oracle；唯一 FAIL `numeric_loop 10000` 18.6215 ms > 17.9676 ms（7 个正式样本全超线、contemporaneous old 17.4404 未超线 → 按规则 FAIL 非 ENV）；`struct_ops 8000` 22.5382 ms ≤ 62.62186、降 74.8063%；与历史 A(16/0/3)/B(16/2/1) 不混算；verifier 独立复算一致（`R304-window-20261206-independent-review.md`）。
-  - **R-306 = 通过（限候选02；补 2026-12-06 描述性复跑）**：原 T30 CSV→JSON 窗口 `T30-CSV-20261203-04` 结论不变；新增六对语言基准新鲜复跑（`V2-python-comparison-fresh.md`，15,137 B / `5A609849…27EAF`）：18/18 输出逐字节一致；启动 LFZ 11.354 vs Python 50.711 ms（4.47×，历史 4.54×）；总耗时 LFZ 更快 14/18，慢的 4 项与历史同集合；纯计算 fib28 9.615×、fib24 8.303×、function 1M 2.931×、numeric 1M 1.703×；两轮候选字节相同、小规模 net 差异判会话噪声。
-  - 指针：T12 行 R-304 状态改为「进行中（2026-12-06 重建基线窗 18/19，仍 OPEN；见文首…）」；T30 行 R-306 证据尾加「2026-12-06 补充」指针。历史原文、阈值、评分矩阵、旧失败记录保留。
-- **未动**：R-417/R-144/R-141–R-143/R-512、V2 补录条目、全部历史条目与评分矩阵。
-- 本轮**未提交、未委派、未改其他文件**；`git -c core.whitespace=cr-at-eol diff --check` → **exit 0**；REQUIREMENTS.md 608 行全 CRLF（149,258 B）。
-- 证据 SHA 均用 `Get-FileHash` 实算：R304 报告 `B8E69F15…F369`；独立复核 `6DD48F5B…D8370`；协议增补 `9C7AAC30…83F4`；Python 对照 `5A609849…27EAF`。
+- **REQUIREMENTS.md v20（2026-12-07）**：文首新增「2026-12-07 v2.0.1 增量」节（8–26 行）。
+  - **R-616 = 通过（v2.0.1；verifier 15 PASS / 0 FAIL）**：`expect.stdout` 只比 `print` 逻辑 stdout、`eprint`/`;` 走 stderr 由 `expect.stderr` 逐字节核对；`msg_contains` 类名相同原因不同必须 FAIL 且须与 `expect.error` 同声明；3 条 attach golden `stdout→stderr` 迁移 + 3 条新增输出 oracle。验收标准 11 条全部可命令执行：方向 A FAIL / 方向 B PASS、stderr 命中不命中、`int("abc")` 判别控制、缺 `error` exit 2、Rust 841/841（并行+串行）、黑盒 248/248 两轮逐字节同（25,269 B / `98884AC4…3ABF`）、6 attach 7 流逐字节、旧 229 零回归（0/0/0）、口径 12 msg_contains / 248=76+172 / 178=172+6、dist 1,485,824 B / `E53AB450…49D2` / `lfz 2.0.1`、tag 对象 `a680eec0…2508` → peel `25df2546…d83e`、diff --check exit 0。
+  - **R-613 = 原通过状态不变 + 随 v2.0.1 刷新待办**：原结论绑定 PPT 113,344 B / `011BD11C…32F2`、PDF 398,277 B / `955C0F99…8442`，口径为 v2.0.0（候选 02 / 825 / 248）；截至 2026-12-07 两文件 SHA 未变，刷新未执行 → **不记新通过**，待 ppt-presenter 刷新后重新目检回填。
+  - 非阻塞观察：O-1 进程级全局 sink + `retry_undisturbed`；O-2 capture-child 单文件追加 `stdout_hex` 边界。均不入缺陷单。
+  - 指针/版本头：v19 → **v20**；R-304 仍 OPEN、R-306 限候选02 结论、历史条目/阈值/评分矩阵原样保留。
+- 证据均 `Get-FileHash` 实算：runner 报告 16,655 B / `94982F8C8E35B79137555AB3AA5B7D661531ABA17C3CF50E9E11628DC6212749`；REQUIREMENTS.md 154,699 B（全 CRLF，LF=CRLF=626）/ `49A9DB6B843CF424E8082D1C6692CFC03959778236FE742C91812A09FBD854A4`。
+- 本轮**未提交、未委派、未改其他文件**；`git -c core.whitespace=cr-at-eol diff --check` → **exit 0**（仅有他人 STATUS/JOURNAL 的 LF→CRLF 提示）。
 
 ## 进行中
 无。
 
 ## 阻塞
-无。
+无（PPT 口径刷新属 ppt-presenter 待办，非本角色阻塞）。
 
 ## 下一步
-- 等 team-lead 更新看板/PROJECT_STATE（性能收尾轮结论）。
-- R-304 最终关闭仍需新的可复现 19/19 窗口与独立复算；本条不因 18/19 提前改状态。
+- 等 team-lead 更新看板/PROJECT_STATE（v2.0.1 发布结论）。
+- PPT 刷新完成后回填 R-613 口径与目检结论，并请 verifier 复核；R-304 最终关闭仍需新的可复现 19/19 窗口与独立复算。
 
 ## 关键经验
-- 重建基线（字节/SHA 不等于原基线）只能作本窗内部对照；不得把重建 old/t12 数值冒充原基线，也不得与历史 A/B 混算。
-- 判定 ENV 必须看 contemporaneous old 是否超线；old 未超线时即使“像噪声”也按规则记 FAIL。
-- 描述性复跑（六对语言基准）与原正式门禁（T30 CSV 窗口 / R304 绝对线）必须分开写，避免把描述性数据升级为通过依据。
+- 新增条目只追加、不重编号；不在证据未到时预记「通过」（R-613 即按此处理）。
+- tag 的「SHA」有两层：annotated tag 对象（`a680eec0…`）与 peel commit（`25df2546…`），引用时必须写清，避免与 release 回执冲突。
+- 路径证据要区分交付物与 Temp 冻结文件（候选 04 在 Temp，不入库；dist 与它同字节）。
 - 权限边界：作为 subagent 只改 REQUIREMENTS.md 与自己 STATUS/JOURNAL；未提交、未委派。

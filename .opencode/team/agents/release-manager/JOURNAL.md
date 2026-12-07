@@ -1085,3 +1085,16 @@
 - 边界：未重建二进制（clean 构建 SHA 不可复现，只用冻结文件）；未动 `v2.0.0`/`v1.4.0` tag；未 merge main；未改产品代码/README/docs guide。
 - 下一步：docs-writer/ppt 刷新计数与候选口径（v2.1-G1）；verifier 独立复核用冻结文件 + `cmd /c` 抓字节。
 - 阻塞：无。
+
+## [2026-12-07 18:56] v2.0.1 五路文档口径刷新：四组原子提交 + push
+
+- 来源：team-lead 子会话任务书；docs-writer/ppt-presenter/verifier/requirements-analyst/test-engineer/team-lead 五路刷新已完成，待分组提交。
+- 预检：分支 `v2-language-identity`；本地 HEAD = 远端 `322cad3`；`git diff --stat` 34 文件全部落在任务书四组内；`v2.0.1` tag 对象 `a680eec0…` 未动；`Temp/`、`dist/`、`__pycache__/` 已被 `.gitignore` 覆盖。
+- 提交 1 **`caf7368`** `docs: refresh README, guides and tutorial to v2.0.1`（11 文件，133+/56−）。
+- 提交 2 **`cf5ea32`** `docs(slides): refresh deck, PDF and QA to v2.0.1`（6 文件；PDF 398,277→399,507 B，PPTX 113,344→113,372 B）。
+- 提交 3 **`8786ce4`** `docs: v2.0.1 audit notes and requirements`（3 文件，23+/2−）。
+- 提交 4 `team: v2.0.1 refresh round records`（DECISIONS 追加一条 ADR + 六角色 STATUS/JOURNAL + 本文件）。
+- 抽查：`docs/slides/LFZ-defense.pptx` SHA-256 `6D427C84…E6F6`；`LFZ-defense.pdf` 399,507 B；`README.md` 含 `E53AB450`。
+- 未跟踪物（如实保留，未入库）：`blobs/`、`.mineru-service.lock`（未被 `.gitignore` 忽略，与本轮交付无关）。
+- 边界：未改产品代码/spec/dist；未动 tag；不 force-push；未 merge `main`。
+- 阻塞：无。

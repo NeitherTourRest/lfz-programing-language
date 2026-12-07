@@ -244,3 +244,11 @@ team-lead 实跑最终候选 4816058d，check、主示例及预算终止 3/3。�
 - 决策: 两个输入块同时采用「补 LF + 提示」；O-2 不改结果框（会破坏统一展示/对照口径），改用页内注 + evidence 说明。
 - 下一步: 交 verifier 复验 B-1（页面输入 SHA 与复跑 stderr）；答辩前浏览器目检提示行显示。
 - 阻塞: 无。
+
+## [2026-12-07 18:55] V2.0.1 当前口径刷新（README/guide/tutorial）+ 42 例新 dist 复验
+- 来源: team-lead 任务书「轻量启动；v2.0.1 已发布，刷新当前口径，历史段落保留」。
+- 完成: ① `README.md` 顶部新增 V2.0.1 发布节（`dist/lfz.exe` 1,485,824 B / SHA-256 `E53AB450…49D2` / `lfz 2.0.1`，tag `v2.0.1` 对象 `a680eec0…` peel `25df254`）；Rust 当前口径 825→`841/841`（并行/串行；构成 lib 621/main 74/cli 32/test_runner 22/cli_t12 12/cli_t14 12/cli_t16b 7/cli_t16c 5/cli_t17 9/cli_t18a 6/cli_t18b 3/cli_t20 7/cli_t21 5/unit 26），黑盒 248/248；`dist/lfz.exe` SHA 与字节行、当前发布物验证表、快速开始、demo 版本标注改 V2.0.1；`7088db02…` 标为「V2.0.0 历史，见 `dist/archive/lfz-v2.0.0.exe`」；证据表新增 v2.0.1 发布复跑、runner 修复独立复核、教程 42 例复验三行；教程网页行仍 42 例。② `docs/guide/README.md`（V2.0.1 发布物、841、tag、R304 口径）、`reference.md`/`tutorial.md`/`testing.md` 更新日期与版本标注、`records-csv.md` 当前发布物改 V2.0.1/E53AB450、`errors.md` 候选 02 行加「V2.0.0 实跑；语义同 V2.0.1」、`docs/guide/lfz-tutorial.html` 三处版本标注 v2.0.1。③ `docs/tutorial/lfz-tutorial.html`：标题/顶栏/侧注/meta/FAQ 版本号与页脚「所有示例在 dist\\lfz.exe (SHA …) 上实测」全部改 V2.0.1 / `E53AB450…`，42 个结果框与代码未动；`docs/tutorial/README.md` 同步发布物信息；`docs/tutorial/evidence.md` 环境表改新 dist/页面字节/SHA，新增 §7「V2.0.1 复验」含 42 行逐例 exit/SHA/页面一致表。
+- 产出: 11 个文件改动（README.md、docs/guide/{README,reference,tutorial,testing,records-csv,errors}.md、docs/guide/lfz-tutorial.html、docs/tutorial/{lfz-tutorial.html,README.md,evidence.md}）。复验: `Temp/tutorial-gen/verify_v201.py` 解析页面 42 个实例 + 2 个输入文件，在新 dist 实跑 → total 42 / exit0 28 / exit2 14 / unexpected [] / `sha_all_same=true` / `page_all_same=true`；逐例 exit 与 stdout/stderr 原始字节 SHA-256 与 V2.0.0 基线（`Temp/tutorial-gen/results.json`）全部相同。页面 96,448 B / SHA-256 `4FEB33835BB36B036749E33D085A9405D06160492987FB4A6A0461677871EF34`。`git -c core.whitespace=cr-at-eol diff --check` exit 0。
+- 决策: runner 修复不影响解释语义，42 例结果框无需改动，仅换版本标识/SHA；guide 内历史实跑（V2.0.0）保留并显式标注，不伪称在 V2.0.1 重跑（仅教程网页 42 例本轮实跑）。
+- 下一步: 交 team-lead/verifier；`docs/tutorial/` 仍未入 git，提交由 release-manager 统一处理。
+- 阻塞: 无。

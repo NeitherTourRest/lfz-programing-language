@@ -1,3 +1,11 @@
+## 2026-12-07 runner 修复与 v2.0.1 发布
+
+另一会话评审 4 条问题全部核验并闭环（详见 TEAM_BOARD V2-44/45/46 与本 STATUS）：
+- 修复：builtins 三态 sink + runner capture-child 通道分离 + `expect.stderr`/`expect.msg_contains`；3 attach golden 迁 stderr、12 条关键负例消息子串、3 正例输出 oracle。Rust 841/841（825+16）、黑盒 248/248；verifier 独立验收 15 PASS/0 FAIL。
+- 发布 v2.0.1：版本提交 `1a7a1a3`；候选 04 `E53AB450…49D2`（1,485,824 B、`lfz 2.0.1`）；annotated tag `v2.0.1` 对象 `a680eec0…`（peel `25df254`）；dist/全局 PATH 切换、旧 v2.0.0 `7088db02…` 存档 `dist/archive/lfz-v2.0.0.exe`；全电池 841/248/56/16/15 + 4 demo；clean 构建 SHA 不可复现（MSVC 时间戳/GUID，ADR）→ 验收以冻结文件 SHA 为准。
+- 全口径文档刷新五路并行完成：README/guide/教程（42 例新 dist 复验 42/42 一致）、PPT+PDF（13 页重导、改动页目检、其余逐像素不变）、V2-final 审计注、R-616、REPORT 基线句。
+- R304 仍 OPEN（重建基线窗 18/19）；v2.0.0/v1.4.0 tag 未动；待最终提交推送。
+
 ## 2026-12-07 菜鸟教程风格语法教学网页 + 测试设计讲解
 
 用户要求：① 模仿菜鸟教程生成 LFZ 语法教学网页；② 详细讲解测试设计与结果。

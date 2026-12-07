@@ -1,24 +1,22 @@
-# release-manager — 工作状态
+# release-manager — 当前状态
 
-> 最后更新：2026-12-07 by release-manager（子会话任务：发布 v2.0.1 = runner 通道分离修复 + 黑盒 oracle 增强）
+> 更新：2026-12-07 by release-manager；子会话任务：v2.0.1 五路文档口径刷新分组提交 + push
 
-## 当前状态：**v2.0.1 已发布**（tag 已建并 push；dist 与全局 PATH 已切候选 04）
+## 当前状态：**v2.0.1 已发布**；本轮回执提交已完成并推送（分支 `v2-language-identity`）
 
-- 分支 `v2-language-identity`；本轮 base HEAD `002dc2c`（与远端一致）。
-- 发布提交（tag 前）：
-  - `1a7a1a3 chore(release): bump version to 2.0.1` — `Cargo.toml`/`Cargo.lock` 仅 version 行（2.0.0→2.0.1）+ tooling-dev STATUS/JOURNAL + DECISIONS（tooling 两条候选冻结 ADR）。
-  - `25df254 docs(reports): add v2.0.1 delivery checklist and release evidence` — 交付清单新增 v2.0.1 节（A–G）、`docs/reports/V2-release-evidence/v2.0.1/`（README + `dist-test.json` 25,269 B + 0 B stderr）、`.gitattributes` 钉住该目录与 runner-fix `run-0*.json` 为 `-text`（autocrlf 不得改字节）。
-- **annotated tag `v2.0.1`**：对象 **`a680eec05792291c33b227350809d5148c262508`**，peel **`25df254`**；已 `git push origin v2.0.1`，`git ls-remote --tags origin v2.0.1` 与本地一致。
-- 版本锚点未动：`v2.0.0` 对象 `2a74af32…`（peel `e9b4519`）、`v1.4.0` 对象 `8e100317…`（peel `448e6ba`）均未移动；**非 force-push、未 merge main**。
-- 发布物（本地，dist 为 gitignore）：
-  - `dist/lfz.exe` = 候选 04 冻结文件同字节，**1,485,824 B**，SHA-256 `E53AB45077573630E371FBC21CA70CAF47CEB4A5EAD80C9A1091ED2E477349D2`，`--version=lfz 2.0.1`。
-  - `dist\lfz.exe test --json` → **248/248**、25,269 B、SHA `98884AC4…33ABF` 与 golden `tests/evidence/2026-12-07-runner-fix/run-01.json` 逐字节同、stderr 0 B。
-  - 旧 v2.0.0 归档 `dist/archive/lfz-v2.0.0.exe`（1,488,384 B，`7088DB02…FBD39`）。
-  - 全局 `lfz` = `C:\Users\19170\AppData\Local\Programs\lfz\lfz.exe`：覆盖前 `7088DB02…`（v2.0.0）→ 覆盖后 `E53AB450…49D2`；`lfz --version=lfz 2.0.1`。
+- 分支 `v2-language-identity`，本轮起点 HEAD `322cad3`（= 远端）。
+- 本轮四组原子提交：
+  - `caf7368` `docs: refresh README, guides and tutorial to v2.0.1`（README + docs/guide/** + docs/tutorial 三件）
+  - `cf5ea32` `docs(slides): refresh deck, PDF and QA to v2.0.1`（deck/PDF/demo-script/qa-prep/acceptance-outline/visual-check）
+  - `8786ce4` `docs: v2.0.1 audit notes and requirements`（V2-final-verification + REQUIREMENTS + tests/REPORT）
+  - `team: v2.0.1 refresh round records`（DECISIONS ADR + 六角色 STATUS/JOURNAL + 本文件）
+- 发布身份未变：`v2.0.1` tag 对象 **`a680eec05792291c33b227350809d5148c262508`**（peel `25df254`）；`v2.0.0`、`v1.4.0` 未移动。
+- 未跟踪物（如实保留，未入库）：`blobs/`、`.mineru-service.lock`（未被 `.gitignore` 忽略，与本轮交付无关）；`Temp/`、`dist/`、`__pycache__/` 已忽略。
+- 抽查通过：`docs/slides/LFZ-defense.pptx` SHA-256 `6D427C84…E6F6`；`LFZ-defense.pdf` 399,507 B；`README.md` 含 `E53AB450`。
 
 ## 进行中
 
-- 无。版本提交 → dist/全局切换 → tag/push → 清单 → 回执提交在本任务内闭环。
+- 无。本轮提交 + push + 终验已闭环。
 
 ## 阻塞
 
@@ -26,14 +24,14 @@
 
 ## 下一步（建议）
 
-1. docs-writer 刷新 README/guide/PPT 的计数与候选口径（v2.0.1 语言语义未变，现有示例仍绑候选 02/825/248；清单 §D 已列 `v2.1-G1`）。
-2. verifier 独立复核 v2.0.1：用冻结文件（不重建），抓字节用 `cmd /c` 或字节写入（PS 5.1 `>` 写 UTF-16LE）。
-3. R304 仍 OPEN（重建基线窗 18/19）；不得对外宣称 19/19。
+1. 剩余交付口径：`docs/reports/delivery-checklist.md` 中 v2.0.1 文档刷新项（如教程 42 例 §7、PPT 13/13）需在最终核对轮确认。
+2. verifier 若要复核本轮文档，以 dist 冻结文件（`E53AB450…`）为准，禁止重建后比 SHA。
+3. 后续发布前提醒：五路文档刷新后应同步更新 `README.md` 顶部「最后更新」与交付清单节。
 
 ## 关键经验
 
-- **PS 5.1 提交/标签消息文件必须 UTF-8 无 BOM**：`Out-File -Encoding utf8` 会写 BOM，导致 `chore(release): …` 变成 `﻿chore(release)`；用 `[IO.File]::WriteAllText(path, text, New-Object System.Text.UTF8Encoding($false))` + `git commit -F/-amend -F`、`git tag -a -F`。
-- **core.autocrlf=true 会破坏字节证据**：`LF will be replaced by CRLF` 警告意味着新 clone 的 golden 会多字节；字节绑定的证据目录必须在 `.gitattributes` 钉 `-text`（本轮 `docs/reports/V2-release-evidence/v2.0.1/**` 与 `tests/evidence/2026-12-07-runner-fix/run-0*.json`）。钉之前先核「工作区字节 == 索引字节」，否则会把既有文件变 dirty。
-- **冻结产物优先于重建**：MSVC 链接器 PE 时间戳/调试 GUID 使 clean 构建 SHA 不可复现；发布/验收只用冻结文件，绝不「重建后比 SHA」。
-- **清单先于 tag**：交付清单的发布节必须在打 tag 前提交，tag 对象 SHA 只能在 post-tag 回执提交里补记（tag 不移动）。
-- **PowerShell 5.1 不支持 `&&`**：多命令用 `;`；抓 stdout 字节用 `cmd /c "... > file"`。
+- **PS 5.1 提交/标签信息文件必须 UTF-8 无 BOM**：`Out-File -Encoding utf8` 会写 BOM；用 `-m` 传纯 ASCII subject 即可，正文避免 here-string 双引号（反引号会被当转义）。
+- **core.autocrlf=true 不影响文本提交内容**：`LF will be replaced by CRLF` 只是 checkout 提示；本仓库以 `.gitattributes` 的 `-text` 钉住字节绑定证据目录，文档类文件仍按 LF 入库。
+- **commit 汇总行的插入/删除数**在 autocrlf 环境下会显示成整个文件（如 2356/2279），以 `git show --stat` 的逐文件数（133/56）为准。
+- **未跟踪物要分清**：`blobs/`、`.mineru-service.lock` 未被忽略，任何 `git add -A` 都会误入库；本轮一律按显式路径 `git add -- <paths>` 提交。
+- 提交前三查：`git status --short`（只暂存预期文件）、`git diff`（无临时/密钥）、`git log --oneline -6`（顺序对齐任务书分组）。

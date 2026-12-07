@@ -600,3 +600,12 @@ cea78b7原始窗口，dist76ac4cb，684样本/19阈值/9能力/交付路径证�
 - 决策: 作者结论 Rust 841/841、黑盒 248/248 经独立复跑完全吻合；评审两个假通过/假失败方向确认已修；建议 team-lead 将本报告纳入交付证据。O-1/O-2 非阻塞，可选后续优化。
 - 下一步: 向 team-lead 汇报；若 src/tests/契约再变更需重建二进制并重跑 248×2 与 841。
 - 阻塞: 无。未改 src/tests/契约/spec/app；未提交/未委派；git -c core.whitespace=cr-at-eol diff --check exit 0。
+
+## [2026-12-07 19:10] V2-final-verification.md §7 追加 v2.0.1 发布审计注（不改结论/数字）
+- 来源: team-lead 轻量启动；v2.0.0 快照后又发布 v2.0.1（runner 通道分离修复 + 黑盒 oracle 增强），要求在 V2-final-verification.md §7 追加 2026-12-07 审计注。
+- 完成: 仅改 docs/reports/V2-final-verification.md 一处——§7 在既有 2026-12-06 两条审计注之后追加“2026-12-07 审计注”：v2.0.1 已发布（tag `v2.0.1` 对象 `a680eec0…62508` → peel `25df254`；候选 04 冻结文件 1,485,824 B、SHA-256 `E53AB450…49D2`、`lfz 2.0.1`）；明确 V2.0.0 的历史数字与两层结论不变（功能 GO、R304 OPEN）；v2.0.1 发布证据引用 delivery-checklist.md 顶部 v2.0.1 节与 runner-fix-independent-review.md；注明同源码 clean 构建 SHA 不可复现（MSVC 链接器 PE 时间戳/GUID），验收一律使用冻结文件 SHA。
+- 核实（只读）: `git rev-parse v2.0.1` = a680eec05792291c33b227350809d5148c262508；`v2.0.1^{}` = 25df254696ee44a4befa6b79cac312681e12d83e；delivery-checklist.md §C.1/§C.3/§C.4 与任务书数字一致（候选 04 1,485,824 B / E53AB450…49D2 / lfz 2.0.1；841/841、248/248×2、56/56、16/16、15/15；clean 构建三次 SHA 不同、两枚 clean 仅差 20 B/5 段）。
+- 产出: docs/reports/V2-final-verification.md（+2 行，仅审计注）；STATUS 更新。
+- 证据: `git diff --stat -- docs/reports/V2-final-verification.md` = 1 file, +2 行；`git -c core.whitespace=cr-at-eol diff --check` 全仓 exit 0。
+- 决策: 只追加发布状态注，不改任何历史数字/GO/R304 OPEN 结论；未提交、未委派、未改他人文件（tests/REPORT.md 的未提交改动非本角色所为，未触碰）。
+- 阻塞: 无。

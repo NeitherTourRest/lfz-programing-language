@@ -1645,3 +1645,12 @@ findIndex 加入现有高阶内置表，延续局部、捕获、全局绑定优�
 - 决策 5（提交分组）：① `1a7a1a3` 版本行 + tooling STATUS/JOURNAL + tooling 两条候选冻结 ADR；② `25df254` 交付清单 v2.0.1 节 + 发布证据 + `.gitattributes`。放弃把清单与版本号合并（清单需要引用 dist 实测结果，且 tag 必须落在清单之后）。
 - 证据：`docs/reports/delivery-checklist.md` §「2026-12-07 v2.0.1 发布」A–G、`docs/reports/V2-release-evidence/v2.0.1/README.md`、`git ls-remote --tags origin v2.0.1`（对象/peel 与本地一致）、`dist\lfz.exe test --json` 248/248（25,269 B / `98884AC4…33ABF` = golden）。
 - 边界：未 force-push、未 merge `main`、未改产品代码/README/docs guide、未提交 `Temp/`。
+
+### [2026-12-07 18:56] [release-manager] v2.0.1 五路文档口径刷新提交分组与 push
+
+- 来源：team-lead 子会话任务书（五路文档口径刷新已完成，要求分组提交并 push 分支 `v2-language-identity`）。
+- 决策 1（提交分组，四组原子提交）：① `docs: refresh README, guides and tutorial to v2.0.1`（`README.md`、`docs/guide/**`、`docs/tutorial/{lfz-tutorial.html,README.md,evidence.md}`）；② `docs(slides): refresh deck, PDF and QA to v2.0.1`（`docs/slides/` 六件：deck/PDF/demo-script/qa-prep/acceptance-outline/visual-check）；③ `docs: v2.0.1 audit notes and requirements`（`docs/reports/V2-final-verification.md`、`.opencode/team/REQUIREMENTS.md`、`tests/REPORT.md`）；④ `team: v2.0.1 refresh round records`（`DECISIONS.md`/`TEAM_BOARD.md`/`PROJECT_STATE.md` + 参与角色 STATUS/JOURNAL）。理由：文档口径、演示物、审计/需求、团队记录是四类不同关注点，混提交会破坏交付物 7 的可追溯性。
+- 决策 2（不改产品与发布身份）：本轮只改文档与团队记录，未改 `src/`、`docs/spec/`、`dist/`、`.gitattributes`；`v2.0.1` tag 对象 `a680eec0…` 与 `v2.0.0`/`v1.4.0` 均不移动，不 force-push、不 merge `main`。
+- 决策 3（未跟踪物如实保留）：`Temp/`、`dist/`、`__pycache__/` 由 `.gitignore` 覆盖；`blobs/`、`.mineru-service.lock` 未被忽略且与本轮交付无关，保持未跟踪并如实报告，不入库。
+- 证据：`git log --oneline -6`（三组文档提交 + 本轮团队记录提交，接在 `322cad3` 之后）、`git ls-remote --heads origin`（pull 前远端 = 本地 `322cad3`）、`git rev-parse v2.0.1` = `a680eec0…`。
+- 边界：未改产品代码、未动 tag、未 force-push、未 merge `main`、未提交 `Temp/**`/`dist/**`/`blobs/`/`.mineru-service.lock*`。
