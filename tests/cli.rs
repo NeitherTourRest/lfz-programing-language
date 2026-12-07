@@ -640,34 +640,34 @@ impl Drop for TempTestDir {
     }
 }
 
-fn stdout_fixture(expected: &str) -> TempTestDir {
+fn stderr_fixture(expected: &str) -> TempTestDir {
     let d = TempTestDir::new();
     d.file("a.lfz", "#42\n;\nlet z = 5\n;\n");
     let manifest = format!(
-        r#"{{"cases":[{{"path":"a.lfz","attach":true,"expect":{{"stdout":"{expected}"}}}}]}}"#
+        r#"{{"cases":[{{"path":"a.lfz","attach":true,"expect":{{"stderr":"{expected}"}}}}]}}"#
     );
     d.file("cases.json", &manifest);
     d
 }
 
 #[test]
-fn test_expect_stdout_match_passes_without_echo_or_count_change() {
-    let d = stdout_fixture(r"a.lfz.(top).z: 5\n");
+fn test_expect_stderr_match_passes_without_echo_or_count_change() {
+    let d = stderr_fixture(r"a.lfz.(top).z: 5\n");
     let r = run_lfz(&["test", &d.path()]);
     assert_eq!(r.code, 0, "stdout={:?} stderr={:?}", r.stdout, r.stderr);
     assert!(r.stdout.contains("PASS"), "stdout={:?}", r.stdout);
     assert!(r.stdout.contains("共 1 个用例，通过 1"), "stdout={:?}", r.stdout);
     assert!(
         !r.stdout.contains("a.lfz.(top).z: 5"),
-        "期望 stdout 已被捕获，不得回显：stdout={:?}",
+        "期望 stderr 已被捕获，不得回显：stdout={:?}",
         r.stdout
     );
     assert!(r.stderr.is_empty(), "stderr={:?}", r.stderr);
 }
 
 #[test]
-fn test_expect_stdout_json_stays_single_line_and_counts() {
-    let d = stdout_fixture(r"a.lfz.(top).z: 5\n");
+fn test_expect_stderr_json_stays_single_line_and_counts() {
+    let d = stderr_fixture(r"a.lfz.(top).z: 5\n");
     let r = run_lfz(&["test", "--json", &d.path()]);
     assert_eq!(r.code, 0, "stdout={:?} stderr={:?}", r.stdout, r.stderr);
     assert_eq!(r.stdout.lines().count(), 1, "stdout={:?}", r.stdout);
@@ -682,18 +682,18 @@ fn test_expect_stdout_json_stays_single_line_and_counts() {
 }
 
 #[test]
-fn test_expect_stdout_mismatch_is_fail_with_diff_and_offset() {
-    let d = stdout_fixture(r"a.lfz.(top).z: 6\n");
+fn test_expect_stderr_mismatch_is_fail_with_diff_and_offset() {
+    let d = stderr_fixture(r"a.lfz.(top).z: 6\n");
     let r = run_lfz(&["test", &d.path()]);
     assert_eq!(r.code, 1, "stdout={:?} stderr={:?}", r.stdout, r.stderr);
     assert!(r.stdout.contains("FAIL"), "stdout={:?}", r.stdout);
-    assert!(r.stdout.contains("stdout 不匹配"), "stdout={:?}", r.stdout);
+    assert!(r.stdout.contains("stderr 不匹配"), "stdout={:?}", r.stdout);
     assert!(r.stdout.contains("首个差异：字节偏移 15"), "stdout={:?}", r.stdout);
     assert!(r.stdout.contains("期望 17 字节"), "stdout={:?}", r.stdout);
     assert!(r.stdout.contains("实际 17 字节"), "stdout={:?}", r.stdout);
     assert!(
         r.stdout.contains("通过 0，失败 1，错误 0"),
-        "stdout 失败必须计入 failed 而非 errored：{:?}",
+        "stderr 失败必须计入 failed 而非 errored：{:?}",
         r.stdout
     );
 
@@ -702,7 +702,7 @@ fn test_expect_stdout_mismatch_is_fail_with_diff_and_offset() {
     assert_eq!(j.stdout.lines().count(), 1, "stdout={:?}", j.stdout);
     assert!(j.stdout.contains(r#""failed":1"#), "stdout={:?}", j.stdout);
     assert!(j.stdout.contains(r#""errored":0"#), "stdout={:?}", j.stdout);
-    assert!(j.stdout.contains(r#""stdout_diff":{"offset":15"#), "stdout={:?}", j.stdout);
+    assert!(j.stdout.contains(r#""stderr_diff":{"offset":15"#), "stdout={:?}", j.stdout);
 }
 
 /// V2 REPL：`;` 独占行跨多行累积，闭合后打印 `<repl>.(top).变量: 值`。

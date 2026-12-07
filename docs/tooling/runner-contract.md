@@ -1,6 +1,6 @@
 # `lfz test` runner 契约（派生物 · 供 test-engineer 使用）
 
-> 唯一写者: tooling-dev ｜ 状态: **v1.3（T11-V01：测试工作目录准备；P4.2-fix：`--json` 下程序输出重定向到 stderr；含 v1.1 的 `--json` 与 P4.1 契约）**
+> 唯一写者: tooling-dev ｜ 状态: **v1.4（V2 评审缺陷 1 修复：capture-child 三态捕获；新增 `expect.stderr` / `expect.msg_contains`；`expect.stdout` 不再读取子进程 stderr）**
 > **权威来源**: [`docs/spec/interface-contract.md`](../spec/interface-contract.md) §11.2（**T-R1 … T-R4**，硬性契约）、
 > §8.1（错误类 + 退出码 D-008）、§10.6（`--json` 字段）；[`docs/spec/semantics.md`](../spec/semantics.md) §8.2/§8.3/§8.4（输出格式与 `--json` 字段）、§4.5.10（`assert`/`check`/`fail`）。
 > 本文件是上述规范的**实现侧派生说明**：把「发现规则 / 清单 schema / 判定与退出码裁定 / 输出格式」写死，供 test-engineer 按契约编写黑盒测试集（P5）。
@@ -56,15 +56,18 @@ runner **不改变 cwd**，所以测试正文中的 `Temp/...` 相对进程启�
     { "path": "fixtures/missing_preamble.lfz", "expect": { "error": "CosmosAnswerError" } },
     { "path": "fixtures/bad_syntax.txt",       "expect": { "error": "SyntaxError" } },
     { "path": "cases/extra.lfz",               "name": "额外用例" },
-    { "path": "lfz/test_dump.lfz", "attach": true, "expect": { "stdout": "test_dump.lfz.(top).z: 1\n" } }
+    { "path": "lfz/test_dump.lfz", "attach": true, "expect": { "stderr": "test_dump.lfz.(top).z: 1\n" } },
+    { "path": "fixtures/divzero.lfz", "expect": { "error": "ZeroDivisionError", "msg_contains": "除以零" } }
   ]
 }
 ```
 
 - `cases`（必需）：数组。
-- `path`（必需，字符串）：**相对清单所在目录**（即发现根）的路径。可指向**自动发现不到的夹具**（如 `fixtures/` 下、或非 `.lfz` 文件）。指向已发现文件时**就地附加** `expect` / `stdout` / `name`，不重复运行。
+- `path`（必需，字符串）：**相对清单所在目录**（即发现根）的路径。可指向**自动发现不到的夹具**（如 `fixtures/` 下、或非 `.lfz` 文件）。指向已发现文件时**就地附加** `expect` / `stdout` / `stderr` / `msg_contains` / `name`，不重复运行。
 - `expect.error`（可选，字符串）：期望该用例以**指定错误类**终止（缺 `#42` → `CosmosAnswerError` 等）。取值必须是 §8.1 的错误类名之一，否则 runner 报环境错误（退出码 `2`）。
-- `expect.stdout`（可选，字符串，V2）：期望程序**正常 stdout**（`print` / 调试日志）逐字节相等；UTF-8 编码，不 trim / 不归一换行 / 不处理 BOM，空串 = 0 字节。非字符串 → 环境错误（退出码 `2`）。详见 §16。
+- `expect.stdout`（可选，字符串，V2）：期望程序**正常 stdout**（**仅 `print`**）逐字节相等；UTF-8 编码，不 trim / 不归一换行 / 不处理 BOM，空串 = 0 字节。非字符串 → 环境错误（退出码 `2`）。`eprint` / `;` 调试日志**不属于** stdout。详见 §16。
+- `expect.stderr`（可选，字符串，V2）：期望**子进程真 stderr**（`eprint`、`;` 调试日志、`check` 警告、回收诊断）逐字节相等；口径与 `expect.stdout` 相同（UTF-8、不归一、空串 = 0 字节）。非字符串 → 环境错误（退出码 `2`）。详见 §16。
+- `expect.msg_contains`（可选，字符串，V2）：对实际错误的 `message` 做**子串匹配**；**只允许与 `expect.error` 同条出现**，未声明 `expect.error` → 清单非法（退出码 `2`）。用于负例「错误类 + 错误原因」双核对。非字符串 → 环境错误。
 - `attach`（可选，布尔，V2）：仅对**已自动发现**的 `.lfz` 用例有意义；`true` 表示只附加期望、**不增加** `total`。指向未自动发现文件时 → 环境错误。省略时保持旧行为：命中已发现路径即就地附加，否则新增清单用例。
 - `name`（可选，字符串）：报告中显示的用例名（默认 = `path`）。
 - 同一清单内同一 `path` 出现多次 → 环境错误（退出码 `2`），避免期望歧义。
@@ -122,7 +125,7 @@ runner **不改变 cwd**，所以测试正文中的 `Temp/...` 相对进程启�
   汇总：共 <总数> 个用例，通过 <P>，失败 <F>，错误 <E>
   ```
 
-- **流纪律（P4.2-fix：已解决）**：非 `--json` 模式下，解释器内建 `print` 写 stdout、`check` 警告写 stderr。**`--json` 模式下 CLI 将 `print` / `input` 提示重定向到 stderr**（`lfz::builtins::set_stdout_to_stderr`），故 stdout 恒为**唯一一个 JSON**，程序输出不再与 JSON 交错。测试正文仍建议以 `assert` 表达断言。
+- **流纪律（P4.2-fix：已解决）**：非 `--json` 模式下，解释器内建 `print` 写 stdout、`check` 警告写 stderr。**`--json` 模式下 CLI 将 `print` / `input` 提示重定向到 stderr**（`lfz::builtins::set_stdout_to_stderr`），故 stdout 恒为**唯一一个 JSON**，程序输出不再与 JSON 交错。**例外**：capture-child 子进程（§16.2）把 `print` 收进进程内缓冲，不再写 stderr。测试正文仍建议以 `assert` 表达断言。
 
 ---
 
@@ -185,6 +188,8 @@ runner **不改变 cwd**，所以测试正文中的 `Temp/...` 相对进程启�
   非 `PASS` 追加 §8.4 错误字段（`error` / `message` / `file` / `line` / `col` / `traceback`），
   与 `run --json` **同源**（复用 `cli::push_error_fields`）。
 - `path` / `name` 按 `/` 规范化（复用发现规则，跨平台可复现）。
+- 逐字节期望（§16）失败时，该用例对象可附 `stdout_diff` 或 `stderr_diff`：`{offset,expected_bytes,actual_bytes}`；必需字段与顺序不变。
+- `stdout_hex` 是 capture-child **内部协议字段**（§16.2），只出现在父 runner 启动的子进程 stdout 中；正常 `lfz test --json` 的输出**不含**该字段。
 - 退出码同 §5（`0` / `1` / `2`）。
 - **环境错误**（参数 / 缺目录 / 清单非法 / 无用例）：stdout **为空**，诊断写 **stderr**，退出码 `2`。
 
@@ -266,27 +271,51 @@ CLI保留原Command及unlimited流水线；新run_limited使用原始CliLimits�
 
 截止时间是节点poll协作窗口，不含前端，不保证阻塞IO/native内部硬中断，不安装Ctrl-C handler或新增依赖。新tests/cli_t17.rs与作者证据见T17-tooling报告；runtime四项补验与最终十release程序624结果不代表独立性能通过。全部Temp项目内，仅release复用target。
 
-## 16. V2 `expect.stdout`（方案 A，2026-12-04）
+## 16. V2 逐字节期望：`expect.stdout` / `expect.stderr` / `expect.msg_contains`（2026-12-07 修订）
 
-新增可选字段 `expect.stdout`（UTF-8 字符串）与 `attach`（布尔）。契约与 test-engineer `V2-TEST-MIGRATION-PLAN.md` §5.6 对齐。
+新增可选字段 `expect.stdout`（UTF-8 字符串）、`expect.stderr`（UTF-8 字符串）、`expect.msg_contains`（字符串子串）与 `attach`（布尔）。契约与 test-engineer `V2-TEST-MIGRATION-PLAN.md` §5.6 对齐。
+
+> **评审缺陷 1 修复**：旧实现把子进程 `stderr` 当作逻辑 stdout，而 `--json` 下 `print` 与真 stderr 混流 —— 纯 `eprint` 会假通过、`print` + `eprint` 会假失败。现在 `expect.stdout` 只与**进程内捕获的 `print` 字节**比较，`expect.stderr` 只与**子进程真 stderr** 比较。
 
 ### 16.1 语义
 
-- 捕获对象是解释器**正常程序 stdout**：`print` 与 `;` 调试日志；不含 runner 报告/JSON。
-- 逐字节比较：UTF-8 编码；不 trim、不归一 `\n`/`\r\n`、不处理 BOM；空串 = 0 字节；不跨用例累积。
+- `expect.stdout` 的捕获对象是**仅 `print` 家族**的程序 stdout；`eprint` / `;` 调试日志 / `check` 警告 / 回收诊断 / 错误渲染**不进**该比较。
+- `expect.stderr` 的捕获对象是**子进程真 stderr**：`eprint`、`;` 调试日志、`check` 警告、回收诊断（以及子进程自身的人类可读诊断，如有）。
+- 两路都**逐字节**比较：UTF-8 编码；不 trim、不归一 `\n`/`\r\n`、不处理 BOM；空串 = 0 字节；不跨用例累积。
+- `expect.msg_contains`：先按 `expect.error` 判类名，再要求实际错误 `message` **包含**该子串；类名不符或子串不含 → `FAIL`。
+- `expect.msg_contains` **必须**与 `expect.error` 同条出现；否则清单非法（退出码 `2`，不执行任何用例）。
 - `attach: true` 只给**已自动发现**的 `.lfz` 附加期望，不增加 `total`、不重复执行；同一清单重复 `path` → exit 2。
-- `expect.stdout` 可与 `expect.error` 同时出现；先按既有规则判错误类，再做 stdout 比较（§5.6.3）。
-- stdout 不等 → `FAIL`（计入 `failed`，不是 `errored`）；捕获/宿主失败 → `ERROR`（exit 2）。
-- 无 `expect.stdout` 的旧用例：不捕获、不比较，计数与 verdict 完全不变。
+- 期望可与 `expect.error` 同时出现；先按既有规则判错误类 / 原因子串，再做 stdout/stderr 比较。
+- stdout 或 stderr 不等 → `FAIL`（计入 `failed`，不是 `errored`）；捕获/宿主/协议失败 → `ERROR`（exit 2）。
+- 无上述期望的旧用例：不捕获、不比较，计数与 verdict 完全不变。
 
-### 16.2 捕获实现
+### 16.2 capture-child 捕获机制
 
-runner 对带 `expect.stdout` 的用例执行子进程 `lfz test --json <case>`：`--json` 把程序输出重定向到 stderr，故子进程 **stderr = 逻辑 stdout**，子进程 stdout 仍是唯一一行 runner JSON（父进程解析后不转发）。父进程因此保持 `--json` 单行输出，程序输出不回显。子进程由 `current_exe()` 定位；单元测试不直接自执行。
+runner 对**任一逐字节/子串期望**存在的用例执行子进程：
+
+```
+<lfz> test --json <case>          # 环境变量 LFZ_TEST_CAPTURE_CHILD=1
+```
+
+- 子进程在 `--json` 且 `LFZ_TEST_CAPTURE_CHILD=1` 时改调 `set_stdout_capture(true)`（而不是 `set_stdout_to_stderr`）：`print` 写**进程内缓冲**；`eprint` / `;` 调试日志 / `check` 警告 / 错误渲染仍写子进程 **stderr**。
+- 单用例执行完后，子进程 `take_captured_stdout()` 取走缓冲，以 **hex**（自写编码，无第三方 crate）写入该用例 JSON 对象的新字段 **`stdout_hex`**；子进程 stdout 仍是唯一一行 runner JSON。
+- 父 runner 解析该 JSON：`expect.stdout` 与 `stdout_hex` 解码后的字节比较；`expect.stderr` 与子进程 stderr（`output.stderr`）比较；`expect.msg_contains` 与 JSON `message` 比较。
+- `stdout_hex` **仅**在 capture-child 模式出现；正常 `lfz test --json` 无此字段、输出与旧行为一致。父 runner 不把 `stdout_hex` 转发到自己的输出。
+- 子进程由 `current_exe()` 定位；单元测试不直接自执行（可用 `LFZ_TEST_CAPTURE_EXE` 覆盖，仅测试设施）。
 
 ### 16.3 失败输出
 
-人类可读块固定含：用例名、path、期望/实际字节数、首差字节偏移、期望/实际该字节（或 EOF）、UTF-8 行列、首差前后各 ≤2048 字节转义上下文（`\n`/`\r`/`\t`，不可打印 `\xNN`）。`--json` 的失败用例可附 `stdout_diff:{offset,expected_bytes,actual_bytes}`，必需字段与顺序不变。
+人类可读块固定含：用例名、path、流标签（`stdout` / `stderr`）、期望/实际字节数、首差字节偏移、期望/实际该字节（或 EOF）、UTF-8 行列、首差前后各 ≤2048 字节转义上下文（`\n`/`\r`/`\t`，不可打印 `\xNN`）。
+
+`--json` 的失败用例可附：
+
+- `stdout_diff:{offset,expected_bytes,actual_bytes}`（`expect.stdout` 失败）；
+- `stderr_diff:{offset,expected_bytes,actual_bytes}`（`expect.stderr` 失败）。
+
+必需字段与顺序不变。
 
 ### 16.4 回归
 
-旧 157 条清单无 `expect.stdout` → 零行为变化；`lfz test --json` 旧 229 条 path/verdict 与 V2 基线逐条一致。新增用例数由 test-engineer 在迁移完成后填入（attach 不增计数）。
+- `tests/test_runner.rs`：方向 A（`eprint` 不满足 `expect.stdout`，必须 FAIL）、方向 B（`print` + `eprint` 噪声仍 PASS）、`expect.stderr` 命中/不命中、`expect.msg_contains` 命中/未命中、未声明 `expect.error` 的 `msg_contains` → 清单非法。
+- `src/test_runner.rs` 单测：`stdout_hex` hex 编码/解码、schema 解析与非法类型、attach 不增计数。
+- 旧用例（无新字段）零行为变化；`lfz test --json` 全量 path/verdict 以 test-engineer 迁移后的基线为准。

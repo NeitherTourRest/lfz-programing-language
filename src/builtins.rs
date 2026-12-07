@@ -1334,21 +1334,77 @@ fn display_join(args: &[Value]) -> String {
     parts.join(" ")
 }
 
-/// 进程级输出目标开关（P4.2-fix）：`false`（默认）→ `print` / `input` 提示写 **stdout**；
-/// `true` → 二者改写 **stderr**。**仅**由 CLI 在 `--json` 模式下置位：保证 stdout 只含唯一一行
-/// JSON，被运行程序的输出不与之交错。`eprint` / `check` 恒写 stderr，**不受此开关影响**。
-static STDOUT_TO_STDERR: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
+/// `print` 家族（**仅程序输出**）的三态去向。
+///
+/// - `Stdout`（默认）：写进程 **stdout**；
+/// - `Stderr`：写进程 **stderr**（CLI `--json` 模式，保证 stdout 只含唯一一行 JSON）；
+/// - `Capture`：写入进程内捕获缓冲，由 [`take_captured_stdout`] 取走（`lfz test --json`
+///   校验 `expect.stdout` 用，避免程序 stdout 与真 stderr 混流）。
+///
+/// `eprint` / `;` 调试日志 / `input` 提示 / `check` 警告 / 错误渲染**都不走**该三态中的
+/// `Capture`：它们在 `Stdout` 之外的两种状态下一律写 stderr（§31：`--json` 下与 `print` 同通道）。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum StdoutSink {
+    Stdout,
+    Stderr,
+    Capture,
+}
+
+const SINK_STDOUT: u8 = 0;
+const SINK_STDERR: u8 = 1;
+const SINK_CAPTURE: u8 = 2;
+
+/// 进程级输出目标状态（P4.2-fix；三态见 [`StdoutSink`]）。**仅**由 CLI / test runner 置位。
+static STDOUT_SINK: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(SINK_STDOUT);
+
+/// 捕获缓冲：`Capture` 态下 `print` 家族的落点；[`take_captured_stdout`] 取走并清空。
+///
+/// 单线程求值，但沿用进程级 `static` + 互斥锁与原子量同风格（捕获态可能被库使用者在
+/// 其它线程取走，锁只保护极短的追加 / `take`）。
+static CAPTURED_STDOUT: std::sync::Mutex<Vec<u8>> = std::sync::Mutex::new(Vec::new());
+
+/// 当前 `print` 家族的输出目标。
+fn stdout_sink() -> StdoutSink {
+    match STDOUT_SINK.load(std::sync::atomic::Ordering::Relaxed) {
+        SINK_STDERR => StdoutSink::Stderr,
+        SINK_CAPTURE => StdoutSink::Capture,
+        _ => StdoutSink::Stdout,
+    }
+}
 
 /// 切换 `print` / `input` 提示的输出目标：`on == true` → 写 stderr；默认写 stdout。
 /// 进程级生效，供 CLI（`--json`）调用。（P4.2-fix）
+///
+/// 与 [`set_stdout_capture`] **互斥**：任何一次调用都整体覆盖三态（不做叠加）。
 pub fn set_stdout_to_stderr(on: bool) {
-    STDOUT_TO_STDERR.store(on, std::sync::atomic::Ordering::Relaxed);
+    let sink = if on { SINK_STDERR } else { SINK_STDOUT };
+    STDOUT_SINK.store(sink, std::sync::atomic::Ordering::Relaxed);
 }
 
-/// 当前 `print` / `input` 提示的输出目标是否已重定向到 stderr。
-fn stdout_to_stderr() -> bool {
-    STDOUT_TO_STDERR.load(std::sync::atomic::Ordering::Relaxed)
+/// 切换 `print` 家族的输出到**进程内捕获缓冲**：`on == true` → `Capture`；`false` → 回默认 stdout。
+///
+/// 供 `lfz test --json` 逐字节比对 `expect.stdout`：程序 `print` 的字节被缓冲，不再与
+/// stderr 混流。`eprint` / `;` 调试日志 / `input` 提示 / `check` 警告 / 错误仍写 stderr。
+///
+/// 与 [`set_stdout_to_stderr`] **互斥**：任何一次调用都整体覆盖三态。
+pub fn set_stdout_capture(on: bool) {
+    let sink = if on { SINK_CAPTURE } else { SINK_STDOUT };
+    STDOUT_SINK.store(sink, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// 取走并**清空**捕获缓冲（原样字节，不清洗、不补换行）；未开启捕获时返回空 `Vec`。
+pub fn take_captured_stdout() -> Vec<u8> {
+    std::mem::take(&mut *captured_stdout())
+}
+
+/// 捕获缓冲的互斥锁；中毒时继续使用内部缓冲（被保护的只是 `Vec<u8>`）。
+fn captured_stdout() -> std::sync::MutexGuard<'static, Vec<u8>> {
+    CAPTURED_STDOUT.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// `input` 提示 / `;` 调试日志是否写 stderr（`Stdout` 态之外一律 stderr，`bug-B-20260927-01`）。
+fn prompt_goes_to_stderr() -> bool {
+    stdout_sink() != StdoutSink::Stdout
 }
 
 /// 向 `target` 写 `text` + 末尾 `\n`（`print` 内核）；写入失败 → `IOError`（带调用点 span）。
@@ -1360,12 +1416,13 @@ fn write_line<T: Write>(mut target: T, text: &str, span: Span) -> R<Value> {
 /// V2 `; … ;` 调试日志输出通道（`docs/spec/semantics.md` §3.6 第 8 条）：**与 `print` 同通道** ——
 /// 默认 stdout；CLI 在 `--json` 下置 [`set_stdout_to_stderr`]`(true)` 后，与 `print` 一起改写
 /// **stderr**，使 stdout 恒为**单个 JSON**（`bug-B-20260927-01` 修复点）。
+/// 捕获模式（[`set_stdout_capture`]）同属 `--json` 语义：调试日志**写 stderr、不进捕获缓冲**。
 /// 行内容由 `Journal`/`render_debug` 生成：`<file>.(<scope>).<name>: <value>`。
 ///
 /// `text` 由 [`crate::evaluator::render_dump`] 生成（行尾已含 `\n`，此处原样写出、不附加换行）。
 /// 写入失败 → `IOError`（带调用点 `span`）。
 pub fn write_debug(text: &str, span: Span) -> R<()> {
-    let res = if stdout_to_stderr() {
+    let res = if prompt_goes_to_stderr() {
         std::io::stderr().write_all(text.as_bytes())
     } else {
         std::io::stdout().write_all(text.as_bytes())
@@ -1375,13 +1432,17 @@ pub fn write_debug(text: &str, span: Span) -> R<()> {
 }
 
 /// `print(...) -> nil`：各参数显示形式、**空格连接** + 末尾 `\n`。
-/// 目标默认 stdout；`set_stdout_to_stderr(true)` 时改写 stderr（P4.2-fix）。
+/// 目标默认 stdout；`set_stdout_to_stderr(true)` 时改写 stderr（P4.2-fix）；
+/// `set_stdout_capture(true)` 时写进程内捕获缓冲（等待 [`take_captured_stdout`] 取走）。
 fn b_print(args: &[Value], span: Span) -> R<Value> {
     let text = display_join(args);
-    if stdout_to_stderr() {
-        write_line(std::io::stderr(), &text, span)
-    } else {
-        write_line(std::io::stdout(), &text, span)
+    match stdout_sink() {
+        StdoutSink::Stdout => write_line(std::io::stdout(), &text, span),
+        StdoutSink::Stderr => write_line(std::io::stderr(), &text, span),
+        StdoutSink::Capture => {
+            let mut buf = captured_stdout();
+            write_line(&mut *buf, &text, span)
+        }
     }
 }
 
@@ -1434,7 +1495,8 @@ fn b_input(args: &[Value], span: Span) -> R<Value> {
     let stdin = std::io::stdin();
     let mut lock = stdin.lock();
     // P4.2-fix：`--json` 下提示输出重定向到 stderr；默认仍为 stdout。
-    if stdout_to_stderr() {
+    // 捕获模式下提示同样写 stderr（不进捕获缓冲，捕获只收 `print` 家族）。
+    if prompt_goes_to_stderr() {
         let mut out = std::io::stderr();
         input_with(prompt, &mut out, &mut lock, span).map(Value::string)
     } else {
@@ -2182,12 +2244,143 @@ mod tests {
 
     // ---- IO ---------------------------------------------------------------
 
+    /// 进程级输出 sink 在测试进程内共享：凡触碰 `print` / `eprint` / `;` 调试日志的用例
+    /// 必须持此锁，避免并行执行时互相改写 sink、污染捕获缓冲。
+    static SINK_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// 取得 sink 锁；此前用例 panic 导致的锁中毒不影响后续用例（被保护的是原子量 / 缓冲）。
+    fn sink_guard() -> std::sync::MutexGuard<'static, ()> {
+        SINK_LOCK.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// 把进程级输出 sink 复位为默认（stdout）并清空捕获缓冲。
+    fn reset_sink() {
+        set_stdout_to_stderr(false);
+        take_captured_stdout();
+    }
+
+    /// 同进程内 `test_runner` 的单测会调用 `set_stdout_to_stderr`（`src/test_runner.rs::run`），
+    /// 与本模块用例并行时可能改写 sink。故：仅在“全程 sink 仍是本用例设定状态”时接受结果，
+    /// 否则整段重跑（有界）。`lfz test` 的 setter 只会置 `Stdout` / `Stderr`、不会置回
+    /// `Capture`，因此场景结尾仍为 `Capture` 即证明期间未被改写。
+    fn retry_undisturbed(mut scenario: impl FnMut() -> Result<(), String>) {
+        let mut last = String::new();
+        for _ in 0..64 {
+            reset_sink();
+            match scenario() {
+                Ok(()) => return,
+                Err(e) => last = e,
+            }
+        }
+        panic!("sink 用例持续被同进程其它用例改写：{last}");
+    }
+
     #[test]
     fn print_eprint_return_nil() {
+        let _g = sink_guard();
+        reset_sink();
         assert_eq!(ok("print", &[s("a"), i(1)]).to_string(), "nil");
         assert_eq!(ok("print", &[]).to_string(), "nil");
         assert_eq!(ok("eprint", &[s("e")]).to_string(), "nil");
         assert_eq!(ok("eprint", &[]).to_string(), "nil");
+    }
+
+    #[test]
+    fn capture_collects_print_lines_only() {
+        let _g = sink_guard();
+        retry_undisturbed(|| {
+            set_stdout_capture(true);
+            ok("print", &[s("a"), i(1)]);
+            ok("print", &[]);
+            // `eprint` 恒走 stderr；`;` 调试日志在 `--json` 语义下也走 stderr —— 均不进捕获缓冲。
+            ok("eprint", &[s("e")]);
+            write_debug("f.(top).x: 1\n", Span::START).unwrap();
+            let bytes = take_captured_stdout();
+            if stdout_sink() != StdoutSink::Capture {
+                return Err("捕获期间 sink 被并发改写".to_string());
+            }
+            if bytes != b"a 1\n\n" {
+                return Err(format!("捕获内容不符（应只含 print 行）：{bytes:?}"));
+            }
+            // 取走即清空：第二次返回空。
+            if !take_captured_stdout().is_empty() {
+                return Err("`take_captured_stdout` 未清空缓冲".to_string());
+            }
+            Ok(())
+        });
+    }
+
+    #[test]
+    fn capture_and_stderr_targets_are_mutually_exclusive() {
+        let _g = sink_guard();
+        retry_undisturbed(|| {
+            if stdout_sink() != StdoutSink::Stdout {
+                return Err("默认 sink 应为 stdout".to_string());
+            }
+            set_stdout_capture(true);
+            if stdout_sink() != StdoutSink::Capture {
+                return Err("capture(true) 未生效".to_string());
+            }
+            ok("print", &[s("cap")]);
+            // `set_stdout_to_stderr(true)` 覆盖 capture：此后的 `print` 不再进缓冲。
+            set_stdout_to_stderr(true);
+            if stdout_sink() != StdoutSink::Stderr {
+                return Err("stderr(true) 未覆盖 capture".to_string());
+            }
+            ok("print", &[s("err")]);
+            let got = take_captured_stdout();
+            if got != b"cap\n" {
+                return Err(format!("stderr 态仍写入缓冲 / 丢行：{got:?}"));
+            }
+            // 再开 capture 覆盖 stderr：`print` 回到缓冲。
+            set_stdout_capture(true);
+            ok("print", &[s("cap2")]);
+            let got = take_captured_stdout();
+            if stdout_sink() != StdoutSink::Capture {
+                return Err("capture(true) 未覆盖 stderr".to_string());
+            }
+            if got != b"cap2\n" {
+                return Err(format!("capture 覆盖后未收行：{got:?}"));
+            }
+            // 关闭 capture → 回默认 stdout。
+            set_stdout_capture(false);
+            if stdout_sink() != StdoutSink::Stdout {
+                return Err("capture(false) 未回到默认 stdout".to_string());
+            }
+            ok("print", &[s("out")]);
+            if !take_captured_stdout().is_empty() {
+                return Err("capture 关闭后仍进缓冲".to_string());
+            }
+            Ok(())
+        });
+    }
+
+    #[test]
+    fn capture_routes_debug_logs_and_input_prompt_to_stderr() {
+        let _g = sink_guard();
+        retry_undisturbed(|| {
+            if prompt_goes_to_stderr() {
+                return Err("默认：`input` 提示应写 stdout".to_string());
+            }
+            set_stdout_to_stderr(true);
+            if !prompt_goes_to_stderr() {
+                return Err("`--json`：提示应与 print 同去 stderr".to_string());
+            }
+            set_stdout_capture(true);
+            if !prompt_goes_to_stderr() {
+                return Err("捕获模式：提示不走缓冲、应写 stderr".to_string());
+            }
+            // `;` 调试日志同 `--json` 语义（§31）：stderr，不进缓冲。
+            write_debug("g.(top).y: 2\n", Span::START).unwrap();
+            let bytes = take_captured_stdout();
+            if stdout_sink() != StdoutSink::Capture {
+                return Err("捕获期间 sink 被并发改写".to_string());
+            }
+            if !bytes.is_empty() {
+                return Err(format!("调试日志进了捕获缓冲：{bytes:?}"));
+            }
+            Ok(())
+        });
     }
 
     #[test]

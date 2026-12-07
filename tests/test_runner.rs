@@ -362,3 +362,134 @@ fn invalid_or_empty_suite_does_not_prepare_temp() {
         assert!(!d.path().join("Temp").exists());
     }
 }
+
+// ---------------------------------------------------------------------------
+// V2 缺陷修复：capture-child 三态捕获（`expect.stdout` / `expect.stderr` / `expect.msg_contains`）
+//
+// 程序 `print` 在 capture-child 子进程里进进程内缓冲，经 `stdout_hex` 交给父进程；
+// `eprint` / `;` 调试日志 / check 警告走子进程真 stderr。以下用例覆盖评审的两个方向
+// （防假通过 / 防假失败）与新增的两个期望字段。
+// ---------------------------------------------------------------------------
+
+/// 在临时目录的 `tests/` 下放夹具与清单，运行 `lfz test`。
+fn manifest_suite(cases: &[(&str, &str)], manifest: &str) -> TempDir {
+    let d = TempDir::new();
+    for (rel, body) in cases {
+        d.file(&format!("tests/{rel}"), body);
+    }
+    d.file("tests/cases.json", manifest);
+    d
+}
+
+/// 方向 A（防假通过）：程序只有 `eprint("golden")`，`expect.stdout` 必须判 FAIL——
+/// 真 stderr 不再被当作逻辑 stdout。
+#[test]
+fn capture_child_eprint_only_never_satisfies_stdout_expectation() {
+    let d = manifest_suite(
+        &[("fixtures/eprint_only.lfz", "#42\neprint(\"golden\")\n")],
+        r#"{ "cases": [ { "path": "fixtures/eprint_only.lfz", "expect": { "stdout": "golden\n" } } ] }"#,
+    );
+    let r = run_in(d.path(), &["test", "--json"]);
+    assert_eq!(r.code, 1, "stdout={} stderr={}", r.stdout, r.stderr);
+    assert!(r.stdout.contains(r#""verdict":"FAIL""#), "stdout={}", r.stdout);
+    assert!(r.stdout.contains(r#""failed":1"#), "stdout={}", r.stdout);
+    assert!(r.stdout.contains(r#""errored":0"#), "stdout={}", r.stdout);
+    assert!(!r.stdout.contains("stdout_hex"), "内部字段不得泄漏：{}", r.stdout);
+}
+
+/// 方向 B（防假失败）：`print("golden")` + `eprint("diagnostic")`，`expect.stdout` 必须判 PASS——
+/// 真 stderr 的噪声不得污染 stdout 比较。
+#[test]
+fn capture_child_print_with_eprint_noise_still_passes() {
+    let d = manifest_suite(
+        &[(
+            "fixtures/print_noise.lfz",
+            "#42\nprint(\"golden\")\neprint(\"diagnostic\")\n",
+        )],
+        r#"{ "cases": [ { "path": "fixtures/print_noise.lfz", "expect": { "stdout": "golden\n" } } ] }"#,
+    );
+    let r = run_in(d.path(), &["test"]);
+    assert_eq!(r.code, 0, "stdout={} stderr={}", r.stdout, r.stderr);
+    assert!(r.stdout.contains("PASS"), "stdout={}", r.stdout);
+    assert!(r.stdout.contains("通过 1，失败 0，错误 0"), "stdout={}", r.stdout);
+    // 父 runner 的 JSON 仍为单行，且不含内部 `stdout_hex`。
+    let j = run_in(d.path(), &["test", "--json"]);
+    assert_eq!(j.code, 0, "stdout={} stderr={}", j.stdout, j.stderr);
+    assert_eq!(j.stdout.lines().count(), 1, "stdout={}", j.stdout);
+    assert!(j.stdout.contains(r#""verdict":"PASS""#), "stdout={}", j.stdout);
+    assert!(!j.stdout.contains("stdout_hex"), "内部字段不得泄漏：{}", j.stdout);
+}
+
+/// `expect.stderr` 命中：`;` 调试日志走子进程真 stderr，逐字节匹配。
+#[test]
+fn expect_stderr_matches_debug_log() {
+    let d = manifest_suite(
+        &[("fixtures/debug_log.lfz", "#42\n;\nlet z = 1\n;\n")],
+        r#"{ "cases": [ { "path": "fixtures/debug_log.lfz", "expect": { "stderr": "debug_log.lfz.(top).z: 1\n" } } ] }"#,
+    );
+    let r = run_in(d.path(), &["test"]);
+    assert_eq!(r.code, 0, "stdout={} stderr={}", r.stdout, r.stderr);
+    assert!(r.stdout.contains("PASS"), "stdout={}", r.stdout);
+}
+
+/// `expect.stderr` 不匹配：首个差异偏移指向值字节，判 FAIL 且计入 failed。
+#[test]
+fn expect_stderr_mismatch_is_fail_not_error() {
+    let d = manifest_suite(
+        &[("fixtures/debug_log.lfz", "#42\n;\nlet z = 1\n;\n")],
+        r#"{ "cases": [ { "path": "fixtures/debug_log.lfz", "expect": { "stderr": "debug_log.lfz.(top).z: 2\n" } } ] }"#,
+    );
+    let r = run_in(d.path(), &["test"]);
+    assert_eq!(r.code, 1, "stdout={} stderr={}", r.stdout, r.stderr);
+    assert!(r.stdout.contains("FAIL"), "stdout={}", r.stdout);
+    assert!(r.stdout.contains("stderr 不匹配"), "stdout={}", r.stdout);
+    assert!(r.stdout.contains("首个差异：字节偏移 23"), "stdout={}", r.stdout);
+    assert!(r.stdout.contains("通过 0，失败 1，错误 0"), "stdout={}", r.stdout);
+
+    let j = run_in(d.path(), &["test", "--json"]);
+    assert_eq!(j.code, 1, "stdout={}", j.stdout);
+    assert!(j.stdout.contains(r#""stderr_diff":{"offset":23"#), "stdout={}", j.stdout);
+    assert!(j.stdout.contains(r#""errored":0"#), "stdout={}", j.stdout);
+}
+
+/// `expect.msg_contains` 命中：`expect.error` 类 + 错误原因子串双核对。
+#[test]
+fn expect_msg_contains_hit_passes() {
+    let d = manifest_suite(
+        &[("fixtures/divzero.lfz", "#42\n1 / 0\n")],
+        r#"{ "cases": [ { "path": "fixtures/divzero.lfz", "expect": { "error": "ZeroDivisionError", "msg_contains": "除以零" } } ] }"#,
+    );
+    let r = run_in(d.path(), &["test"]);
+    assert_eq!(r.code, 0, "stdout={} stderr={}", r.stdout, r.stderr);
+    assert!(r.stdout.contains("PASS"), "stdout={}", r.stdout);
+}
+
+/// `expect.msg_contains` 未命中：类名匹配但原因不符 → FAIL（不是 ERROR）。
+#[test]
+fn expect_msg_contains_miss_is_fail() {
+    let d = manifest_suite(
+        &[("fixtures/divzero.lfz", "#42\n1 / 0\n")],
+        r#"{ "cases": [ { "path": "fixtures/divzero.lfz", "expect": { "error": "ZeroDivisionError", "msg_contains": "不存在的错误原因" } } ] }"#,
+    );
+    let r = run_in(d.path(), &["test"]);
+    assert_eq!(r.code, 1, "stdout={} stderr={}", r.stdout, r.stderr);
+    assert!(r.stdout.contains("FAIL"), "stdout={}", r.stdout);
+    assert!(r.stdout.contains("通过 0，失败 1，错误 0"), "stdout={}", r.stdout);
+}
+
+/// 未声明 `expect.error` 的 `msg_contains` → 清单非法（exit 2），不执行任何用例。
+#[test]
+fn msg_contains_without_expect_error_is_manifest_error() {
+    let d = manifest_suite(
+        &[("fixtures/divzero.lfz", "#42\n1 / 0\n")],
+        r#"{ "cases": [ { "path": "fixtures/divzero.lfz", "expect": { "msg_contains": "除以零" } } ] }"#,
+    );
+    let r = run_in(d.path(), &["test"]);
+    assert_eq!(r.code, 2, "stdout={} stderr={}", r.stdout, r.stderr);
+    assert!(r.stdout.is_empty(), "stdout={}", r.stdout);
+    assert!(
+        r.stderr.contains("'expect.msg_contains' 必须与 'expect.error' 同时声明"),
+        "stderr={}",
+        r.stderr
+    );
+}

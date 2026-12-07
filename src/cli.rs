@@ -74,7 +74,7 @@ LFZ 解释器
   lfz check FILE       只检查文件语法，不执行 LFZ 程序
   lfz check -e CODE    只检查直接代码；check - 从 stdin 检查源码
   lfz test [路径...]   运行黑盒测试（默认发现 tests/**/*.lfz，排除 tests/fixtures）
-                       用例可在 cases.json 声明 expect.error / expect.stdout
+                       用例可在 cases.json 声明 expect.error / stdout / stderr / msg_contains
   lfz fmt FILE        保真格式化一个文件，结果写 stdout
   lfz repl [-- ARG...]  持久REPL，多行自动续读；:help/:reset/:quit
   lfz --help, -h       显示本帮助
