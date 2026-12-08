@@ -1141,3 +1141,52 @@
 - 边界：未改产品代码/spec/dist；未动 tag、未 merge main、未 force-push；未在项目外创建/修改文件。
 - 遗留（已写进 STATUS）：delivery-checklist v2.0.1 节 §B 第 8 行 PPT 数值（113,344/398,277/825/248）已过时，本轮未擅改，建议单独一条 `docs(reports)` 提交。
 - 阻塞：无。
+
+## [2026-12-08 00:10] 交付前清单调查 + .gitignore 精确规则（未 stage / 未 commit / 未 push）
+
+- 来源: team-lead 子会话任务书（发布前清单调查；用户已定：只推 `v2-language-identity`、不动 `main`、不强推；README 归 docs-writer；root `docs/slides` PPT 为用户已编辑版，严禁重新生成）
+- 起始状态: HEAD `9a6b82d`（`v2-language-identity`）；`git status --short` 23 项（多数为他人并发改动）；`git status --short -uall` 70 行
+- 调查对象（三个未跟踪大目录，均为本轮新增交付面）:
+  - `submission/` = 本仓库的**独立 clone**（嵌套 `.git`，7,538 文件 / 182.5 MB，内容同源重复）
+  - `SkillTest/` = 29 文件 / 37.2 MB（AG News 原始 CSV 28.11 MB、转换 JSONL 3.91 MB、5 份生成输出）
+  - `LFZ_VSCode_Plugin/` = 34 文件 / 1.4 MB（`node_modules` 1.36 MB + `lfz-language-0.1.0.vsix` 12.2 KB）
+- 产出: 只改 `.gitignore`（+34/−2，CRLF 一致，`git -c core.whitespace=cr-at-eol diff --check` exit 0）
+  - `submission/*` + `!submission/人类开发指南/{LFZ-开发指南.md,lfz-tutorial.html}`（PPT P21 路径依赖；实测该两文件在父仓库**与** submission clone 中均未被跟踪）
+  - `SkillTest/ag_news_train.csv`、`SkillTest/ag_news_12000.jsonl`、`SkillTest/ag_news_12000_out.*`（精确 7 个文件；不加宽规则）
+  - `LFZ_VSCode_Plugin/*.vsix`（`node_modules/` 由既有全局规则覆盖）
+- 证据: `git check-ignore -v --stdin`（UTF-8+LF pathspec 文件）逐项命中/未命中；`git ls-files -ci --exclude-standard` = 0（无已跟踪文件被误伤）；`git status --short -uall` 候选集合 = 22 SkillTest + 14 plugin 文件，合计约 91 KB
+- 关键发现: `git add -A` / `git add .` 会把 `submission/` 当嵌入仓库暂存为 **gitlink（mode 160000）**；已在 `.gitignore` 注释固化纪律并约定提交前 `git diff --cached --raw | findstr 160000` 复查
+- 决策: SkillTest `*_out.*`（含 `report.json` 1.1 KB）按「生成结果不入库」整体忽略，REAL_DATA_REPORT.md 保留 SHA/行数 + 重建脚本；如 team-lead 需 report.json 作证据锚点，加一行 negation 即可（已在报告中列为可选项）
+- 边界: 未 stage / 未 commit / 未 push；未删任何文件；未动 README、`docs/slides`、源码、测试、spec、dist；`git log -1` 仍为 `9a6b82d`
+- 阻塞: 无（候选提交范围待 team-lead 核验 + docs-writer README 完成后再授权）
+## [2026-12-08 00:40] submission/ 两文件入库可行性实证（临时 GIT_INDEX_FILE，未动主 index）
+
+- 来源: 用户追问——`.gitignore` 注释里写的 gitlink 警告是否意味着 `submission/人类开发指南/{LFZ-开发指南.md,lfz-tutorial.html}` 完全无法以 100644 入库；要求用临时 `GIT_INDEX_FILE` 验证，不改主 index、不 commit/push。
+- 方法: 4 个独立临时 index（`Temp/rm-test-index{,2..6}`，用后删除），`git read-tree HEAD` 起底；对照实验确保机制有效。
+- 结论 1（普通写法不可用）: `git add -- submission/人类开发指南/LFZ-开发指南.md` → **exit 0 且 index 无 entry（静默 no-op）**；`-f` 同样无效；负控 `submission/人类开发指南/NOPE-不存在.md` → `fatal: pathspec did not match` **exit 128**，证明不是 UTF-8 编码问题而是 nested repo 边界阻断；`git add -- submission` 只得到 gitlink `160000 9a6b82d…`（无 .gitmodules）。
+- 结论 2（低层引导可行）: `git hash-object -w --no-filters -- <f>` + `git update-index --add --cacheinfo 100644,<blob>,<path>` → 两条 **mode 100644** entry（blob `9bab6b04…`/`68973bd3…`）；随后 `git status` 仅 2 行 `A  …`、无 `?? submission/` 噪声；对同路径再 `git add` 幂等；`git add -A -n` **不再**指向 gitlink，只列尚未入库的另一文件。
+- 字节事实: 两文件纯 LF——`LFZ-开发指南.md` 8,769 B / 211 LF / SHA-256 `5E23D650…5866`；`lfz-tutorial.html` 86,076 B / 1,761 LF / SHA-256 `959001EE…9816`。`git check-attr -a` 两路径无属性 → autocrlf 检出会 LF→CRLF 漂移；要保真需 `.gitattributes` 加 `submission/人类开发指南/** -text`（待批准，第三条文件）。
+- 主仓库状态: HEAD `9a6b82d` 未变、`git diff --cached` = 0，验证全程未触碰主 index/ref。
+- 决策: 不擅自落地。向 team-lead 报三案：①低层引导 + `-text`（推荐，路径/PPT 零改动）；②纯忽略 + 清单注明本地交付；③移走 `submission/.git` 后普通 add（最干净但改变 clone 性质）。
+- 阻塞: 等 team-lead 选方案并批准是否改 `.gitattributes`。
+## [2026-12-08 00:52] 方案 A 执行中途暂停：两指南内链待改，已撤下预引导 index 记录
+
+- 来源: 用户指令（team-lead 定方案 A：`.gitattributes` 钉 `-text` + 低层引导两指南 100644；仅治理程序入库；绝不 `git add -A/.`），并在引导后追加「暂缓 stage/commit」。
+- 已完成并保留（未 stage）：`.gitattributes` 追加 `/submission/人类开发指南/** -text`（`git check-attr text` → `unset`；文件 CRLF 66 / 裸 LF 0）。
+- 已完成的引导: `git hash-object -w --no-filters --stdin-paths`（UTF-8+LF 路径文件）→ `9bab6b04…`/`68973bd3…`；`git update-index --add --index-info` → 两条 `100644` 成功（当时 `git status` 仅两行 `A`，无 gitlink 噪声）。
+- 暂停原因（用户发现的事实）: 两文件内链为 `../docs/…`（md 3/172/211、html 245/1578/1594/1595），只在完整本地 submission clone 成立；远程新 clone 仅两文件时 `submission/docs/` 不存在 → 断链。用户将改为根 `../../docs/`。
+- 我的处置: 用 `git update-index --index-info`（mode 0）撤下两条 entry → **staged 为空**、`submission/` 回到 `?? submission/`、两文件字节未动（86,076 / 8,769 B）；HEAD `9a6b82d` 未动；未 commit/push。
+- 恢复计划: 收到用户通知后 ① 复核新字节/SHA ② 重新 hash-object 引导两条 100644 ③ 按显式路径分批 stage（.gitignore/.gitattributes、skills、team、README+ai docs、slides 用户版、SkillTest 22、插件 14）④ 校验 `git diff --cached --check`、`--raw` 无 160000、`ls-files -s` 两指南 100644、清单与规模 ⑤ 交 team-lead 审查。
+- 边界: `.opencode/skills`、`docs/slides`（用户版）、README 等一律只 stage 原样、不改写不重生成。
+## [2026-12-08 01:15] 方案 A 落地：两指南 100644 引导 + 全量交付 review-staging（未 commit/push）
+
+- 来源: 用户/team-lead 指令（方案 A：`.gitattributes` 钉 `-text` + 低层引导；仅治理程序入库；显式 stage 全部合理交付；四项校验后回传审查；不 commit/push）。
+- 前置复核（用户改完内链后）: md 8,907 B / 211 LF / `F962B3AB…6E97`；html 86,094 B / 1,761 LF / `29399F34…366A`；7 个 `../../docs/…` 目标全部存在于仓库根；无单层 `../docs/`。
+- 引导: `git hash-object -w --no-filters --stdin-paths` → `cff83c8b…9a84`(md) / `638596da…70b1`(html)；`git update-index --add --index-info` → 两条 `100644`；`git cat-file blob` 回读 SHA-256 与工作区逐字节一致。
+- 分批 stage（全部显式路径，未用 `-A`/`.`）: ①`.gitignore`+`.gitattributes` ②`.opencode/skills/lfz-programming` ③`.opencode/team` ④`README.md`+`docs/guide/ai/*` ⑤`docs/slides/*`(用户版原样) ⑥`SkillTest` ⑦`LFZ_VSCode_Plugin` ⑧两指南（低层）。
+- 用户中途更正: ①`.gitattributes`/`.gitignore` 注释删去易失效的具体字节数/文件数；②从 index 撤下 5 个 `SkillTest/sample_output.*`（工作区保留），并新增忽略 `SkillTest/sample_output.*`、`SkillTest/demo_out.*`；③补 stage docs-writer 终版 README/STATUS/JOURNAL 与 `TEAM_BOARD.md`。
+- 结果: staged **65 路径 / 66 ops**（A43 M22 + 1 删除 `VERIFICATION.md`，相似度 75% 迁至 `docs/guide/ai/VERIFICATION-history.md`），合计 2,084,160 B；`git status --short` 65 行全为 staged、**0 行未暂存**。
+- 校验: `git diff --cached --check` exit 0；`ls-files -s`/`diff --cached --raw` 均无 `160000`；两指南 `100644`；禁入项扫描（AG News CSV/JSONL/out.*、sample_output.*、demo_out.*、*.vsix、Temp/、node_modules/、dist/）全 NONE。
+- ADR: 追加 `[2026-12-08 01:10]` 说明 SkillTest 正式交付为 `governance.lfz`、scheduler 仅 Temp 历史实验、既有 app-dev ADR 不改。
+- 遗留提示: `.gitattributes` L4 `/.opencode/skills/lfz-programming/VERIFICATION.md -text` 因文件删除已陈旧，建议后续单独提交删除该行（本轮未改内容行）。
+- 边界: 未 commit、未 push、未动 tag/main；`docs/slides` 用户版只原样入库、未重生成；未删除任何工作区文件。

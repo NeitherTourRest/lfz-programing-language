@@ -157,3 +157,19 @@
 - 决策: 当前/演示路径只用 dist；历史 Temp 路径保留但必须紧邻“已清理”说明；manifest 字段变更需同步引用 SHA。
 - 下一步: verifier 默认命令复跑；SKILL 的失效 Temp 证据引用转 ai-dx。
 - 阻塞: 无。
+
+## [2026-12-07 22:26] SkillTest 纯 LFZ 项目排期与关键路径分析器（436 有效行，15/15）
+- 来源: 用户明确指令（子会话），设计已批准；读 `SkillTest/DESIGN.md` 与 `IMPLEMENTATION_PLAN.md`，要求 RED→GREEN、LFZ/PowerShell 验证、不虚构结果。
+- 完成: ①按启动协议读 PROJECT_STATE/TEAM_BOARD/自身 STATUS 与 `lfz-programming` skill；②先写 `verify.lfz` 与 fixtures，在 `scheduler.lfz` 缺失时实跑得到 RED（exit 2，`IOError: 无法读取：SkillTest/scheduler.lfz`）；③用纯 LFZ 实现 `scheduler.lfz`：csvRead + 表头/字段校验、拓扑分层最早时间、无进展环检测（未处理子图可达自身，仅报环内）、逆拓扑 latest/slack、确定性关键路径、宽字符对齐表/时间线、JSON 写入；④GREEN：`check` 两份均 exit 0，`verify.lfz` **15/15 PASS**；⑤补默认 `schedule.json`、失败不新建 JSON、失败不覆盖哨兵 JSON 的 PowerShell 实测；⑥写 README（功能/运行/示例/JSON/结构/验证覆盖/行数/边界）。
+- 产出: `SkillTest/{scheduler.lfz,verify.lfz,sample.csv,README.md,fixtures/*.csv}`。行数实测 `scheduler.lfz` 总 519 / 有效 **436**；verify 总 197 / 有效 154。命令：`.\dist\lfz.exe check SkillTest\scheduler.lfz` → 0；`.\dist\lfz.exe check SkillTest\verify.lfz` → 0；`$exe=(Resolve-Path .\dist\lfz.exe).Path; .\dist\lfz.exe run SkillTest\verify.lfz --allow-process -- $exe` → 15 PASS / exit 0。样例：总工期 10、A -> C -> D -> E；多路径剩余任务全 critical、展示 S -> X -> Z；`cycle_local.csv` stderr = `AssertionError: 检测到循环依赖，涉及任务：B, C, D`（exit 2，E/F 未出现）。
+- 决策: 产品单文件、无宿主语言；`exec` 已在 2.0.1 实测可用（须 `--allow-process` + 绝对 exe），仅作端到端驱动；0 字节 CSV 先 `readFile` 判空（`csvRead` 会报“缺少标题记录”而非返回 `[]`）；表格 `oneLine` 清洗换行、JSON 保留原值；任务书限定目录/文件类型，未建 `DEV_RECORD.md`，开发记录落在 README 验证节与本记录。
+- 下一步: team-lead 复核；可交 verifier 独立复跑与 ppt-presenter 作演示素材；若需并入正式评分项 5，待确认是否补 `DEV_RECORD.md`。
+- 阻塞: 无。未改 `src/`、`tests/`、`docs/spec/`、`app/` 或其他交付物，未 commit。
+
+## [2026-12-07 22:24] 用户原样样例回归 + 时间线稳定排序修复（仍 15/15）
+- 来源: 用户/独立审核指出 `sample.csv` 不是原始示例，并要求 RED→GREEN、修 `renderTimeline` 复合 key 溢出、仅改负责文件。
+- 完成: ①先改 `verify.lfz` 的 sample 预期（A3/B2/C4/D2/E1；B EF5、C EF7、D ES7/EF9、E ES9/EF10、E deps=[D]、planned/in_progress、时间线 [0,3)/[9,10)）但保留旧 sample，实跑 RED-1：`sample/stdout-timeline-start 未找到 [[0,3)]`，exit 2（`Temp/sched-red-sample-*.txt`）；②把 `sample.csv` 改为用户原始数据后，sample 通过，但内嵌 `large_es.csv` 触发 RED-2：旧 `earliest_start * 100000 + i` 在 1e14 起点 `OverflowError`（`Temp/sched-red-sort-*.txt`）；③`renderTimeline` 改为 `sortBy((i) => tasks[i].earliest_start, range(n))`，LFZ 实测 sortBy 稳定（同 key 保持输入序），同 ES 保 CSV 顺序、大 ES 不溢出；④README 输入/交互表/JSON 换成实跑真实输出并补稳定排序/大 ES 说明；⑤GREEN：`check` 两份 0，`verify.lfz` 15/15 PASS exit 0（`Temp/sched-green-final.txt`）。
+- 产出: 修改 `SkillTest/{sample.csv,verify.lfz,scheduler.lfz,README.md}`；新增 `SkillTest/fixtures/large_es.csv`。scheduler 总 521/有效 436（行数要求不变）。sample 真实输出：总工期 10、A -> C -> D -> E；B 3-5 slack2；C 3-7；D 7-9；E 9-10。
+- 决策: 排序 key 只用 ES，依赖 sortBy 稳定性；不再用放大+索引复合整数，避免大 ES 溢出与任务数 >100000 时混叠。大 ES 回归内嵌 sample 场景，保持 15 组计数，不虚增。
+- 下一步: 交 team-lead/verifier 复核；若需正式 DEV_RECORD 由 team-lead 定。
+- 阻塞: 无。未改 DESIGN/IMPLEMENTATION_PLAN，未改 src/tests/spec/app，未 commit。

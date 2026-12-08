@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LFZ 教程（V2.0.1）</title>
+<style>
+  :root{
+    --green:#4caf50;
+    --green-dark:#388e3c;
+    --green-deep:#1b5e20;
+    --green-light:#e8f5e9;
+    --ink:#2f3b45;
+    --muted:#7f8c8d;
+    --border:#e3e8ec;
+    --sidebar:#fafbfc;
+    --code:#23272e;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Arial,sans-serif;
+    color:var(--ink);
+    background:#fff;
+    font-size:15px;
+    line-height:1.8;
+  }
+  a{color:#2e7d32;text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:60;
+    background:var(--green);
+    box-shadow:0 2px 6px rgba(0,0,0,.16);
+  }
+  .topbar-inner{
+    max-width:1280px;margin:0 auto;height:56px;padding:0 16px;
+    display:flex;align-items:center;gap:14px;
+  }
+  .brand{color:#fff;font-size:20px;font-weight:700;white-space:nowrap}
+  .brand span{font-size:12px;font-weight:400;opacity:.85;margin-left:6px}
+  .ver{
+    color:#fff;font-size:12px;border:1px solid rgba(255,255,255,.55);
+    background:rgba(255,255,255,.15);border-radius:12px;padding:1px 9px;white-space:nowrap;
+  }
+  .topbar .spacer{flex:1}
+  .topbar .tlink{color:#fff;font-size:13px;opacity:.95;white-space:nowrap}
+  @media(max-width:760px){.topbar .tlink{display:none}}
+
+  /* ---------- 布局 ---------- */
+  .layout{
+    max-width:1280px;margin:0 auto;
+    display:grid;grid-template-columns:258px minmax(0,1fr);
+  }
+  .sidebar{
+    position:sticky;top:56px;align-self:start;
+    max-height:calc(100vh - 56px);overflow:auto;
+    background:var(--sidebar);border-right:1px solid var(--border);
+    padding:12px 0 44px;
+  }
+  .filter{padding:4px 14px 12px}
+  .filter input{
+    width:100%;border:1px solid var(--border);border-radius:16px;
+    padding:6px 12px;font-size:13px;outline:none;color:#333;background:#fff;
+  }
+  .filter input:focus{border-color:var(--green)}
+  .nav-group{
+    padding:14px 18px 4px;font-size:12px;font-weight:700;
+    color:#95a5a6;letter-spacing:.08em;
+  }
+  .sidebar nav a{
+    display:block;padding:6px 18px;font-size:14px;color:#34495e;
+    border-left:3px solid transparent;line-height:1.5;
+  }
+  .sidebar nav a:hover{background:#eef7ef;text-decoration:none}
+  .sidebar nav a.active{
+    background:var(--green-light);border-left-color:var(--green);
+    color:var(--green-deep);font-weight:600;
+  }
+  .side-note{
+    margin:16px 14px 0;padding:10px 12px;background:#fff;
+    border:1px dashed #c8e6c9;border-radius:6px;font-size:12px;color:#607d8b;line-height:1.7;
+  }
+  .content{padding:26px 40px 72px;min-width:0}
+
+  /* ---------- 正文 ---------- */
+  .breadcrumb{font-size:13px;color:#95a5a6;margin-bottom:8px}
+  h1{font-size:31px;line-height:1.35;margin:4px 0 10px;font-weight:700;color:#263238}
+  .lead{font-size:16px;color:#455a64}
+  h2{
+    font-size:24px;line-height:1.4;margin:46px 0 16px;padding-bottom:8px;
+    border-bottom:2px solid var(--green-light);scroll-margin-top:70px;color:#263238;
+  }
+  h3{font-size:18px;margin:28px 0 10px;scroll-margin-top:70px;color:#37474f}
+  h4{font-size:15px;margin:20px 0 8px;color:#37474f}
+  p{margin:12px 0}
+  ul,ol{margin:10px 0 10px 24px;padding:0}
+  li{margin:5px 0}
+  strong{color:#263238}
+  code{
+    font-family:Consolas,"Courier New",monospace;font-size:.9em;
+    background:#f3f5f7;color:#c7254e;padding:1px 5px;border-radius:3px;
+    word-break:break-word;
+  }
+  kbd{
+    font-family:Consolas,monospace;font-size:12px;background:#fff;
+    border:1px solid #cfd8dc;border-bottom-width:2px;border-radius:3px;padding:0 5px;
+  }
+
+  /* ---------- 代码与运行结果 ---------- */
+  .demo{
+    margin:18px 0 24px;border:1px solid #dfe4e8;border-radius:7px;
+    overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04);
+  }
+  .demo-head{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:#2f3542;color:#b0bec5;padding:6px 10px 6px 14px;font-size:12px;
+  }
+  .demo-head .file{font-family:Consolas,monospace;color:#eceff1}
+  .demo-head .tag{background:var(--green);color:#fff;border-radius:10px;padding:0 8px;font-size:11px}
+  .demo-head .tag.err{background:#e53935}
+  .demo-head .copy{
+    margin-left:auto;border:1px solid #546e7a;background:transparent;color:#cfd8dc;
+    border-radius:4px;padding:2px 10px;font-size:12px;cursor:pointer;font-family:inherit;
+  }
+  .demo-head .copy:hover{background:#37474f;color:#fff}
+  pre.code{
+    margin:0;background:var(--code);color:#e6edf3;
+    padding:15px 18px;font-family:Consolas,"Courier New",monospace;
+    font-size:13.5px;line-height:1.68;overflow:auto;tab-size:4;
+  }
+  pre.code code{background:none;color:inherit;padding:0;border-radius:0;font-size:inherit;white-space:pre}
+  pre.code .kw{color:#c792ea}
+  pre.code .str{color:#c3e88d}
+  pre.code .num{color:#f78c6c}
+  pre.code .cm{color:#7f8c99;font-style:italic}
+  pre.code .hdr{color:#ffcb6b;font-weight:700}
+  .run-head{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:#f1f8e9;border-left:4px solid var(--green);
+    padding:5px 12px;font-size:12px;color:#33691e;font-weight:700;
+  }
+  .run-head .cmd{
+    font-family:Consolas,monospace;font-weight:400;color:#607d8b;font-size:12px;
+    overflow-wrap:anywhere;
+  }
+  .run-head .exit{
+    margin-left:auto;background:#e8f5e9;border:1px solid #c8e6c9;color:#2e7d32;
+    border-radius:10px;padding:0 8px;font-weight:600;font-size:11px;
+  }
+  pre.result{
+    margin:0;background:#fbfcfd;border-left:4px solid #a5d6a7;
+    color:#263238;padding:13px 18px;font-family:Consolas,"Courier New",monospace;
+    font-size:13.5px;line-height:1.68;overflow:auto;white-space:pre;
+  }
+  pre.result code{background:none;color:inherit;padding:0;font-size:inherit}
+  .demo.error .run-head{background:#ffebee;border-left-color:#e53935;color:#b71c1c}
+  .demo.error .run-head .exit{background:#ffcdd2;border-color:#ef9a9a;color:#b71c1c}
+  .demo.error pre.result{background:#fff8f8;border-left-color:#ef9a9a}
+  .demo .note{
+    font-size:12px;color:#78909c;padding:6px 12px;background:#fcfdfe;
+    border-top:1px dashed #eceff1;
+  }
+  .demo .stdin{
+    background:#f7f9fb;border-left:4px solid #90a4ae;padding:10px 18px;
+    font-family:Consolas,monospace;font-size:13px;color:#455a64;white-space:pre;overflow:auto;
+  }
+  .stdin-head{
+    background:#eceff1;border-left:4px solid #90a4ae;padding:4px 12px;
+    font-size:12px;font-weight:600;color:#546e7a;
+  }
+
+  /* ---------- 提示框 / 表格 ---------- */
+  .tip,.warn,.danger{
+    border-radius:6px;padding:11px 16px;margin:16px 0;font-size:14px;
+    border-left:4px solid;
+  }
+  .tip{background:var(--green-light);border-color:#66bb6a}
+  .warn{background:#fff8e1;border-color:#ffb300}
+  .danger{background:#ffebee;border-color:#e53935}
+  .tip strong,.warn strong,.danger strong{display:block;margin-bottom:3px}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px}
+  th,td{border:1px solid var(--border);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:#f5f7f8;font-weight:600;color:#37474f}
+  tr:nth-child(even) td{background:#fbfcfd}
+  td code{white-space:nowrap}
+  .table-wrap{overflow-x:auto}
+  .chips{margin:12px 0 4px}
+  .chip{
+    display:inline-block;background:var(--green-light);border:1px solid #c8e6c9;
+    color:var(--green-deep);border-radius:14px;padding:3px 12px;margin:0 8px 8px 0;
+    font-size:13px;font-weight:600;
+  }
+
+  /* ---------- 上下页 ---------- */
+  .pager{
+    display:flex;gap:14px;margin-top:44px;padding-top:18px;border-top:1px dashed #dfe4e8;
+  }
+  .pager a{
+    flex:1;display:block;padding:10px 14px;border:1px solid var(--border);
+    border-radius:6px;background:#fafbfc;font-size:14px;
+  }
+  .pager a:hover{border-color:var(--green);text-decoration:none;background:#f4faf4}
+  .pager .next{text-align:right}
+  .pager .dir{display:block;font-size:11px;color:#90a4ae;letter-spacing:.06em}
+
+  footer{
+    background:#263238;color:#b0bec5;text-align:center;
+    padding:22px 16px;font-size:13px;line-height:1.9;
+  }
+  footer code{background:#37474f;color:#cfd8dc}
+  footer a{color:#a5d6a7}
+
+  .meta{
+    font-size:12px;color:#78909c;margin:8px 0 0;
+  }
+
+  @media(max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .sidebar{
+      position:static;max-height:none;border-right:0;border-bottom:1px solid var(--border);
+      padding-bottom:6px;
+    }
+    .sidebar nav{display:flex;flex-wrap:wrap;gap:2px;padding:0 8px}
+    .sidebar nav a{border-left:0;border-bottom:3px solid transparent;padding:6px 10px;font-size:13px}
+    .sidebar nav a.active{border-left:0;border-bottom-color:var(--green)}
+    .nav-group{display:none}
+    .filter,.side-note{display:none}
+    .content{padding:18px 16px 56px}
+    h1{font-size:26px}
+    h2{font-size:21px}
+  }
+</style>
+</head>
+<body id="top">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">LFZ 教程<span>跟着例子学</span></div>
+    <span class="ver">V2.0.1</span>
+    <div class="spacer"></div>
+    <a class="tlink" href="LFZ-开发指南.md">开发者指南</a>
+    <a class="tlink" href="../../docs/spec/syntax.md">语法规范</a>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="filter"><input id="navFilter" type="search" placeholder="过滤章节，例如：管道 / 枚举"></div>
+    <nav id="toc"><div class="nav-group">入门</div>
+    <a href="#c1">1. LFZ 是什么</a>
+    <div class="nav-group">语言基础</div>
+    <a href="#c2">2. 变量与类型</a>
+    <a href="#c3">3. 数组与 struct</a>
+    <a href="#c4">4. 运算符与表达式</a>
+    <a href="#c5">5. 流程控制</a>
+    <div class="nav-group">函数与数据流</div>
+    <a href="#c6">6. 函数</a>
+    <a href="#c7">7. 管道与高阶函数</a>
+    <a href="#c8">8. 枚举、命名实参与调试范围</a>
+    <div class="nav-group">实战与排错</div>
+    <a href="#c9">9. 错误处理</a>
+    <a href="#c10">10. 数据：JSON / CSV / 文件 / argv</a>
+    <a href="#c11">11. 内置函数速查</a>
+    <a href="#c12">12. 常见陷阱与 FAQ</a></nav>
+    <div class="side-note">
+      语法以 <code>docs/spec/</code> 为准。<br>
+      全部实例在 <code>dist\lfz.exe</code>（SHA-256 <code>E53AB450…49D2</code>）上跑过。
+    </div>
+  </aside>
+
+  <main class="content">
+    <div class="breadcrumb">首页 &gt; LFZ 教程</div>
+    <h1>LFZ 教程</h1>
+    <p class="lead">
+      跟着例子学 LFZ。这一页有 42 段代码，每段都能直接复制运行，下面贴的结果就是真实输出。
+    </p>
+    <div class="chips">
+      <span class="chip">写完直接运行</span>
+      <span class="chip">变量不用声明类型</span>
+      <span class="chip">函数也能当值传</span>
+      <span class="chip">不会自动转换类型</span>
+    </div>
+    <div class="tip">
+      <strong>怎么用这一页</strong>
+      从第 1 章往下读。每章先讲这是什么、怎么写，再给例子。
+      只想查函数，直接跳到 <a href="#c11">第 11 章</a>。
+    </div>
+    <p class="meta">
+      版本：LFZ V2.0.1（<code>lfz --version</code> 输出 <code>lfz 2.0.1</code>）·
+      语法见 <code>docs/spec/</code> ·
+      2026-12-07 生成 ·
+      示例在 <code>dist\lfz.exe</code>（SHA E53AB450…）上跑过。
+    </p>
+
+<!-- ==================== 第 1 章 ==================== -->
+<section id="c1" data-title="LFZ 是什么">
+  <h2>1. LFZ 是什么</h2>
+  <p>
+    LFZ 是脚本语言。源码存成 <code>.lfz</code>，用 <code>lfz run</code> 执行，不用编译。
+  </p>
+
+  <h3>1.1 第一行必须是 <code>#42</code></h3>
+  <p>
+    <code>.lfz</code> 文件第一行必须是 <code>#42</code>，后面跟一个换行。
+    写成 <code># 42</code>、<code>#43</code> 或前面留空行，都会报 <code>CosmosAnswerError: 你忘记了宇宙的答案</code>。
+    这条规则只看扩展名：REPL、stdin、<code>lfz -e</code> 和非 <code>.lfz</code> 文件都不检查。
+  </p>
+  <div class="demo" data-ex="hello">
+<div class="demo-head"><span class="file">hello.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+print("Hello, LFZ!")</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run hello.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>Hello, LFZ!</code></pre>
+</div>
+  <div class="demo error" data-ex="no_header">
+<div class="demo-head"><span class="file">no_header.lfz</span><span class="tag err">预期错误</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>print("没有 #42")</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run no_header.lfz</span><span class="exit">exit 2</span></div>
+<pre class="result"><code>File "no_header.lfz", line 1
+CosmosAnswerError: 你忘记了宇宙的答案</code></pre>
+</div>
+
+  <h3>1.2 安装与常用命令</h3>
+  <p>
+    仓库里带了 <code>dist\lfz.exe</code>（Windows），可以直接用；自己构建就在根目录跑 <code>cargo build --release</code>。
+    下面的命令简写成 <code>lfz</code>，<code>dist</code> 不在 <code>PATH</code> 里就写 <code>.\dist\lfz.exe</code>。
+    PowerShell 可以这样加：<code>$env:PATH = "$PWD\dist;$env:PATH"</code>。
+  </p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>命令</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><code>lfz run hello.lfz</code></td><td>运行脚本，路径随意</td></tr>
+      <tr><td><code>lfz hello.lfz</code></td><td>等价 <code>lfz run</code>，文件要以 <code>.lfz</code> 结尾</td></tr>
+      <tr><td><code>lfz -e 'print(1 + 2)'</code></td><td>直接运行一段代码，不用 <code>#42</code></td></tr>
+      <tr><td><code>lfz check hello.lfz</code></td><td>只查语法，不执行，也不做文件读写</td></tr>
+      <tr><td><code>lfz repl</code></td><td>REPL，支持多行；<code>:help</code> / <code>:reset</code> / <code>:quit</code></td></tr>
+      <tr><td><code>lfz test</code></td><td>跑黑盒测试（找 <code>tests/**/*.lfz</code>，跳过 fixtures）</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="demo" data-ex="repl">
+<div class="demo-head"><span class="file">终端</span><span class="tag">命令</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>lfz repl</code></pre>
+<div class="stdin-head">stdin（管道输入）</div>
+<div class="stdin">1 + 2
+let x = 10
+x * 2
+:quit</div>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz repl</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>3
+20</code></pre>
+<div class="note">管道输入，不打印提示符</div>
+</div>
+  <p>
+    管道输入时不打印 <code>&gt;&gt;&gt;</code>；真实终端里每行前会有，多行时是 <code>...&gt;</code>。
+  </p>
+  <div class="demo">
+<div class="demo-head"><span class="file">bad_syntax.lfz</span><span class="tag">输入文件</span><button class="copy" type="button">复制</button></div>
+<pre class="code plain"><code>#42
+let x =
+</code></pre>
+<div class="note">该文件与脚本放在同一工作目录；相对路径按进程当前工作目录解析。</div>
+<div class="note">⚠ 输入末尾需含换行（本页「复制」已包含末尾 LF）；手工另存时请确保文件以 LF 结尾，否则 <code>lfz check</code> 的报错文案会不同。</div>
+</div>
+  <div class="demo error" data-ex="check_bad">
+<div class="demo-head"><span class="file">终端</span><span class="tag err">预期错误</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>lfz check bad_syntax.lfz</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz check bad_syntax.lfz</span><span class="exit">exit 2</span></div>
+<pre class="result"><code>  File "bad_syntax.lfz", line 2
+    let x =
+           ^
+SyntaxError: 表达式未结束：行尾不能终止表达式；请用括号跨行</code></pre>
+</div>
+  <div class="tip">
+    <strong><code>check</code> 通过不等于能运行</strong>
+    <code>lfz check</code> 只检查语法。名字写错、类型不对、文件不存在，都要等 <code>run</code> 才报。
+  </div>
+<div class="pager"><a class="next" href="#c2"><span class="dir">下一节</span>2. 变量与类型</a></div>
+</section>
+
+<!-- ==================== 第 2 章 ==================== -->
+<section id="c2" data-title="变量与类型">
+  <h2>2. 变量与类型</h2>
+  <h3>2.1 <code>let</code> 与 <code>var</code></h3>
+  <p>
+    <code>let</code> 变量不能再赋值，<code>var</code> 的可以。<code>let</code> 只锁重新赋值，不锁内容：
+    <code>xs[0] = 9</code>、<code>s.k = v</code> 照样可以。<code>+=</code> 用在变量名上要求 <code>var</code>，用在元素或字段上不受限制。
+  </p>
+  <div class="demo" data-ex="vars">
+<div class="demo-head"><span class="file">vars.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let name = "LFZ"
+var count = 0
+count = count + 1
+count += 2
+print("${name} v${count}")
+print(type(count), type(3.14), type(name), type(true), type(nil))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run vars.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>LFZ v3
+int float string bool nil</code></pre>
+</div>
+  <div class="demo error" data-ex="let_rebind">
+<div class="demo-head"><span class="file">let_rebind.lfz</span><span class="tag err">预期错误</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let x = 1
+x = 2</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run let_rebind.lfz</span><span class="exit">exit 2</span></div>
+<pre class="result"><code>Traceback (most recent call last):
+  File "let_rebind.lfz", line 3, in &lt;module&gt;
+    x = 2
+    ^
+TypeError: 不能重新赋值 let 变量 'x'；let 只锁重绑定，不锁内容</code></pre>
+</div>
+
+  <h3>2.2 五种基础类型</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>类型名（<code>type()</code>）</th><th>字面量</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>int</code></td><td><code>42</code>、<code>0x2a</code>、<code>1_000</code></td><td>64 位有符号整数；字面量越界报 <code>SyntaxError</code>，运算越界报 <code>OverflowError</code></td></tr>
+      <tr><td><code>float</code></td><td><code>3.14</code>、<code>1e10</code></td><td>64 位浮点数；<code>.5</code> 不合法</td></tr>
+      <tr><td><code>string</code></td><td><code>"你好"</code></td><td>不可变 UTF-8 字符串，支持 <code>${}</code> 插值</td></tr>
+      <tr><td><code>bool</code></td><td><code>true</code> / <code>false</code></td><td>条件必须用它</td></tr>
+      <tr><td><code>nil</code></td><td><code>nil</code></td><td>没有值，<code>print</code> 出来是 <code>nil</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>
+    还有 <code>array</code>、<code>struct</code>、<code>enum</code> 和 <code>function</code>，后面几章讲。
+    <code>type(x)</code> 返回类型名的字符串。
+  </p>
+
+  <h3>2.3 不会自动转换类型</h3>
+  <p>
+    <code>0</code>、<code>""</code>、<code>nil</code> 都不算假，数字也不会自动变字符串。
+    <code>if</code> / <code>while</code> 的条件必须是 <code>bool</code>；<code>"n=" + 5</code> 报 <code>TypeError</code>，要写 <code>str(5)</code>。
+    唯一的自动转换是 <code>int → float</code>（<code>1 + 2.5</code> 得到 <code>3.5</code>）。
+  </p>
+  <div class="demo error" data-ex="cond_int">
+<div class="demo-head"><span class="file">cond_int.lfz</span><span class="tag err">预期错误</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let n = 1
+if n {
+    print("yes")
+}</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run cond_int.lfz</span><span class="exit">exit 2</span></div>
+<pre class="result"><code>Traceback (most recent call last):
+  File "cond_int.lfz", line 3, in &lt;module&gt;
+    if n {
+    ^
+TypeError: 条件必须是 bool，得到 int</code></pre>
+</div>
+
+  <h3>2.4 整数溢出会报错</h3>
+  <p>
+    整数是 64 位有符号数。溢出不回绕，也不会变成浮点，直接报 <code>OverflowError</code>。
+  </p>
+  <div class="demo error" data-ex="i64_overflow">
+<div class="demo-head"><span class="file">i64_overflow.lfz</span><span class="tag err">预期错误</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let big = 9223372036854775807
+print(big + 1)</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run i64_overflow.lfz</span><span class="exit">exit 2</span></div>
+<pre class="result"><code>Traceback (most recent call last):
+  File "i64_overflow.lfz", line 3, in &lt;module&gt;
+    print(big + 1)
+          ^
+OverflowError: 整数溢出：结果超出 i64 范围</code></pre>
+</div>
+<div class="pager"><a class="prev" href="#c1"><span class="dir">上一节</span>1. LFZ 是什么</a><a class="next" href="#c3"><span class="dir">下一节</span>3. 数组与 struct</a></div>
+</section>
+
+<!-- ==================== 第 3 章 ==================== -->
+<section id="c3" data-title="数组与 struct">
+  <h2>3. 数组与 struct</h2>
+  <h3>3.1 数组：有序，引用语义</h3>
+  <p>
+    数组写成 <code>[1, 2, 3]</code>，逗号必须有。
+    数组存的是引用：<code>let b = a</code> 之后，<code>a</code> 和 <code>b</code> 是同一份数据，改一个会影响别处。
+    <code>push</code>、<code>pop</code>、<code>sort</code> 返回新数组，不改原数组。
+  </p>
+  <div class="demo" data-ex="array_ref">
+<div class="demo-head"><span class="file">array_ref.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let a = [1, 2, 3]
+let b = a
+b[0] = 9
+print(a)
+print(b)
+print(a == b)</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run array_ref.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>[9, 2, 3]
+[9, 2, 3]
+true</code></pre>
+<div class="note">改 b，a 也跟着变</div>
+</div>
+
+  <h3>3.2 struct 的两种取法</h3>
+  <p>
+    复合类型只有两种：有序的 <code>array</code> 和键值的 <code>struct</code>。
+    <code>struct</code> 用 <code>p.x</code> 像对象，用 <code>p["x"]</code> 像字典，读写的是同一个字段。
+    <code>class</code> 这种保留字只能写成 <code>["class"]</code>。
+  </p>
+  <div class="demo" data-ex="struct_faces">
+<div class="demo-head"><span class="file">struct_faces.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+struct Point { x: 0, y: 0 }
+let p = Point { x: 3, y: 4 }
+print(p.x, p["y"])
+p["x"] = 10
+print(p)
+print(keys(p))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run struct_faces.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>3 4
+{x: 10, y: 4}
+["x", "y"]</code></pre>
+<div class="note">两种写法是同一回事</div>
+</div>
+  <p>
+    匿名结构体写 <code>{ name: "Alice", age: 20 }</code>；
+    具名结构体先声明 <code>struct Point { x: 0, y: 0 }</code>，再写 <code>Point { x: 3 }</code>，没给的字段用默认值。
+    方法就是字段里的函数：<code>fn area() =&gt; self.w * self.h</code>。
+  </p>
+  <div class="warn">
+    <strong>注意</strong>
+    <code>keys(s)</code> 按 UTF-8 字节序返回键；<code>len(s)</code> 只数数据字段，不算方法。
+    读不存在的字段报 <code>FieldError</code>，不会给 <code>nil</code>。
+  </div>
+  <div class="demo error" data-ex="struct_missing">
+<div class="demo-head"><span class="file">struct_missing.lfz</span><span class="tag err">预期错误</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let p = { x: 1 }
+print(p.y)</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run struct_missing.lfz</span><span class="exit">exit 2</span></div>
+<pre class="result"><code>Traceback (most recent call last):
+  File "struct_missing.lfz", line 3, in &lt;module&gt;
+    print(p.y)
+          ^
+FieldError: 结构体没有字段 'y'</code></pre>
+<div class="note">缺字段 -&gt; FieldError</div>
+</div>
+<div class="pager"><a class="prev" href="#c2"><span class="dir">上一节</span>2. 变量与类型</a><a class="next" href="#c4"><span class="dir">下一节</span>4. 运算符与表达式</a></div>
+</section>
+<!-- ==================== 第 4 章 ==================== -->
+<section id="c4" data-title="运算符与表达式">
+  <h2>4. 运算符与表达式</h2>
+  <h3>4.1 算术、比较、逻辑</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>类别</th><th>运算符</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>算术</td><td><code>+ - * / %</code></td><td><code>/</code> 总是返回 <code>float</code>（<code>7 / 2</code> → <code>3.5</code>）；要整数除法用 <code>div(a, b)</code>；<code>%</code> 和 Python 一样（<code>-7 % 3</code> → <code>2</code>）</td></tr>
+      <tr><td>字符串</td><td><code>+</code> <code>*</code></td><td><code>"ab" * 3</code> → <code>"ababab"</code>；两边都必须是 <code>string</code></td></tr>
+      <tr><td>比较</td><td><code>&lt; &lt;= &gt; &gt;=</code>、<code>== !=</code></td><td>返回 <code>bool</code>；<code>2 == 2.0</code> 是 <code>true</code>（按数值比）</td></tr>
+      <tr><td>逻辑</td><td><code>&amp;&amp;</code> <code>||</code> <code>!</code></td><td>短路求值，两边都必须是 <code>bool</code></td></tr>
+      <tr><td>一元</td><td><code>-</code></td><td>取负；<code>-9223372036854775808</code> 是合法的 i64 最小值</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="demo" data-ex="operators">
+<div class="demo-head"><span class="file">operators.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+print(7 / 2, div(7, 2), -7 % 3)
+print(2 + 3 * 4, (2 + 3) * 4)
+print(1 + 2.5)
+print("ab" * 3)
+print(3 &gt; 2, 2 == 2.0, true &amp;&amp; false, !true)</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run operators.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>3.5 3 2
+14 20
+3.5
+ababab
+true true false false</code></pre>
+</div>
+
+  <h3>4.2 表达式都有值</h3>
+  <p>
+    <code>if</code> 和 <code>switch</code> 都是表达式，能写在 <code>let</code> 右边、当实参、放函数末尾。
+    块的值是最后一条表达式的值，函数体也是块，所以末尾不用 <code>return</code>。
+  </p>
+  <div class="demo" data-ex="expr_value">
+<div class="demo-head"><span class="file">expr_value.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let score = 88
+let level = if score &gt;= 90 { "A" } else { if score &gt;= 80 { "B" } else { "C" } }
+print(level)
+
+fn sign(n) {
+    if n &gt; 0 { "positive" } else { if n &lt; 0 { "negative" } else { "zero" } }
+}
+print(sign(-5), sign(0))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run expr_value.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>B
+negative zero</code></pre>
+</div>
+
+  <h3>4.3 优先级（高 → 低，全部左结合）</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>级别</th><th>运算符</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>1（最紧）</td><td><code>()</code> <code>[]</code> <code>.</code></td><td>调用 / 索引 / 字段</td></tr>
+      <tr><td>2</td><td><code>-</code> <code>!</code></td><td>一元前缀</td></tr>
+      <tr><td>3</td><td><code>*</code> <code>/</code> <code>%</code></td><td>乘 / 除 / 取模</td></tr>
+      <tr><td>4</td><td><code>+</code> <code>-</code></td><td>加 / 减 / 字符串连接</td></tr>
+      <tr><td>5</td><td><code>|&gt;</code></td><td>管道</td></tr>
+      <tr><td>6</td><td><code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code></td><td>比较</td></tr>
+      <tr><td>7</td><td><code>==</code> <code>!=</code></td><td>相等</td></tr>
+      <tr><td>8</td><td><code>&amp;&amp;</code></td><td>短路与</td></tr>
+      <tr><td>9（最松）</td><td><code>||</code></td><td>短路或</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="warn">
+    <strong>注意管道的优先级</strong>
+    <code>|&gt;</code> 比算术松、比比较紧：<code>1 + 2 |&gt; f</code> 等于 <code>f(3)</code>；
+    但 <code>xs |&gt; sum() + 1</code> 是语法错误，要写成 <code>(xs |&gt; sum()) + 1</code>。
+  </div>
+<div class="pager"><a class="prev" href="#c3"><span class="dir">上一节</span>3. 数组与 struct</a><a class="next" href="#c5"><span class="dir">下一节</span>5. 流程控制</a></div>
+</section>
+
+<!-- ==================== 第 5 章 ==================== -->
+<section id="c5" data-title="流程控制">
+  <h2>5. 流程控制</h2>
+  <h3>5.1 <code>if</code> / <code>else</code></h3>
+  <p>
+    条件必须是 <code>bool</code>，分支用 <code>{ }</code>。
+    两个分支的类型不必相同；没有 <code>else</code> 且条件为假时，值是 <code>nil</code>。
+  </p>
+  <div class="demo" data-ex="if_else">
+<div class="demo-head"><span class="file">if_else.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+fn grade(score) {
+    if score &gt;= 90 {
+        "A"
+    } else if score &gt;= 80 {
+        "B"
+    } else {
+        "C"
+    }
+}
+print(grade(95), grade(85), grade(60))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run if_else.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>A B C</code></pre>
+</div>
+
+  <h3>5.2 <code>while</code> 与 <code>for</code></h3>
+  <p>
+    <code>while</code> 按条件循环；<code>for x in 集合</code> 遍历数组和 <code>range</code>。
+    <code>break</code> 跳出最近一层循环，<code>continue</code> 进下一轮。语句按行分开，块的范围由 <code>{ }</code> 决定。
+  </p>
+  <div class="demo" data-ex="loops">
+<div class="demo-head"><span class="file">loops.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+var i = 0
+var acc = 0
+while i &lt; 6 {
+    i += 1
+    if i == 3 { continue }
+    if i == 6 { break }
+    acc += i
+}
+print("acc=${acc}")
+
+for x in [10, 20, 30] {
+    print("x=${x}")
+}
+for j in range(2, 5) {
+    print("j=${j}")
+}</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run loops.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>acc=12
+x=10
+x=20
+x=30
+j=2
+j=3
+j=4</code></pre>
+</div>
+
+  <h3>5.3 <code>switch</code>：命中就停</h3>
+  <p>
+    <code>switch</code> 是表达式：<code>switch 值 { case 常量 { 块 } ... }</code>。
+    <code>default</code> 可选，最多一个，必须放最后。命中第一个相等的 <code>case</code> 就只执行这一支，
+    不会往下走，所以不用 <code>break</code>。每支有自己的作用域，整个 <code>switch</code> 的值就是选中那支的值。
+  </p>
+  <p>
+    <code>case</code> 后面只能写：整数字面量（可以带负号或进制前缀）、不带插值的字符串、<code>true</code>/<code>false</code>/<code>nil</code>，
+    或者 <code>枚举名.成员名</code>。浮点、数组、任意表达式都不行。
+  </p>
+  <div class="demo" data-ex="switch_enum">
+<div class="demo-head"><span class="file">switch_enum.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+enum OrderStatus {
+    Pending = "pending",
+    Paid = "paid",
+    Shipped = "shipped",
+}
+
+fn label(s) {
+    switch s {
+        case OrderStatus.Pending { "waiting" }
+        case OrderStatus.Paid { "paid" }
+        case OrderStatus.Shipped { "shipped" }
+        default { "unknown" }
+    }
+}
+print(label("paid"))
+print(label("refunded"))
+
+let code = switch 2 {
+    case 1 { "one" }
+    case 2 { "two" }
+    default { "many" }
+}
+print(code)</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run switch_enum.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>paid
+unknown
+two</code></pre>
+</div>
+  <div class="danger">
+    <strong>没有匹配又没有 <code>default</code>，会报 <code>ValueError</code></strong>
+    别的语言可能什么都不做，LFZ 把漏分支当成错误，逼你把情况写全。
+  </div>
+  <div class="demo error" data-ex="switch_no_match">
+<div class="demo-head"><span class="file">switch_no_match.lfz</span><span class="tag err">预期错误</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let n = 7
+switch n {
+    case 1 { print("one") }
+    case 2 { print("two") }
+}</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run switch_no_match.lfz</span><span class="exit">exit 2</span></div>
+<pre class="result"><code>Traceback (most recent call last):
+  File "switch_no_match.lfz", line 3, in &lt;module&gt;
+    switch n {
+    ^
+ValueError: switch 没有匹配的 case，且缺少 default（值：7）</code></pre>
+<div class="note">无匹配且无 default -&gt; ValueError</div>
+</div>
+<div class="pager"><a class="prev" href="#c4"><span class="dir">上一节</span>4. 运算符与表达式</a><a class="next" href="#c6"><span class="dir">下一节</span>6. 函数</a></div>
+</section>
+
+<!-- ==================== 第 6 章 ==================== -->
+<section id="c6" data-title="函数">
+  <h2>6. 函数</h2>
+  <h3>6.1 <code>fn</code> 定义与尾表达式返回</h3>
+  <p>
+    <code>fn 名字(参数) { 体 }</code> 定义函数，最后一条表达式的值就是返回值，不用写 <code>return</code>。
+    函数是普通值，能赋给变量、放进数组、当参数传。
+  </p>
+  <div class="demo" data-ex="fn_basic">
+<div class="demo-head"><span class="file">fn_basic.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+fn add(a, b) {
+    a + b
+}
+fn fact(n) {
+    if n &lt;= 1 { 1 } else { n * fact(n - 1) }
+}
+fn greet(name) {
+    let msg = "Hello, " + name
+    msg
+}
+print(add(2, 3))
+print(fact(10))
+print(greet("LFZ"))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run fn_basic.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>5
+3628800
+Hello, LFZ</code></pre>
+</div>
+  <div class="warn">
+    <strong>递归有上限</strong>
+    最多 <strong>10000</strong> 层（算最外层），超了报 <code>RecursionError</code>，不会把进程栈撑爆。
+  </div>
+
+  <h3>6.2 lambda 与闭包</h3>
+  <p>
+    lambda 写成 <code>(参数) =&gt; 表达式</code>。函数体用到外层变量时，拿到的是同一个变量，不是复制：
+    外层改了，闭包看到新值。下面的计数器就靠这一点。
+  </p>
+  <div class="demo" data-ex="lambda_closure">
+<div class="demo-head"><span class="file">lambda_closure.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let double = (x) =&gt; x * 2
+print(map(double, [1, 2, 3]))
+
+fn makeCounter() {
+    var n = 0
+    fn inc() {
+        n += 1
+        n
+    }
+    inc
+}
+let c = makeCounter()
+print(c(), c(), c())</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run lambda_closure.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>[2, 4, 6]
+1 2 3</code></pre>
+<div class="note">闭包用的是同一个变量</div>
+</div>
+  <div class="tip">
+    <strong>命名实参只有用户函数能用</strong>
+    <code>fn</code>、lambda、方法可以写 <code>f(height: 3)</code>；内置不行。
+  </div>
+<div class="pager"><a class="prev" href="#c5"><span class="dir">上一节</span>5. 流程控制</a><a class="next" href="#c7"><span class="dir">下一节</span>7. 管道与高阶函数</a></div>
+</section>
+<!-- ==================== 第 7 章 ==================== -->
+<section id="c7" data-title="管道与高阶函数">
+  <h2>7. 管道与高阶函数</h2>
+  <h3>7.1 <code>|&gt;</code>：把值交给下一个函数</h3>
+  <p>
+    内置函数都是「数据放最后」：<code>xs |&gt; map(f)</code> 就是 <code>map(f, xs)</code>。
+    管道右边不写 <code>_</code> 时，左边的值塞进最后一个参数。
+  </p>
+  <p>
+    数据不该放最后时，用 <code>_</code> 指定位置：<code>10 |&gt; pow(2, _)</code> 等于 <code>pow(2, 10)</code>。
+    <code>_</code> 只能出现在管道右侧的位置实参里，不能进 lambda，也不能当命名实参的值。
+  </p>
+  <div class="demo" data-ex="pipe">
+<div class="demo-head"><span class="file">pipe.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let xs = range(1, 6)
+print(xs |&gt; map((x) =&gt; x * x) |&gt; filter((x) =&gt; x % 2 == 1) |&gt; sum())
+print(10 |&gt; pow(2, _))
+print("  hi  " |&gt; trim())</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run pipe.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>35
+1024.0
+hi</code></pre>
+</div>
+  <div class="warn">
+    <strong>两个容易写错的地方</strong>
+    ① 一个管道里写两个 <code>_</code> 是 <code>SyntaxError</code>；
+    ② <code>xs |&gt; sum() + 1</code> 是 <code>SyntaxError</code>，管道右边只能跟一个函数调用，要写成 <code>(xs |&gt; sum()) + 1</code>。
+  </div>
+
+  <h3>7.2 高阶函数</h3>
+  <p>
+    这些函数接收回调：<code>map(f, xs)</code>、<code>filter(pred, xs)</code>、
+    <code>reduce(f, init, xs)</code>、<code>sortBy(keyFn, xs)</code>、
+    <code>minBy(keyFn, xs)</code>、<code>maxBy(keyFn, xs)</code>、<code>each(f, xs)</code>、<code>findIndex(pred, xs)</code>。
+    <code>filter</code> / <code>findIndex</code> 的回调要返回 <code>bool</code>；<code>reduce</code> 的回调收到 <code>(acc, x)</code>。
+    它们都返回新数组，不改原数组。
+  </p>
+  <div class="demo" data-ex="hof">
+<div class="demo-head"><span class="file">hof.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+struct Student { name: "", score: 0 }
+let roster = [
+    Student { name: "Alice", score: 93 },
+    Student { name: "Bob", score: 67 },
+    Student { name: "Cara", score: 88 },
+]
+let names = roster |&gt; sortBy((s) =&gt; -s.score) |&gt; map((s) =&gt; s.name) |&gt; join(",")
+print(names)
+let total = roster |&gt; reduce((acc, s) =&gt; acc + s.score, 0, _)
+print(total, div(total, len(roster)))
+print(roster |&gt; findIndex((s) =&gt; s.score &gt;= 90, _))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run hof.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>Alice,Cara,Bob
+248 82
+0</code></pre>
+</div>
+  <p>
+    <code>findIndex</code> 返回第一个满足条件的下标（从 0 开始），找不到返回 <code>nil</code>，不是 <code>-1</code>。
+    <code>sortBy((s) =&gt; -s.score, roster)</code> 是常用的降序写法，负号不会改原字段。
+  </p>
+<div class="pager"><a class="prev" href="#c6"><span class="dir">上一节</span>6. 函数</a><a class="next" href="#c8"><span class="dir">下一节</span>8. 枚举、命名实参与调试范围</a></div>
+</section>
+
+<!-- ==================== 第 8 章 ==================== -->
+<section id="c8" data-title="枚举、命名实参与调试范围">
+  <h2>8. 枚举、命名实参与调试范围</h2>
+
+  <h3>8.1 <code>enum</code>：成员值是字符串</h3>
+  <p>
+    <code>enum</code> 只能写在最外层，成员值是字符串字面量，不能带插值；不写 <code>= "…"</code> 就用成员名。
+    名字和值都不能重复。<code>E.M</code> 和 <code>E["M"]</code> 都得到成员字符串，
+    <code>type(E)</code> 是 <code>"enum"</code>，<code>len(E)</code> 是成员数，<code>has("M", E)</code> 查成员。
+  </p>
+  <div class="demo" data-ex="enum_demo">
+<div class="demo-head"><span class="file">enum_demo.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+enum Status {
+    Pending = "pending",
+    Paid = "paid",
+    Shipped = "shipped",
+}
+print(Status.Paid)
+print(Status["Shipped"])
+print(type(Status), len(Status), has("Paid", Status))
+print(Status.Paid == "paid")
+print(jsonStringify(Status.Paid))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run enum_demo.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>paid
+shipped
+enum 3 true
+true
+"paid"</code></pre>
+</div>
+  <div class="warn">
+    <strong>枚举不能当数组用</strong>
+    不能 <code>for m in E</code>，也不能对枚举整体做 <code>keys/values/entries</code> 或 JSON 序列化；
+    但成员值就是普通 <code>string</code>，可以比较、拼接、<code>jsonStringify</code>。
+  </div>
+
+  <h3>8.2 命名实参</h3>
+  <p>
+    用户函数、lambda、方法可以写 <code>名字: 值</code>。位置实参必须全在前；命名实参按名字匹配，顺序随便；
+    一个形参不能写两次；名字错或漏参报 <code>TypeError</code>；没有默认参数。方法里的 <code>self</code> 不算实参。
+  </p>
+  <div class="demo" data-ex="named_args">
+<div class="demo-head"><span class="file">named_args.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+fn rect(width, height) {
+    width * height
+}
+print(rect(height: 4, width: 3))
+
+struct Box {
+    w: 0,
+    h: 0,
+    fn area(scale) =&gt; self.w * self.h * scale,
+}
+let b = Box { w: 2, h: 5 }
+print(b.area(scale: 3))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run named_args.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>12
+30</code></pre>
+</div>
+  <div class="danger">
+    <strong>内置函数不能用命名实参</strong>
+    <code>len(xs: xs)</code> 会报 <code>TypeError: 内置函数 len 不支持命名参数</code>。
+    内置的签名是固定的，只按位置收参数。
+  </div>
+  <div class="demo error" data-ex="named_builtin">
+<div class="demo-head"><span class="file">named_builtin.lfz</span><span class="tag err">预期错误</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let xs = [1, 2, 3]
+print(len(xs: xs))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run named_builtin.lfz</span><span class="exit">exit 2</span></div>
+<pre class="result"><code>Traceback (most recent call last):
+  File "named_builtin.lfz", line 3, in &lt;module&gt;
+    print(len(xs: xs))
+          ^
+TypeError: 内置函数 len 不支持命名参数</code></pre>
+<div class="note">内置函数不支持命名实参</div>
+</div>
+
+  <h3>8.3 调试范围 <code>; … ;</code></h3>
+  <p>
+    <code>;</code> 不是语句分隔符，只划调试范围：开始和结束的 <code>;</code> 各占一行。
+    它只记录范围内的写入，到闭合时按第一次写入的顺序打印
+    <code>&lt;文件名&gt;.(&lt;作用域&gt;).&lt;变量名&gt;: &lt;值&gt;</code>。
+  </p>
+  <ul>
+    <li>不创建作用域：加删 <code>;</code> 不改变结果，只多出或少掉日志（规范 A1）。</li>
+    <li>只记数据变量：声明、重新赋值、复合赋值、写容器时的根名；函数名、类型名、<code>import</code> 别名、形参、<code>for</code> 变量、<code>self</code> 不记。</li>
+    <li>一个变量只打一行，取最后一次的值；空范围输出零行。</li>
+    <li><code>return</code> / <code>break</code> / <code>continue</code> 或错误跳出去时，闭合点没走到，日志不打印。</li>
+  </ul>
+  <div class="demo" data-ex="debug_scope">
+<div class="demo-head"><span class="file">debug_scope.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+var total = 0
+var name = "LFZ"
+;
+total = 10
+total += 5
+name = name + "!"
+;
+print("${name} ${total}")</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run debug_scope.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>debug_scope.lfz.(top).total: 15
+debug_scope.lfz.(top).name: LFZ!
+LFZ! 15</code></pre>
+<div class="note">闭合时打印范围内的写入</div>
+</div>
+  <div class="demo" data-ex="debug_container">
+<div class="demo-head"><span class="file">debug_container.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+var n = 0
+let a = [1]
+var d = { k: 1 }
+;
+n = 1
+a[0] = 2
+d["k"] = 3
+d = { k: 4 }
+;
+print(n, a, d)</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run debug_container.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>debug_container.lfz.(top).n: 1
+debug_container.lfz.(top).a: [2]
+debug_container.lfz.(top).d: {k: 4}
+1 [2] {k: 4}</code></pre>
+<div class="note">写容器时记根名</div>
+</div>
+  <p>
+    下面的例子里，<code>classify(-1)</code> 提前 <code>return</code>，所以第一次调用没有日志；
+    <code>classify(3)</code> 正常走到闭合的 <code>;</code>，打印一条。
+  </p>
+  <div class="demo" data-ex="debug_early">
+<div class="demo-head"><span class="file">debug_early.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+fn classify(n) {
+    ;
+    if n &lt; 0 {
+        return "negative"
+    }
+    var label = "non-negative"
+    ;
+    label
+}
+print(classify(-1))
+print(classify(3))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run debug_early.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>negative
+debug_early.lfz.(fn classify).label: non-negative
+non-negative</code></pre>
+<div class="note">return 跳出去就不打印</div>
+</div>
+  <div class="danger">
+    <strong>旧的 <code>;;</code> 已经删了</strong>
+    V1 的 <code>;;</code> 是「打印当前所有变量」；V2 已经去掉。
+    现在写 <code>;;</code> 会报 <code>SyntaxError: ';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合</code>。
+    迁移时别直接替换：先把旧 <code>;;</code> 删掉，再决定新位置要不要加 <code>;</code>。
+  </div>
+<div class="pager"><a class="prev" href="#c7"><span class="dir">上一节</span>7. 管道与高阶函数</a><a class="next" href="#c9"><span class="dir">下一节</span>9. 错误处理</a></div>
+</section>
+
+<!-- ==================== 第 9 章 ==================== -->
+<section id="c9" data-title="错误处理">
+  <h2>9. 错误处理</h2>
+  <h3>9.1 13 个错误类</h3>
+  <p>
+    所有错误都继承 <code>LfzError</code>。没有 <code>E-xxx</code> 编号，也没有 <code>try/catch</code>。
+  </p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>错误类</th><th>典型触发</th><th>消息示例</th></tr></thead>
+    <tbody>
+      <tr><td><code>CosmosAnswerError</code></td><td>缺 <code>#42</code> 开头</td><td><code>你忘记了宇宙的答案</code></td></tr>
+      <tr><td><code>SyntaxError</code></td><td>语法错、<code>;</code> 位置错、<code>case</code> 值非常量</td><td><code>表达式未结束：行尾不能终止表达式；请用括号跨行</code></td></tr>
+      <tr><td><code>NameError</code></td><td>名字没定义</td><td><code>未定义的名字 'x'</code></td></tr>
+      <tr><td><code>TypeError</code></td><td>类型不对、条件不是 bool、改 <code>let</code>、内置用命名实参</td><td><code>条件必须是 bool，得到 int</code></td></tr>
+      <tr><td><code>IndexError</code></td><td>下标越界</td><td><code>下标 5 越界（长度 2）</code></td></tr>
+      <tr><td><code>FieldError</code></td><td>没有这个成员</td><td><code>结构体没有字段 'y'</code></td></tr>
+      <tr><td><code>ZeroDivisionError</code></td><td>除数是零（含 float）</td><td><code>除以零</code> / <code>对零取模</code></td></tr>
+      <tr><td><code>OverflowError</code></td><td>i64 越界；容器超上限</td><td><code>整数溢出：结果超出 i64 范围</code></td></tr>
+      <tr><td><code>ValueError</code></td><td>转换失败、空数组取极值、<code>switch</code> 没匹配也没 default</td><td><code>无法把 string 转换为 int（'abc'）</code></td></tr>
+      <tr><td><code>IOError</code></td><td>EOF、文件读写失败</td><td><code>无法读取：{path}</code></td></tr>
+      <tr><td><code>AssertionError</code></td><td><code>assert</code> / <code>fail</code> 失败（<code>check</code> 不抛）</td><td><code>断言失败：{msg}</code></td></tr>
+      <tr><td><code>RecursionError</code></td><td>超过 10000 层</td><td><code>递归深度超限（超过 10000 层）</code></td></tr>
+      <tr><td><code>ExecutionLimitError</code></td><td>步数用完、取消、超时</td><td><code>执行步数预算已耗尽</code> / <code>执行时间上限已到</code></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>9.2 结构化错误消息</h3>
+  <p>
+    运行错误写 stderr：<code>Traceback...</code>、出错文件和行号、源码行和 <code>^</code>，最后一行是 <code>类名: 消息</code>。
+    退出码：成功 <code>0</code>，测试失败 <code>1</code>，错误一律 <code>2</code>。
+    加 <code>--json</code> 时 stdout 只有一个 JSON 对象（<code>ok</code> / <code>error</code> / <code>message</code> / <code>file</code> / <code>line</code> / <code>col</code> / <code>traceback</code>）。
+  </p>
+  <div class="demo error" data-ex="index_error">
+<div class="demo-head"><span class="file">index_error.lfz</span><span class="tag err">预期错误</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let xs = [10, 20]
+print(xs[5])</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run index_error.lfz</span><span class="exit">exit 2</span></div>
+<pre class="result"><code>Traceback (most recent call last):
+  File "index_error.lfz", line 3, in &lt;module&gt;
+    print(xs[5])
+          ^
+IndexError: 下标 5 越界（长度 2）</code></pre>
+</div>
+
+  <h3>9.3 <code>attempt</code>：把错误变成值</h3>
+  <p>
+    <code>attempt(f)</code> 调用一次零参数函数，返回 <code>{ok, value, error}</code>。
+    失败时 <code>ok: false</code>、<code>value: nil</code>，<code>error</code> 里是 <code>class, message, line, col, traceback</code>。
+    读类名要写 <code>r.error["class"]</code>（<code>class</code> 是保留字）。
+  </p>
+  <div class="demo" data-ex="attempt">
+<div class="demo-head"><span class="file">attempt.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let r = attempt(() =&gt; div(1, 0))
+print(r.ok, r.error["class"], r.error.message)
+print(r.value)
+
+let ok = attempt(() =&gt; 6 * 7)
+print(ok.ok, ok.value, ok.error)</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run attempt.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>false ZeroDivisionError 除以零
+nil
+true 42 nil</code></pre>
+<div class="note">返回 ok/value/error</div>
+</div>
+  <div class="warn">
+    <strong>不是所有错误都能被 <code>attempt</code> 接住</strong>
+    <code>CosmosAnswerError</code>、<code>SyntaxError</code>、<code>RecursionError</code>、
+    <code>OverflowError</code> 里的容量溢出，还有步数用完、超时、取消，都会继续往上抛；
+    <code>attempt</code> 也不会回滚已经发生的副作用（输出、文件、容器改动都会留下）。
+  </div>
+
+  <h3>9.4 <code>assert</code> 与 <code>check</code></h3>
+  <p>
+    <code>assert(cond, msg?)</code> 失败抛 <code>AssertionError</code>，程序停。
+    <code>check(cond, msg?)</code> 失败只往 stderr 写一行 <code>check 失败：{msg}</code>，返回 <code>false</code>，程序继续。
+  </p>
+  <div class="demo" data-ex="check_soft">
+<div class="demo-head"><span class="file">check_soft.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+check(1 == 2, "soft failure")
+print("still running")</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run check_soft.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>still running
+— stderr —
+check 失败：soft failure</code></pre>
+<div class="note">check 失败只警告，不中断</div>
+</div>
+  <div class="demo error" data-ex="assert_fail">
+<div class="demo-head"><span class="file">assert_fail.lfz</span><span class="tag err">预期错误</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+assert(2 + 2 == 5, "2+2 should be 4")
+print("unreachable")</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run assert_fail.lfz</span><span class="exit">exit 2</span></div>
+<pre class="result"><code>Traceback (most recent call last):
+  File "assert_fail.lfz", line 2, in &lt;module&gt;
+    assert(2 + 2 == 5, "2+2 should be 4")
+    ^
+AssertionError: 断言失败：2+2 should be 4</code></pre>
+<div class="note">assert 失败是致命错误</div>
+</div>
+
+  <h3>9.5 执行限额</h3>
+  <p>
+    <code>--max-steps N</code> 限步数，<code>--timeout-ms N</code> 限时间；都在节点边界检查，不打断阻塞 IO，不算解析时间。
+    触发后抛 <code>ExecutionLimitError</code>。
+  </p>
+  <div class="demo error" data-ex="step_limit">
+<div class="demo-head"><span class="file">step_limit.lfz</span><span class="tag err">预期错误</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+var i = 0
+while true {
+    i += 1
+}</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run step_limit.lfz --max-steps 500</span><span class="exit">exit 2</span></div>
+<pre class="result"><code>Traceback (most recent call last):
+  File "step_limit.lfz", line 4, in &lt;module&gt;
+        i += 1
+             ^
+ExecutionLimitError: 执行步数预算已耗尽</code></pre>
+</div>
+<div class="pager"><a class="prev" href="#c8"><span class="dir">上一节</span>8. 枚举、命名实参与调试范围</a><a class="next" href="#c10"><span class="dir">下一节</span>10. 数据：JSON / CSV / 文件 / argv</a></div>
+</section>
+<!-- ==================== 第 10 章 ==================== -->
+<section id="c10" data-title="数据：JSON / CSV / 文件 / argv">
+  <h2>10. 数据：JSON、CSV、文件、argv</h2>
+
+  <h3>10.1 JSON</h3>
+  <p>
+    <code>jsonParse</code> 只收严格 JSON：不能有注释、尾逗号、单引号、裸键、<code>NaN</code>；
+    <code>null</code> 变成 <code>nil</code>，对象变成匿名 <code>struct</code>。
+    <code>jsonStringify</code> 输出紧凑 JSON，键按 UTF-8 字节序，末尾无换行；嵌套最多 128 层。
+  </p>
+  <div class="demo" data-ex="json_roundtrip">
+<div class="demo-head"><span class="file">json_roundtrip.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let text = "{\"name\": \"LFZ\", \"tags\": [1, 2], \"ok\": true}"
+let v = jsonParse(text)
+print(v.name, len(v.tags), v.ok)
+print(jsonStringify(v))
+print(jsonStringify({ b: 2, a: 1 }))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run json_roundtrip.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>LFZ 2 true
+{"name":"LFZ","ok":true,"tags":[1,2]}
+{"a":1,"b":2}</code></pre>
+</div>
+
+  <h3>10.2 CSV：<code>csvRead</code> 与 <code>csvGroupSum</code></h3>
+  <p>
+    <code>csvRead(path)</code> 把整个 CSV 读成 struct 数组：第一行是标题，值全是 string，不猜数字。
+    <code>csvGroupSum(config, path)</code> 做筛选、分组、求和：config 要有
+    <code>whereField</code>、<code>equals</code>、<code>groupField</code>、<code>sumField</code> 四个字符串键；
+    比较是完整相等（不 trim、不分大小写），只汇总匹配行。
+  </p>
+  <div class="demo">
+<div class="demo-head"><span class="file">orders.csv</span><span class="tag">输入文件</span><button class="copy" type="button">复制</button></div>
+<pre class="code plain"><code>order_id,region,status,amount
+1,east,paid,120
+2,east,paid,80
+3,west,paid,50
+4,west,void,999
+</code></pre>
+<div class="note">该文件与脚本放在同一工作目录；相对路径按进程当前工作目录解析。</div>
+<div class="note">⚠ 输入末尾需含换行（本页「复制」已包含末尾 LF）；手工另存时请确保文件以 LF 结尾，以保证输入哈希与 evidence 一致。</div>
+</div>
+  <div class="demo" data-ex="csv_demo">
+<div class="demo-head"><span class="file">csv_demo.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let rows = csvRead("orders.csv")
+print(len(rows))
+print(rows[0].order_id, rows[0].amount, type(rows[0].amount))
+
+let cfg = {
+    whereField: "status",
+    equals: "paid",
+    groupField: "region",
+    sumField: "amount",
+}
+let totals = csvGroupSum(cfg, "orders.csv")
+print(jsonStringify(totals))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run csv_demo.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>4
+1 120 string
+{"east":200,"west":50}</code></pre>
+<div class="note">值全是 string；只汇总匹配行</div>
+</div>
+  <div class="warn">
+    <strong>CSV 的限制</strong>
+    单条记录最多 16 MiB；标题不能空、不能重复；列数要和标题一致；
+    金额只能是可选的加减号加 ASCII 数字（可有前导零），不能有小数点、指数、下划线。错误都是 <code>ValueError</code>。
+  </div>
+
+  <h3>10.3 文件读写</h3>
+  <p>
+    <code>readFile</code>、<code>writeFile</code>、<code>appendFile</code> 都按 UTF-8 处理，路径相对当前工作目录；
+    不展开 <code>~</code>，不建父目录，不自动转字符串（<code>writeFile(p, 42)</code> 报 <code>TypeError</code>）。
+    <code>writeFile</code> 覆盖，<code>appendFile</code> 追加，失败抛 <code>IOError</code>。
+  </p>
+  <div class="demo" data-ex="file_io">
+<div class="demo-head"><span class="file">file_io.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+writeFile("out.txt", "line1\n")
+appendFile("out.txt", "line2\n")
+print(readFile("out.txt"))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run file_io.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>line1
+line2</code></pre>
+<div class="note">真实 stdout 为 <code>line1\nline2\n\n</code>（13 B）：结果框按统一口径去掉末尾换行，故不显示最后的空行。</div>
+</div>
+
+  <h3>10.4 <code>argv</code> 与标准输入</h3>
+  <p>
+    脚本参数写在 <code>--</code> 后面，<code>argv()</code> 返回参数数组，不含解释器名和脚本名；没有参数返回 <code>[]</code>。
+    <code>input(prompt?)</code> 读一行输入并去掉行尾换行；EOF 抛 <code>IOError</code>。
+  </p>
+  <div class="demo" data-ex="argv_demo">
+<div class="demo-head"><span class="file">argv_demo.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let args = argv()
+print(len(args), join(",", args))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run argv_demo.lfz -- alpha beta</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>2 alpha,beta</code></pre>
+</div>
+  <div class="demo" data-ex="stdin_demo">
+<div class="demo-head"><span class="file">stdin_demo.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let line = input()
+print("got: " + line)</code></pre>
+<div class="stdin-head">stdin（管道输入）</div>
+<div class="stdin">LFZ</div>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run stdin_demo.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>got: LFZ</code></pre>
+</div>
+<div class="pager"><a class="prev" href="#c9"><span class="dir">上一节</span>9. 错误处理</a><a class="next" href="#c11"><span class="dir">下一节</span>11. 内置函数速查</a></div>
+</section>
+
+<!-- ==================== 第 11 章 ==================== -->
+<section id="c11" data-title="内置函数速查">
+  <h2>11. 内置函数速查表</h2>
+  <p>
+    LFZ 一共有 <strong>79 个内置函数</strong>，都是「数据放最后」：<code>xs |&gt; map(f)</code> 就是 <code>map(f, xs)</code>。
+    更新容器的内置（<code>push</code>、<code>sort</code> 等）返回新值，不改原容器；内置不能用命名实参（第 8 章）。
+  </p>
+  <p class="meta">
+    下表按类别分组，<code>参数?</code> 表示可选。完整边界和复杂度见
+    <code>docs/spec/interface-contract.md</code> §10.7、§16、§23–§25。
+  </p>
+
+  <h3>11.1 输出、类型与核心</h3>
+  <div class="table-wrap">
+  <table id="builtins">
+    <thead><tr><th>内置</th><th>签名</th><th>一句话</th></tr></thead>
+    <tbody>
+      <tr><td><code>print</code></td><td><code>print(...) -&gt; nil</code></td><td>输出一行到 stdout</td></tr>
+      <tr><td><code>eprint</code></td><td><code>eprint(...) -&gt; nil</code></td><td>输出到 stderr</td></tr>
+      <tr><td><code>str</code></td><td><code>str(x) -&gt; string</code></td><td>转成 string</td></tr>
+      <tr><td><code>type</code></td><td><code>type(x) -&gt; string</code></td><td>类型名</td></tr>
+      <tr><td><code>len</code></td><td><code>len(x) -&gt; int</code></td><td>长度</td></tr>
+      <tr><td><code>argv</code></td><td><code>argv() -&gt; array</code></td><td>脚本参数</td></tr>
+      <tr><td><code>input</code></td><td><code>input(prompt?) -&gt; string</code></td><td>读一行输入</td></tr>
+      <tr><td><code>attempt</code></td><td><code>attempt(f) -&gt; struct</code></td><td>把错误包成 {ok,value,error}</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>11.2 数组与高阶函数</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>内置</th><th>签名</th><th>一句话</th></tr></thead>
+    <tbody>
+      <tr><td><code>range</code></td><td><code>range(n)</code> / <code>range(lo, hi)</code></td><td>整数数组 [0,n) 或 [lo,hi)</td></tr>
+      <tr><td><code>push</code></td><td><code>push(v, xs) -&gt; array</code></td><td>末尾加一个</td></tr>
+      <tr><td><code>pop</code></td><td><code>pop(xs) -&gt; array</code></td><td>去掉最后一个</td></tr>
+      <tr><td><code>removeAt</code></td><td><code>removeAt(i, xs) -&gt; array</code></td><td>删掉下标 i</td></tr>
+      <tr><td><code>insert</code></td><td><code>insert(i, v, xs) -&gt; array</code></td><td>在下标 i 插入</td></tr>
+      <tr><td><code>swap</code></td><td><code>swap(i, j, xs) -&gt; array</code></td><td>交换两个下标</td></tr>
+      <tr><td><code>slice</code></td><td><code>slice(from, to, xs) -&gt; array</code></td><td>半开切片</td></tr>
+      <tr><td><code>take</code></td><td><code>take(n, xs) -&gt; array</code></td><td>前 n 个</td></tr>
+      <tr><td><code>drop</code></td><td><code>drop(n, xs) -&gt; array</code></td><td>去掉前 n 个</td></tr>
+      <tr><td><code>sort</code></td><td><code>sort(xs) -&gt; array</code></td><td>升序，稳定</td></tr>
+      <tr><td><code>sortBy</code></td><td><code>sortBy(keyFn, xs) -&gt; array</code></td><td>按回调升序（稳定）</td></tr>
+      <tr><td><code>min</code></td><td><code>min(xs)</code></td><td>最小值；空数组报错</td></tr>
+      <tr><td><code>max</code></td><td><code>max(xs)</code></td><td>最大值；空数组报错</td></tr>
+      <tr><td><code>minBy</code></td><td><code>minBy(keyFn, xs)</code></td><td>按回调取最小</td></tr>
+      <tr><td><code>maxBy</code></td><td><code>maxBy(keyFn, xs)</code></td><td>按回调取最大</td></tr>
+      <tr><td><code>sum</code></td><td><code>sum(xs) -&gt; number</code></td><td>求和</td></tr>
+      <tr><td><code>contains</code></td><td><code>contains(v, xs) -&gt; bool</code></td><td>是否包含（O(n)）</td></tr>
+      <tr><td><code>each</code></td><td><code>each(f, xs) -&gt; nil</code></td><td>只遍历</td></tr>
+      <tr><td><code>map</code></td><td><code>map(f, xs) -&gt; array</code></td><td>逐个映射</td></tr>
+      <tr><td><code>filter</code></td><td><code>filter(pred, xs) -&gt; array</code></td><td>保留为 true 的</td></tr>
+      <tr><td><code>reduce</code></td><td><code>reduce(f, init, xs)</code></td><td>从左到右折叠</td></tr>
+      <tr><td><code>findIndex</code></td><td><code>findIndex(pred, xs) -&gt; int|nil</code></td><td>第一个匹配下标，或 nil</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>11.3 struct 与字典</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>内置</th><th>签名</th><th>一句话</th></tr></thead>
+    <tbody>
+      <tr><td><code>keys</code></td><td><code>keys(s) -&gt; array</code></td><td>字段名，字节序</td></tr>
+      <tr><td><code>values</code></td><td><code>values(s) -&gt; array</code></td><td>与 keys 同序的值</td></tr>
+      <tr><td><code>entries</code></td><td><code>entries(s) -&gt; array</code></td><td>[key, value] 数组</td></tr>
+      <tr><td><code>has</code></td><td><code>has(k, s) -&gt; bool</code></td><td>有没有这个成员</td></tr>
+      <tr><td><code>del</code></td><td><code>del(k, s) -&gt; struct</code></td><td>去掉字段（新 struct）</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>11.4 字符串</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>内置</th><th>签名</th><th>一句话</th></tr></thead>
+    <tbody>
+      <tr><td><code>split</code></td><td><code>split(sep, s) -&gt; array</code></td><td>按分隔符切</td></tr>
+      <tr><td><code>join</code></td><td><code>join(sep, xs) -&gt; string</code></td><td>用分隔符连</td></tr>
+      <tr><td><code>trim</code></td><td><code>trim(s) -&gt; string</code></td><td>去首尾空白</td></tr>
+      <tr><td><code>upper</code></td><td><code>upper(s) -&gt; string</code></td><td>转大写（ASCII）</td></tr>
+      <tr><td><code>lower</code></td><td><code>lower(s) -&gt; string</code></td><td>转小写（ASCII）</td></tr>
+      <tr><td><code>replace</code></td><td><code>replace(old, new, s) -&gt; string</code></td><td>全部替换</td></tr>
+      <tr><td><code>repeat</code></td><td><code>repeat(n, s) -&gt; string</code></td><td>重复 n 次</td></tr>
+      <tr><td><code>startsWith</code></td><td><code>startsWith(prefix, s) -&gt; bool</code></td><td>是否以它开头</td></tr>
+      <tr><td><code>endsWith</code></td><td><code>endsWith(suffix, s) -&gt; bool</code></td><td>是否以它结尾</td></tr>
+      <tr><td><code>indexOf</code></td><td><code>indexOf(sub, s) -&gt; int</code></td><td>首次出现下标，或 -1</td></tr>
+      <tr><td><code>padEnd</code></td><td><code>padEnd(width, fill, s) -&gt; string</code></td><td>右侧补齐</td></tr>
+      <tr><td><code>padStart</code></td><td><code>padStart(width, fill, s) -&gt; string</code></td><td>左侧补齐</td></tr>
+      <tr><td><code>substring</code></td><td><code>substring(from, to, s) -&gt; string</code></td><td>取子串</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>11.5 数学、随机与转换</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>内置</th><th>签名</th><th>一句话</th></tr></thead>
+    <tbody>
+      <tr><td><code>abs</code></td><td><code>abs(x)</code></td><td>绝对值</td></tr>
+      <tr><td><code>floor</code></td><td><code>floor(f) -&gt; int</code></td><td>向下取整</td></tr>
+      <tr><td><code>ceil</code></td><td><code>ceil(f) -&gt; int</code></td><td>向上取整</td></tr>
+      <tr><td><code>round</code></td><td><code>round(f) -&gt; int</code></td><td>四舍六入五成双</td></tr>
+      <tr><td><code>sqrt</code></td><td><code>sqrt(f) -&gt; float</code></td><td>平方根，负数 NaN</td></tr>
+      <tr><td><code>pow</code></td><td><code>pow(a, b) -&gt; float</code></td><td>乘方；溢出得 ±Inf</td></tr>
+      <tr><td><code>sin</code></td><td><code>sin(f) -&gt; float</code></td><td>正弦</td></tr>
+      <tr><td><code>cos</code></td><td><code>cos(f) -&gt; float</code></td><td>余弦</td></tr>
+      <tr><td><code>log</code></td><td><code>log(f) -&gt; float</code></td><td>自然对数；log(0) 是 -Inf</td></tr>
+      <tr><td><code>exp</code></td><td><code>exp(f) -&gt; float</code></td><td>e 的 f 次方</td></tr>
+      <tr><td><code>div</code></td><td><code>div(a, b) -&gt; int</code></td><td>整数除法</td></tr>
+      <tr><td><code>rand</code></td><td><code>rand() -&gt; float</code></td><td>[0,1) 随机小数</td></tr>
+      <tr><td><code>randInt</code></td><td><code>randInt(lo, hi) -&gt; int</code></td><td>[lo,hi) 随机整数</td></tr>
+      <tr><td><code>seed</code></td><td><code>seed(n) -&gt; nil</code></td><td>固定随机序列</td></tr>
+      <tr><td><code>int</code></td><td><code>int(x) -&gt; int</code></td><td>转整数</td></tr>
+      <tr><td><code>float</code></td><td><code>float(x) -&gt; float</code></td><td>转浮点</td></tr>
+      <tr><td><code>ord</code></td><td><code>ord(c) -&gt; int</code></td><td>字符的 Unicode 码点</td></tr>
+      <tr><td><code>chr</code></td><td><code>chr(n) -&gt; string</code></td><td>码点转字符</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>11.6 断言与错误</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>内置</th><th>签名</th><th>一句话</th></tr></thead>
+    <tbody>
+      <tr><td><code>assert</code></td><td><code>assert(cond, msg?) -&gt; nil</code></td><td>失败抛 AssertionError</td></tr>
+      <tr><td><code>check</code></td><td><code>check(cond, msg?) -&gt; bool</code></td><td>失败只警告</td></tr>
+      <tr><td><code>fail</code></td><td><code>fail(msg?)</code></td><td>直接抛 AssertionError</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>11.7 文件、CSV 与 JSON</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>内置</th><th>签名</th><th>一句话</th></tr></thead>
+    <tbody>
+      <tr><td><code>readFile</code></td><td><code>readFile(path) -&gt; string</code></td><td>读整个文件</td></tr>
+      <tr><td><code>writeFile</code></td><td><code>writeFile(path, contents) -&gt; nil</code></td><td>覆盖写</td></tr>
+      <tr><td><code>appendFile</code></td><td><code>appendFile(path, contents) -&gt; nil</code></td><td>追加写</td></tr>
+      <tr><td><code>csvRead</code></td><td><code>csvRead(path) -&gt; array</code></td><td>CSV 读成 struct 数组</td></tr>
+      <tr><td><code>csvGroupSum</code></td><td><code>csvGroupSum(config, path) -&gt; struct</code></td><td>筛选 + 分组 + 求和</td></tr>
+      <tr><td><code>jsonParse</code></td><td><code>jsonParse(text)</code></td><td>解析严格 JSON</td></tr>
+      <tr><td><code>jsonStringify</code></td><td><code>jsonStringify(value) -&gt; string</code></td><td>输出紧凑 JSON</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>11.8 行处理、子进程与 HTTP</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>内置</th><th>签名</th><th>一句话</th></tr></thead>
+    <tbody>
+      <tr><td><code>forEachLine</code></td><td><code>forEachLine(callback, maxLineBytes, path) -&gt; struct</code></td><td>逐行读，返回 {lines, stopped}</td></tr>
+      <tr><td><code>exec</code></td><td><code>exec(argv, timeoutMs, maxOutputBytes) -&gt; struct</code></td><td>跑子进程（要 --allow-process）</td></tr>
+      <tr><td><code>httpRequest</code></td><td><code>httpRequest(method, url, headers, body, timeoutMs, maxResponseBytes) -&gt; struct</code></td><td>HTTP 请求（要 --allow-http）</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <div class="demo" data-ex="builtin_tour">
+<div class="demo-head"><span class="file">builtin_tour.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let s = "  LFZ  "
+print(trim(s), upper(trim(s)), len(trim(s)))
+print(join("-", map((x) =&gt; str(x * x), range(1, 5))))
+print(sort([3, 1, 2]), sum([1, 2, 3]), max([4, 9, 2]))
+print(floor(3.9), round(2.5), sqrt(9))
+print(chr(65), ord("A"))
+print(replace("a", "o", "banana"))
+print(padStart(5, "0", "42"))
+print(int("7") + 1, float("2.5") * 2)</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run builtin_tour.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>LFZ LFZ 3
+1-4-9-16
+[1, 2, 3] 6 9
+3 2 3.0
+A 65
+bonono
+00042
+8 5.0</code></pre>
+</div>
+  <div class="tip">
+    <strong>怎么记签名</strong>
+    先记「数据放最后」。看到 <code>xs |&gt; f(a, b)</code>，真正的调用是 <code>f(a, b, xs)</code>；
+    要把数据放别的位置，用 <code>_</code> 指定。
+  </div>
+<div class="pager"><a class="prev" href="#c10"><span class="dir">上一节</span>10. 数据：JSON / CSV / 文件 / argv</a><a class="next" href="#c12"><span class="dir">下一节</span>12. 常见陷阱与 FAQ</a></div>
+</section>
+
+<!-- ==================== 第 12 章 ==================== -->
+<section id="c12" data-title="常见陷阱与 FAQ">
+  <h2>12. 常见陷阱与 FAQ</h2>
+
+  <h3>12.1 旧 <code>;;</code> 已删除</h3>
+  <p>
+    V2 没有 <code>;;</code> 了，写 <code>;;</code> 或同一行两个 <code>;</code> 都报 <code>SyntaxError</code>。
+    正确写法是第 8 章的 <code>; … ;</code>：两个 <code>;</code> 各占一行。迁移时先删 <code>;;</code>，再按需加 <code>;</code>。
+  </p>
+  <div class="demo error" data-ex="old_semicolon">
+<div class="demo-head"><span class="file">old_semicolon.lfz</span><span class="tag err">预期错误</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let x = 1;;
+print(x)</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run old_semicolon.lfz</span><span class="exit">exit 2</span></div>
+<pre class="result"><code>  File "old_semicolon.lfz", line 2
+    let x = 1;;
+             ^
+SyntaxError: ';;' 已废弃：调试范围请用独占一行的单个 ';' 开启与闭合</code></pre>
+</div>
+
+  <h3>12.2 字符串拼接与 <code>push</code> 的 O(n²)</h3>
+  <p>
+    循环里 <code>s = s + chunk</code> 每次都复制整个字符串，是 <strong>O(n²)</strong>；
+    <code>xs = push(v, xs)</code> 在数组还有别的引用时也会复制前缀，规范按 <strong>O(n²)</strong> 标注。长文本、大数组换成线性写法：
+  </p>
+  <ul>
+    <li>字符串：<code>range(n) |&gt; map(f) |&gt; join("")</code>。</li>
+    <li>数组：<code>map</code> 一次生成；或先建数组再按下标写 <code>arr[i] = v</code>。</li>
+  </ul>
+  <div class="demo" data-ex="concat_idiom">
+<div class="demo-head"><span class="file">concat_idiom.lfz</span><span class="tag">实例</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let digits = range(10) |&gt; map((i) =&gt; str(i)) |&gt; join("")
+print(digits)
+
+let squares = range(5) |&gt; map((i) =&gt; i * i)
+print(squares)
+print(join(",", map((x) =&gt; str(x), squares)))</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run concat_idiom.lfz</span><span class="exit">exit 0</span></div>
+<pre class="result"><code>0123456789
+[0, 1, 4, 9, 16]
+0,1,4,9,16</code></pre>
+</div>
+  <p class="meta">
+    复杂度依据 <code>docs/spec/interface-contract.md</code> §10.7 和 ADR「2026-09-27 23:40」；
+    本页不引用性能测试数字。
+  </p>
+
+  <h3>12.3 字符串不能下标</h3>
+  <p>
+    <code>s[0]</code> 不是「取第一个字符」，会报 <code>TypeError</code>。
+    先用 <code>split("", s)</code> 拆成字符数组，或者用 <code>substring</code> / <code>indexOf</code>。
+  </p>
+  <div class="demo error" data-ex="string_index">
+<div class="demo-head"><span class="file">string_index.lfz</span><span class="tag err">预期错误</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+let s = "abc"
+print(s[0])</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run string_index.lfz</span><span class="exit">exit 2</span></div>
+<pre class="result"><code>Traceback (most recent call last):
+  File "string_index.lfz", line 3, in &lt;module&gt;
+    print(s[0])
+          ^
+TypeError: 运算符 '[]' 不支持 string 与 array / struct</code></pre>
+<div class="note">字符串不能下标</div>
+</div>
+
+  <h3>12.4 enum 不支持迭代</h3>
+  <p>
+    枚举不是容器。要遍历就自己写数组，或者用 <code>has</code> 查成员。
+  </p>
+  <div class="demo error" data-ex="enum_iterate">
+<div class="demo-head"><span class="file">enum_iterate.lfz</span><span class="tag err">预期错误</span><button class="copy" type="button">复制</button></div>
+<pre class="code"><code>#42
+enum Status { Pending = "pending", Paid = "paid" }
+for m in Status {
+    print(m)
+}</code></pre>
+<div class="run-head"><span>运行结果</span><span class="cmd">lfz run enum_iterate.lfz</span><span class="exit">exit 2</span></div>
+<pre class="result"><code>Traceback (most recent call last):
+  File "enum_iterate.lfz", line 3, in &lt;module&gt;
+    for m in Status {
+             ^
+TypeError: 运算符 'for … in' 不支持 enum 与 array / struct</code></pre>
+<div class="note">enum 不支持迭代</div>
+</div>
+
+  <h3>12.5 FAQ</h3>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>问题</th><th>答案</th></tr></thead>
+    <tbody>
+      <tr><td>为什么 <code>if 1 { }</code> 报错？</td><td>条件必须是 <code>bool</code>，写 <code>if 1 != 0 { }</code>。见 <a href="#c2">第 2 章</a>。</td></tr>
+      <tr><td>为什么 <code>xs |&gt; sum() + 1</code> 是语法错误？</td><td>管道右边只能跟一个调用，写 <code>(xs |&gt; sum()) + 1</code>。见 <a href="#c4">第 4 章</a>。</td></tr>
+      <tr><td>为什么 <code>len(xs: xs)</code> 报错？</td><td>命名实参只有用户函数、lambda、方法能用。见 <a href="#c8">第 8 章</a>。</td></tr>
+      <tr><td>为什么 <code>switch</code> 里写 <code>break</code> 报错？</td><td>没有贯穿，不需要 <code>break</code>。见 <a href="#c5">第 5 章</a>。</td></tr>
+      <tr><td><code>let</code> 变量为什么不能 <code>x = 2</code>？</td><td><code>let</code> 只锁重新赋值，要改用 <code>var</code>。见 <a href="#c2">第 2 章</a>。</td></tr>
+      <tr><td>GUI 是用 LFZ 写的吗？</td><td>不是。<code>app/gui/lfz_studio.py</code> 只是 Tkinter 外壳，界面是 Python，逻辑在 LFZ 脚本里。运行：<code>python app\gui\lfz_studio.py</code>。</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>12.6 下一步</h3>
+  <ul>
+    <li>想系统读手册与排查错误：<a href="LFZ-开发指南.md">LFZ 开发指南</a>。</li>
+    <li>想看权威定义：<a href="../../docs/spec/syntax.md">syntax.md</a>、<a href="../../docs/spec/semantics.md">semantics.md</a>、<a href="../../docs/spec/interface-contract.md">interface-contract.md</a>。</li>
+  </ul>
+<div class="pager"><a class="prev" href="#c11"><span class="dir">上一节</span>11. 内置函数速查</a></div>
+</section>
+  </main>
+</div>
+
+<footer>
+  <div>
+    LFZ 教程 · 版本 <strong>V2.0.1</strong> · 生成日期 <strong>2026-12-07</strong>
+  </div>
+  <div>
+    本页共 <strong>42</strong> 个实例（成功 28 个 / 预期错误 14 个），
+    可复制为 <code>.lfz</code> 文件并用 <code>dist\lfz.exe</code> 运行。
+  </div>
+  <div>
+    语法以 <a href="../../docs/spec/syntax.md">docs/spec/syntax.md</a> 与
+    <a href="../../docs/spec/semantics.md">docs/spec/semantics.md</a> 为准；
+    本页只做讲解，不定义新语法。
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------- 代码高亮 ---------------- */
+  function esc(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  var KW = /\b(let|var|fn|return|if|else|while|for|in|break|continue|struct|enum|switch|case|default|true|false|nil|self|import|export)\b/g;
+
+  function highlightLine(line) {
+    if (line.trim() === '#42') {
+      return '<span class="hdr">' + esc(line) + '</span>';
+    }
+    var out = '';
+    var i = 0;
+    while (i < line.length) {
+      var rest = line.slice(i);
+      if (rest.slice(0, 2) === '//') {
+        out += '<span class="cm">' + esc(rest) + '</span>';
+        break;
+      }
+      if (rest.slice(0, 2) === '/*') {
+        var close = line.indexOf('*/', i + 2);
+        var end = close < 0 ? line.length : close + 2;
+        out += '<span class="cm">' + esc(line.slice(i, end)) + '</span>';
+        i = end;
+        continue;
+      }
+      if (line.charAt(i) === '"') {
+        var j = i + 1;
+        while (j < line.length) {
+          if (line.charAt(j) === '\\') { j += 2; continue; }
+          if (line.charAt(j) === '"') { j += 1; break; }
+          j += 1;
+        }
+        out += '<span class="str">' + esc(line.slice(i, j)) + '</span>';
+        i = j;
+        continue;
+      }
+      var k = i;
+      while (k < line.length) {
+        if (line.charAt(k) === '"') break;
+        if (line.slice(k, k + 2) === '//' || line.slice(k, k + 2) === '/*') break;
+        k += 1;
+      }
+      var chunk = esc(line.slice(i, k));
+      chunk = chunk.replace(KW, '<span class="kw">$1</span>');
+      chunk = chunk.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="num">$1</span>');
+      out += chunk;
+      i = k;
+    }
+    return out;
+  }
+
+  function highlightAll() {
+    var blocks = document.querySelectorAll('pre.code code');
+    for (var n = 0; n < blocks.length; n++) {
+      var el = blocks[n];
+      if (el.parentNode.classList.contains('plain')) continue;
+      var src = el.textContent;
+      try {
+        el.innerHTML = src.split('\n').map(highlightLine).join('\n');
+      } catch (e) {
+        /* 高亮失败时保留纯文本，不影响复制 */
+      }
+    }
+  }
+
+  /* ---------------- 复制按钮 ---------------- */
+  function fallbackCopy(text, done) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { /* ignore */ }
+    document.body.removeChild(ta);
+  }
+
+  function copyText(text, done) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, function () {
+        fallbackCopy(text, done);
+      });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target.closest ? ev.target.closest('.copy') : null;
+    if (!btn) return;
+    var demo = btn.closest('.demo');
+    var code = demo ? demo.querySelector('pre.code code') : null;
+    if (!code) return;
+    var label = btn.textContent;
+    copyText(code.textContent, function () {
+      btn.textContent = '已复制';
+      setTimeout(function () { btn.textContent = label; }, 1200);
+    });
+  });
+
+  /* ---------------- 侧边栏：当前章节高亮 ---------------- */
+  var links = Array.prototype.slice.call(
+    document.querySelectorAll('#toc a[href^="#"]')
+  );
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section[id]'));
+
+  function setActive(id) {
+    links.forEach(function (a) { a.classList.remove('active'); });
+    if (byId[id]) byId[id].classList.add('active');
+  }
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(function () {
+      var current = sections.length ? sections[0].id : '';
+      for (var i = 0; i < sections.length; i++) {
+        if (sections[i].getBoundingClientRect().top <= 80) current = sections[i].id;
+      }
+      setActive(current);
+      ticking = false;
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  onScroll();
+
+  /* ---------------- 侧边栏过滤 ---------------- */
+  var filter = document.getElementById('navFilter');
+  if (filter) {
+    filter.addEventListener('input', function () {
+      var q = filter.value.trim().toLowerCase();
+      links.forEach(function (a) {
+        var hit = !q || a.textContent.toLowerCase().indexOf(q) >= 0;
+        a.style.display = hit ? '' : 'none';
+      });
+      var groups = document.querySelectorAll('.nav-group');
+      for (var i = 0; i < groups.length; i++) {
+        var next = groups[i].nextElementSibling;
+        var any = false;
+        while (next && next.tagName === 'A') {
+          if (next.style.display !== 'none') { any = true; break; }
+          next = next.nextElementSibling;
+        }
+        groups[i].style.display = any ? '' : 'none';
+      }
+    });
+  }
+
+  highlightAll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{
+  "date_utc": "2026-12-08T00:23:46.825836+00:00",
+  "python": "3.13.9 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 19:09:58) [MSC v.1929 64 bit (AMD64)]",
+  "exe_sha256": "e53ab45077573630e371fbc21ca70caf47ceb4a5ead80c9a1091ed2e477349d2",
+  "protocol": "whole-process wall, 2 warmups + 5 official / side / scale; alternate LFZ/Python first; all stdout exact including newline, stderr empty and exit 0",
+  "cases": [
+    {
+      "records": 10000,
+      "input_sha256": "2d6d12d2346d3f5e1416b998c070405b7258c83dfd8dd8fec666224673badebb",
+      "stdout_sha256": "a12798872ad44d9cb9cd95dcc8b5fdf1a8aa590d9cc75933471387138e94ba40",
+      "output_equal_runs": 7,
+      "lfz_ms": [
+        20.3702,
+        24.0604,
+        21.3853,
+        15.2654,
+        21.3268
+      ],
+      "python_ms": [
+        92.1548,
+        93.93,
+        88.0469,
+        99.4269,
+        89.7699
+      ],
+      "lfz_median_ms": 21.3268,
+      "python_median_ms": 92.1548,
+      "python_over_lfz": 4.321079580621565
+    },
+    {
+      "records": 100000,
+      "input_sha256": "5a7dd39da143480df5fd1d0bf24cf11494e9a97a4a8cc48784d861f4f748216a",
+      "stdout_sha256": "8d42772bdc2ba35c5bf9deea3d880efb2f573255fae0ac12b1ca80329e649826",
+      "output_equal_runs": 7,
+      "lfz_ms": [
+        62.2041,
+        63.3112,
+        67.6173,
+        63.6709,
+        64.1272
+      ],
+      "python_ms": [
+        242.2558,
+        249.3966,
+        256.7346,
+        253.4381,
+        250.6644
+      ],
+      "lfz_median_ms": 63.6709,
+      "python_median_ms": 250.6644,
+      "python_over_lfz": 3.9368754014785403
+    },
+    {
+      "records": 1000000,
+      "input_sha256": "4838160a10a644e0ca60e800c316783e5281223fa0bc06e91ae8a3ad5e4d0878",
+      "stdout_sha256": "5f2f68f7fe66fb88a55792d478462913b5270ed4f2fb034cb683ce7835054567",
+      "output_equal_runs": 7,
+      "lfz_ms": [
+        512.4211,
+        512.1014,
+        503.2855,
+        520.8852,
+        496.6132
+      ],
+      "python_ms": [
+        1821.3694,
+        1858.1475,
+        1841.7689,
+        1815.3247,
+        1823.2571
+      ],
+      "lfz_median_ms": 512.1014,
+      "python_median_ms": 1823.2571,
+      "python_over_lfz": 3.5603439084525057
+    }
+  ]
+}

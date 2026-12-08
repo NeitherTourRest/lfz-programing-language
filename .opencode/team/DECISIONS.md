@@ -1664,3 +1664,37 @@ findIndex 加入现有高阶内置表，延续局部、捕获、全局绑定优�
 - 决策 4（证据与重验，跨角色）：页面字节 96,448 → 86,501，SHA-256 `4feb3383…71ef34` → `9fd7d511…8396f8`。42 例已在 `dist/lfz.exe`（`E53AB450…49D2`）重跑：28 exit 0 + 14 exit 2，exit/stdout/stderr SHA 与 `evidence.md` §3 一致 42/42，结果框一致 42/42，mismatch 0；HTMLParser 闭合、40 锚点有效、无外链、79 内置、13 错误类、口号扫描 0。verifier 此前的 `tutorial-independent-review.md` 结论绑定旧字节，若需答辩前复核应以新 SHA 重跑。
 - 证据：`docs/tutorial/evidence.md` §8、`Temp/tutorial-gen/validation-rewrite.log`、`Temp/tutorial-gen/{check_blocks,validate_page,verify_v201}.py`。
 - 边界：未改 `docs/spec/`、`src/`、`tests/`、`dist/`、AI skill、PPT；未提交、未委派。
+
+### [2026-12-07 22:26] [app-dev] SkillTest 排期 CLI：验证用 LFZ exec 驱动，产品零宿主依赖
+
+- 来源：用户指定的纯 LFZ 应用任务（设计 `SkillTest/DESIGN.md` 已批准），要求 RED→GREEN 与可复现证据。
+- 决策 1（产品边界）：`SkillTest/scheduler.lfz` 单文件实现，读取 CSV、校验、拓扑排期、关键路径、JSON 输出全部用 LFZ；不调用 Python/Node，不改 `src/`、`tests/`、`docs/spec/`、`app/`。
+- 决策 2（验证方式，跨角色）：`SkillTest/verify.lfz` 用 LFZ `exec([绝对exe,"run","SkillTest/scheduler.lfz","--",csv,json], ...)` 驱动真实 CLI，断言退出码/stdout/stderr/JSON；外层命令必须带 `--allow-process`。已实测 lfz 2.0.1 的 exec 可用；PowerShell 只负责传绝对 exe 路径与检查文件是否存在，不实现产品逻辑。
+- 决策 3（环与多路径口径）：环仅在未处理子图内“可达自身”的任务上报，排除依赖环的下游；多关键路径给所有 `slack==0` 任务标 `critical`，展示路径按 ID 字符串升序且只走 `EF==后继 ES` 的边，保证连续。
+- 证据：`SkillTest/README.md`「验证」节；`scheduler.lfz` 总 519/有效 436 行；`check` 两份 exit 0；`verify.lfz` 15/15 PASS exit 0；样例总工期 10/A->C->D->E；`cycle_local.csv` 仅报 B,C,D。
+- 边界：未提交、未改 tag/dist；`Temp/sched-*` 为验证临时产物，不入库。
+
+### [2026-12-07 22:24] [app-dev] SkillTest 用户原样样例与时间线稳定排序
+
+- 来源：独立审核指出 `SkillTest/sample.csv` 不是用户原始示例；并要求修复 `renderTimeline` 复合 key 的溢出/混叠风险。
+- 决策 1（样例事实源）：`sample.csv` 固定为用户原始数据：A 需求设计3、B 界面设计2(A)、C 核心开发4(A)、D 集成测试2(B|C)、E 发布1(D)；状态 A/B/D/E=planned、C=in_progress。实测总工期 10、路径 A,C,D,E；B EF5/slack2、C EF7、D ES7/EF9、E ES9/EF10。
+- 决策 2（排序口径，跨角色）：`renderTimeline` 不再用 `ES * 100000 + i` 复合 key（大 ES 会 `OverflowError`，任务数 >100000 会混叠），改为 `sortBy((i) => tasks[i].earliest_start, range(n))`；已实测 LFZ `sortBy` 稳定，同 ES 保持 CSV 顺序。新增 `fixtures/large_es.csv`（1e14 工期）回归。
+- 证据：RED-1 `sample/stdout-timeline-start 未找到 [[0,3)]`（`Temp/sched-red-sample-*.txt`）；RED-2 `OverflowError`（`Temp/sched-red-sort-*.txt`）；GREEN `check` 两份 0、`verify.lfz` 15/15 PASS exit 0（`Temp/sched-green-final.txt`）；`scheduler.lfz` 总 521/有效 436。
+- 边界：未改 `DESIGN.md`/`IMPLEMENTATION_PLAN.md`/`src/`/`tests/`/`docs/spec/`/`app/`；未提交。
+### [2026-12-08 00:15] [release-manager] 交付前 .gitignore 精确范围与暂存纪律
+
+- 来源：team-lead 子会话任务书（发布前清单调查）；用户已定：只推 `v2-language-identity`、不动 `main`、不强推；README 由 docs-writer 负责；root `docs/slides` PPT 为用户已编辑版、严禁重新生成。
+- 决策 1（submission/，跨角色）：整体忽略 `submission/*`，仅用 negation 保留 `submission/人类开发指南/{LFZ-开发指南.md,lfz-tutorial.html}`（`docs/slides/acceptance-outline.md` P21 路径引用）。实测 git 无法索引嵌套仓库内部文件（`add` 只会得到 gitlink），故该两文件本轮只保留在工作区、不入父仓库历史；若需入库，须移走 `submission/.git` 或改为根目录副本 —— 待 team-lead 裁决。
+- 决策 2（SkillTest/）：只忽略 7 个数据/生成文件（`ag_news_train.csv`、`ag_news_12000.jsonl`、`ag_news_12000_out.*`，含 report/audit/train/validation/test）。**应用开发记录属课程交付物，必须入库、禁止当临时文件清理**：`DESIGN.md`、`IMPLEMENTATION_PLAN.md`、`OUTPUT_DESIGN.md`、`OUTPUT_PLAN.md`、`CLEANUP_DESIGN.md`、`CLEANUP_PLAN.md`、`README.md`、`REAL_DATA_REPORT.md`；源码/样例/配置/准备验证清理脚本同样入库。规则不加宽（不加 `*.csv`/`*.jsonl`/`*_out*` 通配）。
+- 决策 3（LFZ_VSCode_Plugin/）：保留源码、`package.json`、`language-configuration.json`、`snippets/`、`syntaxes/`、`test/`、`.vscodeignore`；忽略打包产物 `*.vsix`；`node_modules/` 由既有全局规则覆盖。
+- 决策 4（暂存纪律，跨角色）：禁用 `git add -A` / `git add .`（实测会把 `submission/` 暂存为 **mode 160000 gitlink**）；一律 `git add -- <显式路径>`，提交前 `git diff --cached --raw | findstr 160000` 必须为空。
+- 验证证据：`git check-ignore -v --stdin`（UTF-8 无 BOM + LF 行尾的 pathspec 文件）逐项命中/未命中；`git ls-files -ci --exclude-standard` = 0（无已跟踪文件被误伤）；`git status --short -uall` 候选集合 = 22 个 SkillTest + 14 个 plugin 文件（合计约 91 KB），`submission/` 仍整体不计入。
+- 边界：本轮只改 `.gitignore`、本人 STATUS/JOURNAL 与本 ADR；未 stage / 未 commit / 未 push；未删除任何文件；未动 README、`docs/slides`、源码、测试、`docs/spec`、`dist`。
+### [2026-12-08 01:10] [release-manager] SkillTest 正式交付物定为 governance.lfz；scheduler 仅 Temp 历史实验
+
+- 来源：team-lead 2026-12-08 裁定（回应本轮调查发现的「根 SkillTest 与 DECISIONS 中 app-dev ADR 描述不一致」）。
+- 事实：根 `SkillTest/` 现为 AG News 真实数据治理应用 `governance.lfz`（约 215 行）+ 22 份配套文件（DESIGN/IMPLEMENTATION_PLAN/OUTPUT_*/CLEANUP_*/README/REAL_DATA_REPORT、配置、样例输入、准备/验证/清理脚本）；`scheduler.lfz`、`verify.lfz`、`sample.csv`、`fixtures/large_es.csv` **只存在于** `Temp/skilltest-retest-20261207/`（`Temp/` 已被 `.gitignore` 忽略）。
+- 决策：**当前正式交付的 SkillTest 应用 = `SkillTest/governance.lfz`**；scheduler 属 Temp 隔离历史实验，**不纳入远程仓库、不捡拾**。
+- 与既有 ADR 的关系：`[2026-12-07 22:24]`、`[2026-12-07 22:26]` 两条 app-dev ADR 记录的是 scheduler 实验，**不改写不删除**（只追加原则）；后续阅读以本条为准。
+- 入库范围（本轮已 stage、未 commit）：SkillTest 17 个文件；不含 AG News 原始 CSV、转换 JSONL、`ag_news_12000_out.*`、`sample_output.*`、`demo_out.*`。
+- 验证：staged 清单中 `SkillTest/` 恰 17 项；`git check-ignore -v` 确认生成物均被 `.gitignore` 排除、`sample_input.jsonl`/`sample_config.json`/脚本未被排除。

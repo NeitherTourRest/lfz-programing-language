@@ -1,0 +1,24 @@
+#42
+struct Student {
+    name: "",
+    score: 0,
+    fn line() => "${self.name}: ${self.score:>3}",
+}
+
+fn average(xs) {
+    var total = 0
+    for s in xs { total += s.score }
+    total / len(xs)
+}
+
+let roster = [
+    Student { name: "Alice", score: 93 },
+    Student { name: "Bob", score: 67 },
+    Student { name: "Cara", score: 88 },
+]
+
+for s in roster |> sortBy((s) => -s.score) {
+    print(s.line())
+}
+
+print("average: ${average(roster):.2f}")

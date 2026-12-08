@@ -1,0 +1,185 @@
+{
+  "name": "lfz-language",
+  "displayName": "LFZ Language",
+  "description": "LFZ 语言语法高亮、运行、语法检查与 REPL",
+  "version": "0.1.0",
+  "publisher": "lfz-course",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "lfz",
+    "language",
+    "scripting",
+    "interpreter"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NeitherTourRest/lfz-programing-language"
+  },
+  "main": "./extension.js",
+  "scripts": {
+    "test": "node test/validate-extension.js && node test/tokenize.js"
+  },
+  "devDependencies": {
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.4.1"
+  },
+  "activationEvents": [
+    "onLanguage:lfz",
+    "onCommand:lfz.run",
+    "onCommand:lfz.check",
+    "onCommand:lfz.repl"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "lfz",
+        "aliases": [
+          "LFZ",
+          "lfz"
+        ],
+        "extensions": [
+          ".lfz"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "lfz",
+        "scopeName": "source.lfz",
+        "path": "./syntaxes/lfz.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "lfz",
+        "path": "./snippets/lfz.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "lfz.run",
+        "title": "运行当前文件",
+        "category": "LFZ",
+        "icon": "$(play)"
+      },
+      {
+        "command": "lfz.check",
+        "title": "检查语法",
+        "category": "LFZ",
+        "icon": "$(check)"
+      },
+      {
+        "command": "lfz.repl",
+        "title": "打开 REPL",
+        "category": "LFZ",
+        "icon": "$(terminal)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "lfz.run",
+          "when": "editorLangId == lfz",
+          "group": "navigation@1"
+        },
+        {
+          "command": "lfz.check",
+          "when": "editorLangId == lfz",
+          "group": "navigation@2"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "lfz.run",
+          "when": "editorLangId == lfz",
+          "group": "navigation@1"
+        },
+        {
+          "command": "lfz.check",
+          "when": "editorLangId == lfz",
+          "group": "navigation@2"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "lfz.run",
+          "when": "resourceExtname == .lfz",
+          "group": "navigation@1"
+        },
+        {
+          "command": "lfz.check",
+          "when": "resourceExtname == .lfz",
+          "group": "navigation@2"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "lfz.run",
+          "when": "editorLangId == lfz"
+        },
+        {
+          "command": "lfz.check",
+          "when": "editorLangId == lfz"
+        },
+        {
+          "command": "lfz.repl"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "lfz.run",
+        "key": "ctrl+alt+r",
+        "when": "editorLangId == lfz"
+      }
+    ],
+    "configuration": {
+      "title": "LFZ",
+      "properties": {
+        "lfz.executable": {
+          "type": "string",
+          "default": "lfz",
+          "description": "LFZ 解释器可执行文件路径。默认使用 PATH 中的 lfz；也可以填写绝对路径。"
+        },
+        "lfz.extraArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "运行文件时传给 LFZ 的额外 CLI 选项，例如 --allow-http。"
+        },
+        "lfz.scriptArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "放在 -- 之后、通过 argv() 读取的脚本参数。"
+        },
+        "lfz.saveBeforeRun": {
+          "type": "boolean",
+          "default": true,
+          "description": "运行前保存当前文件。关闭后运行磁盘上最后一次保存的版本。"
+        },
+        "lfz.saveBeforeCheck": {
+          "type": "boolean",
+          "default": true,
+          "description": "语法检查前保存当前文件。"
+        },
+        "lfz.checkOnSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "保存 .lfz 文件时自动运行 lfz check，并在“问题”面板显示语法错误。"
+        }
+      }
+    }
+  }
+}

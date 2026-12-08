@@ -1,5 +1,5 @@
 # LFZ 项目 .gitignore
-# 最后更新: 2026-12-03 by release-manager
+# 最后更新: 2026-12-08 by release-manager（交付前清单调查：submission/ / SkillTest/ / LFZ_VSCode_Plugin/）
 
 # opencode 团队状态
 # 注意: .opencode/ 必须入库（团队记忆与 docs/spec 等交付物在其中），请勿忽略
@@ -54,3 +54,39 @@ docs/session.md
 # 重建：python -B benchmarks/t30/generate.py（固定 seed 20261203，确定性逐行生成）。
 # 字节数与 SHA-256 见 docs/reports/T30-performance.md、各窗口 freeze.json/manifest.json。
 benchmarks/t30/results/inputs/
+
+# ---------------------------------------------------------------------------
+# 交付副本 submission/（2026-12-08 用户交付前清单调查）
+# submission/ 是本仓库的独立 clone（嵌套 .git，重复大量文件），
+# 不作为父仓库内容提交。默认整体忽略，仅保留答辩材料路径引用的两份人类向交付文件
+# （docs/slides/acceptance-outline.md 的 P21 段引用 `submission/人类开发指南/`）。
+# 注意：忽略只影响 Git 跟踪，不删除任何文件；路径依赖仍由工作区文件满足。
+# ⚠ 暂存纪律（2026-12-08 实测）：`git add -A` / `git add .` 会把 `submission/` 当作嵌入仓库
+#   暂存为 gitlink 条目（mode 160000）——务必用显式路径 `git add -- <文件…>`，
+#   并在提交前用 `git diff --cached --raw | findstr 160000` 复查（应为空）。
+submission/*
+!submission/人类开发指南/
+submission/人类开发指南/*
+!submission/人类开发指南/LFZ-开发指南.md
+!submission/人类开发指南/lfz-tutorial.html
+
+# ---------------------------------------------------------------------------
+# SkillTest/（2026-12-08 用户交付前清单调查）：AG News 真实数据治理应用
+# 大数据与生成结果不入库（可重建：prepare_real_dataset.ps1 生成输入，governance.lfz 重跑生成输出；
+# 行数/SHA-256/实测结果见 SkillTest/REAL_DATA_REPORT.md）；保留治理应用源码、样例、配置、
+# 报告、准备/验证/清理脚本与应用开发记录。
+# ⚠ 应用开发记录**是课程交付物，禁止当作临时文件忽略/清理**，必须入库：
+#   DESIGN.md / IMPLEMENTATION_PLAN.md / OUTPUT_DESIGN.md / OUTPUT_PLAN.md /
+#   CLEANUP_DESIGN.md / CLEANUP_PLAN.md / README.md / REAL_DATA_REPORT.md
+SkillTest/ag_news_train.csv
+SkillTest/ag_news_12000.jsonl
+SkillTest/ag_news_12000_out.*
+# 样例/演示生成输出同样属生成结果、不入库（输入与配置保留：sample_input.jsonl / sample_config.json）：
+# sample_output.* 为运行治理程序的产物，README 说明不提供；未来演示输出统一用 demo_out.* 命名并排除。
+SkillTest/sample_output.*
+SkillTest/demo_out.*
+
+# ---------------------------------------------------------------------------
+# LFZ_VSCode_Plugin/（2026-12-08 用户交付前清单调查）：VSCode 语法/片段扩展
+# 保留源码与必要配置/测试；node_modules/ 已由上文全局规则忽略，打包产物 .vsix 不入库。
+LFZ_VSCode_Plugin/*.vsix

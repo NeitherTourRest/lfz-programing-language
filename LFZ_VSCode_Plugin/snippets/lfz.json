@@ -1,0 +1,124 @@
+{
+  "LFZ 文件头": {
+    "prefix": "lfzfile",
+    "body": [
+      "#42",
+      "$0"
+    ],
+    "description": "插入 .lfz 文件必需的 #42 前导"
+  },
+  "函数定义": {
+    "prefix": "fn",
+    "body": [
+      "fn ${1:name}(${2:args}) {",
+      "\t${3:// 函数体}",
+      "}"
+    ],
+    "description": "定义 LFZ 函数"
+  },
+  "Lambda": {
+    "prefix": "lambda",
+    "body": [
+      "(${1:x}) => ${2:x * 2}"
+    ],
+    "description": "单表达式 lambda"
+  },
+  "let 声明": {
+    "prefix": "let",
+    "body": [
+      "let ${1:name} = ${2:value}"
+    ],
+    "description": "声明不可变绑定"
+  },
+  "var 声明": {
+    "prefix": "var",
+    "body": [
+      "var ${1:name} = ${2:value}"
+    ],
+    "description": "声明可变绑定"
+  },
+  "if 表达式": {
+    "prefix": "if",
+    "body": [
+      "if ${1:condition} {",
+      "\t${2:// 分支}",
+      "} else {",
+      "\t${3:// 另一分支}",
+      "}"
+    ],
+    "description": "if / else 表达式"
+  },
+  "for 循环": {
+    "prefix": "for",
+    "body": [
+      "for ${1:item} in ${2:items} {",
+      "\t${3:// 循环体}",
+      "}"
+    ],
+    "description": "for ... in 循环"
+  },
+  "while 循环": {
+    "prefix": "while",
+    "body": [
+      "while ${1:condition} {",
+      "\t${2:// 循环体}",
+      "}"
+    ],
+    "description": "while 循环"
+  },
+  "struct 定义": {
+    "prefix": "struct",
+    "body": [
+      "struct ${1:Name} {",
+      "\t${2:field}: ${3:0}",
+      "}"
+    ],
+    "description": "定义 struct"
+  },
+  "enum 定义": {
+    "prefix": "enum",
+    "body": [
+      "enum ${1:Name} {",
+      "\t${2:Member} = \"${3:value}\",",
+      "}"
+    ],
+    "description": "定义 enum"
+  },
+  "switch 表达式": {
+    "prefix": "switch",
+    "body": [
+      "switch ${1:value} {",
+      "\tcase ${2:1} {",
+      "\t\t${3:// 分支}",
+      "\t}",
+      "\tdefault {",
+      "\t\t${4:// 默认分支}",
+      "\t}",
+      "}"
+    ],
+    "description": "switch / case / default"
+  },
+  "调试范围": {
+    "prefix": "debug",
+    "body": [
+      ";",
+      "$0",
+      ";"
+    ],
+    "description": "插入 ; … ; 调试范围"
+  },
+  "管道": {
+    "prefix": "pipe",
+    "body": [
+      "${1:value} |> ${2:map((x) => x)}"
+    ],
+    "description": "data-last 管道"
+  },
+  "打印": {
+    "prefix": "print",
+    "body": [
+      "print(${1:value})"
+    ],
+    "description": "打印一个值"
+  }
+}

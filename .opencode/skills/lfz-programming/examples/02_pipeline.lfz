@@ -1,0 +1,6 @@
+#42
+fn sum_even(xs) {
+    xs |> filter((x) => x % 2 == 0) |> reduce((acc, x) => acc + x, 0)
+}
+
+print(sum_even([1, 2, 3, 4, 5]))

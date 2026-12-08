@@ -1,0 +1,56 @@
+#42
+
+// 行注释
+/* 块注释
+   可以跨行 */
+let count = 1_000
+let ratio = 2.5e-3
+let hex = 0xFF
+let name = "LFZ"
+let message = "hello ${name:>5}"
+let nums = [1, 2, 3]
+let doubled = nums |> map((x) => x * 2)
+let total = doubled |> reduce((acc, x) => acc + x, 0)
+
+struct Point {
+  x: 0,
+  y: 0
+}
+
+enum Color {
+  Red = "red",
+  Blue = "blue"
+}
+
+fn area(p) {
+  p.x * p.y
+}
+
+let point = Point { x: 3, y: 4 }
+let label = if total > 0 { "yes" } else { "no" }
+print(message)
+print(area(point))
+print(total)
+print(label)
+
+for n in nums {
+  print(n)
+}
+
+var i = 0
+while i < 2 {
+  i += 1
+}
+
+switch Color.Red {
+  case Color.Red {
+    print("red")
+  }
+  default {
+    print("other")
+  }
+}
+
+;
+var debug_value = 42
+;

@@ -304,3 +304,32 @@
 - 披露: 实际并发派发、声明顺序不等同受控顺序；wrapper 非 OS 沙箱；NEW 指南 115,414 B vs OLD 93,310 B 存在长度/版本混杂；hidden 24 非穷尽；freeze receipt 的 status 字段仍为工具生成的 `PREPARED_NOT_FROZEN`，本轮按用户给的 seed/bit/order 评分。
 - 下一步: verifier 独立复核 manifest/verify/transcript；requirements/PPT/交付清单同步“对照执行完毕、未观察到防错优势”；不重跑学生、不改评分器。
 - 阻塞: 无。
+
+## [2026-12-07 21:21] 修正 AI skill 至现行 2.0.1 并完成复验
+
+- 来源: team-lead 任务书《让编程 Agent 用 LFZ 写代码的唯一负责人（评分项 4 一半 + 支撑评分项 5）》；补充指令要求按 OpenCode 官方文档修正“必须重启”、区分历史 V2 Agent 口径。
+- 完成: 修正 SKILL/README/prompt-template/VERIFICATION 与 docs/guide/ai/README 的版本、REPL/fmt、24 条陷阱计数、enum 类型、findIndex/79 内置、章节导航、T20 历史 formatter 与 §6.10 候选02 口径；在现行 dist 复跑 7 示例、§6.9 示例、V2 正例、关键负例、REPL、fmt、lfz test --json；只改本人交付物，未碰 tutorial/spec/src/tests/旧冻结证据，未 commit/tag/push。
+- 产出: .opencode/skills/lfz-programming/{SKILL,README,prompt-template,VERIFICATION}.md、docs/guide/ai/README.md；证据 Temp/aidx-reverify/final-check.txt（临时件）。
+- 关键数字: lfz 2.0.1 / 1,485,824 B / SHA E53AB450…49D2；7 示例 01–05、07 check/run 0，06 check0/run2；§6.9 四例 run0；V2 正例 run0；负例均预期 exit2；lfz test --json 248/248 exit0；repl exit0；repl --json exit2；fmt exit0 且原文件字节不变。
+- 决策: 不重排 §6.3–§6.10，仅加导航；历史 v2.0.0/825/候选02 原值保留并标注历史；V2 Agent 对照记为“已执行、N=4、未观察到优势”，明确 NEW 是冻结快照、不是本次修订版，不虚构新实验。
+- 下一步: 等 team-lead/verifier 抽查；若需新版受控 Agent 验证，另派全新 Agent 执行最小任务基线。
+- 阻塞: 无。
+
+## [2026-12-07 21:27] 独立验收补正：历史口径、T30 边界、触发措辞
+
+- 来源: team-lead 独立验收反馈（5 条）：§0.6 旧 T15/1.4.0 口径、§4.6 非当前性能、§6.1 “本轮”、README T30 复跑边界、README 自动触发保证、git diff --check CRLF 假阳性。
+- 完成: SKILL §0.6 改为 T14/T15 历史口径（当轮 73、1.4.0）并写明现行 79；§4.6 标明历史计时来源（VERIFICATION §8.2，2026-09-27，v1.0.1）且不是 2.0.1 性能证明；§6.1 改 T11-③ 历史轮次；§6.2 改 T12 当轮；清理历史段“本轮/当前 N 内置”为“当轮”。README T30 明确只复跑四条正例、未复跑全部 18 例；触发说明改为可用/可被选择、必要时 @lfz-programming；V2 对照明确 NEW 为冻结快照、不是本次修订版。README/prompt/VERIFICATION 历史轮次计数同步改“当轮”。
+- 静态: 关键旧串（REPL 未实现/21 条/当前T15新增attempt/本轮为1.4.0/下表为实测当前/### 6.1 本轮/当前73-75内置/都会命中本 skill/复跑同一组示例）0 命中；docs/guide/ai/README 与 SKILL 从导航起逐行一致；git -c core.whitespace=cr-at-eol diff --check exit0。
+- 动态: Temp/aidx-reverify/final-check-2.txt；7 示例 check/run 正常（06 设计性 run2），四条 §6.9 正例 run0，V2 正例 run0，repl run0，repl --json run2，fmt run0；dist SHA 未变。
+- 决策: 不重跑 2.0.1 性能、不虚构当前计时；不把历史 18 例或 V2 对照归为当前新 skill 验证；不碰 tutorial/冻结文件/其它 owner；不 commit/tag/push。
+- 下一步: 等 team-lead/verifier 复核；如需当前性能或新版 Agent 验证，另开任务。
+- 阻塞: 无。
+
+## [2026-12-07 21:29] 最终收尾：§4.6 源码定位修正
+
+- 来源: team-lead 最终验收指出 `SKILL.md` §4.6 行号漂移（`:1496`/`:385` 已过时）。
+- 完成: 改为函数/symbol 定位并附当前行号：`src/evaluator.rs` 的 `arith` 中 `Value::Str + Value::Str` 分支（`format!("{a}{b}")`，当前约 :3328）；`src/builtins.rs` 的 `b_push`（当前约 :633–637）调用 `array_snapshot`（当前约 :410–413，`xs.borrow().to_vec()`）。同步 docs/guide/ai/README 镜像与 VERIFICATION §8.2。
+- 证据: 源码核对 `evaluator.rs:3328`、`builtins.rs:410–413/633–637`；旧 `:1496`/`:385` 0 残留；其它 `*.rs:行号` 0 残留；镜像 body-identical=True；`git -c core.whitespace=cr-at-eol diff --check` exit0。
+- 决策: 只用稳定函数名 + “当前约”行号，避免后续漂移；不改源码/spec/历史冻结；不 commit/tag/push。
+- 下一步: 等最终验收。
+- 阻塞: 无。

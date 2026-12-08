@@ -1,36 +1,40 @@
 # docs-writer 状态
 
-## 当前（2026-12-07 22:40，教程页白话重写）
+## 当前（2026-12-08 14:55，README 定版核对修正后）
 
-用户反馈 `docs/tutorial/lfz-tutorial.html` 话多、口号多，要求按菜鸟教程的口吻重新生成。本轮只重写说明文字，实例与页脚事实冻结。
+根 README 已按用户独立复核修正发布事实、拆分内置与记录解构，并修正 sample 输出与 PATH 用法。本轮只改 `README.md` 与本人 STATUS/JOURNAL。
 
-### 本轮产出
-- `docs/tutorial/lfz-tutorial.html`：**86,501 B**（原 96,448 B），SHA-256 `9FD7D5117370EAA1A3C0F348189D380E6B5FBDE6521BAF3C8EC0A61D183396F8`（原 `4FEB3383…71EF34`），LF、1,641 行。
-  - 页头：`LFZ 教程（V2.0.1）` + 「跟着例子学 LFZ。这一页有 42 段代码，每段都能直接复制运行……」
-  - 12 章导语/段落/表格说明/提示框改成短句；删「万物皆值 / 值皆可流 / 一种结构，两种面孔 / 无魔法」，改「变量不用声明类型」「函数也能当值传」「struct 两种取法」「不自动转换类型」；第 8 章「V2 亮点」→「枚举、命名实参与调试范围」（侧边栏/上下节同步）；删 12 条纯重复图注。
-- `docs/tutorial/evidence.md`：§1 页面字节/SHA 更新；新增 **§8 页面内容修订记录**（改动边界、逐字节校验、42 例重跑、结构校验、字数口径）。
-- `docs/tutorial/README.md`：简介改「短句、只说做法和坑，不写口号」；第 8 章条目更名；维护规则新增「说明文字白话、不写口号」「改说明文字不得动实例」；新增 §5 修订记录（新 SHA/验证/字数）。
-- 校验脚本与日志（构建辅助，不入交付物）：`Temp/tutorial-gen/{check_blocks,validate_page,verify_v201}.py`、`validation-rewrite.log`；重写前备份 `backup-v201-before-rewrite.html`。
+### 当前 README
+- `README.md`：**170 行 / 11,527 B**（行数链：重写前 460 → 152 → 165 → 166 → 170）。
+- 性能：同窗口 2026-12-07 通用 6 对×3 档（v2.0.1）18/18 输出一致、整进程 **12/18 更短**、启动 11.719 vs 41.377 ms；2026-12-08 CSV→JSON（v2.0.1）**4.32×/3.94×/3.56×**，明示 native 融合 `csvGroupSum` 特定场景；R304 OPEN 标为 2026-12-06 内部门槛、非课程第 3 项通过条件。
+- 交付物：8 项路径；人类指南 `submission/人类开发指南/` 两文件；PPT 29 页；submission 索引链接已删，改为「本地打包副本未纳入 Git 跟踪（仅保留两份人类指南）」。
+- 测试：突出当前 v2.0.1 `841/841`、`248/248`；Windows 825 / Linux 789 降为一句 V2.0.0 历史限定。
+- AG News：明确 `ag_news_train.csv`、`ag_news_12000.jsonl`、`ag_news_12000_out.*` 被 `.gitignore` 排除，新 clone 没有，按 `REAL_DATA_REPORT.md` 下载→`prepare_real_dataset.ps1`→`governance.lfz`→`verify_real_dataset.ps1` 重建；`verify_real_dataset.ps1` 需 `lfz` 在 PATH。
+- 语言能力：内置（共 79 个）与检查型记录解构（语法）拆为两个 bullet，避免把解构误算进 79 个内置。
+- 快速开始/AG News：删除「`sample_output.*` 随仓库提供」，改为 sample 输入/配置可直接跑、输出运行时生成；`verify_real_dataset.ps1` 前给出可复制的 `$env:PATH = (Resolve-Path ..\dist).Path + ';' + $env:PATH`（或 `scripts\install-lfz.ps1`）；快速开始注明下载的 `lfz.exe` 需移入 `dist\` 或改命令。
 
 ### 校验（证据）
-1. **实例未动**（`check_blocks.py`，重写前后按出现顺序逐项比对）：code 44/44、result 42/42、stdin 2/2、cmd 42/42、exit 42/42、data-ex 42/42 全同；`code_total_sha=de58fb2b…`。
-2. **42 例重跑**（`verify_v201.py`，`dist/lfz.exe` 1,485,824 B / `E53AB450…49D2` / `lfz 2.0.1`）：42 例 = 28 exit 0 + 14 exit 2，`unexpected=[]`；exit/stdout/stderr SHA 与 `evidence.md` §3 一致 **42/42**；结果框与实跑输出一致 **42/42**；`bad=[]`（mismatch 0）。
-3. **结构**（`validate_page.py`，PASS）：HTMLParser 闭合；12 sections；40 个页内锚点全部有目标；外链 0；无 `{{` 占位；代码块 44（42 实例 + 2 输入文件）/结果框 42，一一对应；79 内置与 `src/builtins.rs` 一致；13 错误类齐全；页脚 `V2.0.1`、42（28/14）、`E53AB450…49D2` 保留；口号扫描 0 命中。
-4. **字数**：说明文字（段落/提示/注意/列表；不含代码块、结果框、速查表）CJK **3,610 → 2,500（−30.7%）**；全页可读文字（含 79 内置表与 13 错误类表）**5,974 → 4,400（−26.4%）**；页面字节 −10.3%。
-5. 行尾/空白：页面 0 个行尾空格/TAB、CRLF=0；`git -c core.whitespace=cr-at-eol diff --check -- docs/tutorial` **exit 0**。
+1. 行数：重写前 460 → 152 → 165 → 166 → 最终 **170**（robust `\n` 计数）。
+2. stale 模式 `4.47` / `14/18` / `3.7` / `SUBMISSION-README` / `未重跑性能` 命中均为 **0**。
+3. 现有数字：`12/18`×1、`4.32×`×1、`3.94×`×1、`3.56×`×1、`841/841`×1、`248/248`×1。
+4. 本地相对链接 **15/15** 存在；`git -c core.whitespace=cr-at-eol diff --check -- README.md` exit 0。
+5. 数据源：`docs/slides/csv-v201-20261208.json`（4.3211 / 3.9369 / 3.5603）、`.opencode/team/agents/team-lead/SCORE2-3-RECHECK-20261207.md`（12/18、11.719 vs 41.377 ms）、`docs/slides/acceptance-outline.md`。
+6. 本轮新增：`sample_output.*` 不再写「随仓库提供」；PATH 改为把 `dist` 目录加入（`Resolve-Path ..\dist`），并列出 `scripts\install-lfz.ps1` 备选；快速开始补 `Move-Item` 放置说明。`scripts\install-lfz.ps1` 已确认存在。
 
 ### 口径与边界
-- **速查表事实未改**：13 错误类、79 内置的名称/签名/数量、错误消息未改；为缩短，少数冷门边界（如 `pop` 空数组报错）只在正文/规范，不在表格一句话里重复。语法与边界仍以 `docs/spec/` 为准。
-- 未改 `docs/spec/`、`src/`、`tests/`、`dist/`、AI skill、PPT、团队看板/状态；未提交、未委派。
-- 已追加 ADR（DECISIONS 2026-12-07 22:40）。
+- 不混用 2026-12-06 旧窗口与 2026-12-07/08 本轮窗口；CSV 优势限定为 native 融合 `csvGroupSum` 任务级。
+- 未修改 `docs/spec/`、`src/`、`tests/`、`dist/`、PPT、AI skill、其他角色文件；未 commit/push。
 
 ## 待处理 / 需 team-lead 知会
-1. **verifier 旧报告绑旧字节**：`docs/reports/tutorial-independent-review.md` 的结论对应旧页面（`4FEB3383…`）；答辩前若要重新背书，请 verifier 以新 SHA `9FD7D511…` 复跑 42 例与结构检查（本轮已自测，不代表独立验收）。
-2. **仓库级 `git -c core.whitespace=cr-at-eol diff --check` 仍 exit 2**，唯一原因是 `.opencode/team/agents/team-lead/STATUS.md` 末尾空行（非本人文件，按单一写者规则未改）；本人改动范围 `docs/tutorial` 的 scoped 检查 **exit 0**。
-3. `Temp/tutorial-gen/gen.py` 与 `part1..5.html` 仍停在旧版式（V2.0.0、无 B-1 修补）：**不要直接重跑**，否则会覆盖本页；本轮是在旧页面上做定向文字替换（`rewrite_a/b.py`、`trim_c..g.py`）。
-4. 页面内链指向 `../guide/*.md`、`../spec/*.md`、`evidence.md`，均为相对路径；若移动到别处需同步目录层级。
+1. 未 commit/push；交 release-manager 推送 `v2-language-identity`，不动 main。
+2. `submission/` 未跟踪；README 已按 release-manager 约定只说「仅保留两份人类指南」，不再链接 `SUBMISSION-README.md`。
+3. `SkillTest` 大输入/输出将由 `.gitignore` 排除，README 已给重建路径。
 
 ## 历史
+- 2026-12-08：修正 sample 输出表述与 PATH 用法；快速开始加 `lfz.exe` 放置说明；README 166→170 行。
+- 2026-12-08：语言能力拆分「内置 79 个」与「记录解构（语法）」；README 165→166 行。
+- 2026-12-08：README 发布事实冲突修正（152→165 行；性能 12/18、CSV 4.32/3.94/3.56、AG News 重建说明）。
+- 2026-12-08：冻结后重写根 README（面向访客/验收，去除 T19–T30 流水账）。
 - 2026-12-07：教程页白话重写（42 例未动，−30.7% 说明文字）。
 - 2026-12-07：README 新增「如何获得可运行的解释器」。
 - 2026-12-07：V2.0.1 口径刷新（README/guide/tutorial），教程页 42 例新 dist 复验。

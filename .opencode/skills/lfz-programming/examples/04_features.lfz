@@ -1,0 +1,27 @@
+#42
+enum Status {
+    Pending = "pending",
+    Paid = "paid",
+}
+
+fn label(s, fallback) {
+    switch s {
+        case Status.Pending { "待付款" }
+        case Status.Paid { "已付款" }
+        default { fallback }
+    }
+}
+
+var total = 0
+;
+let rows = [
+    { status: Status.Paid, amount: 5 },
+    { status: Status.Pending, amount: 7 },
+]
+for r in rows {
+    if r.status == Status.Paid { total += r.amount }
+}
+;
+print(label("paid", fallback: "未知"))
+print(label("refunded", fallback: "未知"))
+print(total)

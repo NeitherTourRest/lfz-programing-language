@@ -1,3 +1,7 @@
+## 2026-12-07 SkillTest 纯 LFZ 项目排期分析器
+
+状态：完成独立复核。用户批准设计后由 app-dev 实现 `SkillTest/scheduler.lfz`（纯 LFZ）、原样 `sample.csv`、`verify.lfz`、fixtures 与 README；团队既有 `src/tests/spec` 未动。本人独立运行 `dist/lfz.exe check SkillTest/scheduler.lfz` 和 `check SkillTest/verify.lfz` 均 exit 0，`run SkillTest/verify.lfz --allow-process -- <dist 绝对路径>` 得 15/15 PASS、exit 0；直接运行原样 sample 得工期 10、路径 A -> C -> D -> E，B 完成第 5 天 / 时差 2、C 第 7 天；原有 `dist/lfz.exe test --json` 248/248。发现初版 sample 非用户原样与时间线乘常量可能溢出后已交 app-dev RED→GREEN 修复，复跑通过；`git -c core.whitespace=cr-at-eol diff --check` exit 0（行尾转换警告）。无提交/推送。下一步：用户需要时可基于 SkillTest 文件演示；项目既存 R304 OPEN 不受本任务影响。阻塞：无。
+
 ## 2026-12-07 runner 修复与 v2.0.1 发布（评审 4 条闭环）
 
 另一会话评审发现 4 个问题，逐条核验后全部闭环：
@@ -307,3 +311,54 @@ A（省普通调用 globals 保存）全回归过但完整链路慢 2.6%，拒�
 当前状态：只读核验 `.opencode/skills/lfz-programming/SKILL.md`，SHA `53234cb7…baf6f4f` 与 V2 NEW 冻结输入一致；14 个安全完整代码块在当前 `dist/lfz.exe` 上 check+run 均 exit0，7 个示例 check 7/7、可无额外输入运行的 6/6 exit0；5 个核心负例错误类符合指南。历史 4 Agent 会话各 12/12，但用的是 v2.0.0，不代表 v2.0.1 全域验证。
 进行中：无。阻塞：skill 顶部仍称当前发布 2.0.0/825、Agent 对照未跑，且 §0/§1 误称 REPL 未实现；当前 `lfz repl` 实测 exit0/output 5。README 同样误述。§6.10 使用历史候选口径可以保留，但应明确历史。
 下一步：报 ai-dx-engineer 独立更新 skill/README 当前版口径并回归，不越界改负责人交付物。关键经验：可运行示例证明局部正确，无法替代版本口径核对和新 Agent 会话评估。
+## 2026-12-07 21:30 LFZ AI skill 修订验收
+
+当前状态：用户要求修改完善 Agent 用 LFZ skill。依单一写者规则由 ai-dx-engineer 修改 `.opencode/skills/lfz-programming/{SKILL.md,README.md,prompt-template.md,VERIFICATION.md}` 和其维护的 `docs/guide/ai/README.md`；team-lead 亲自两轮审查并要求补正历史/现行口径与源码定位。最终独立实跑当前 `dist/lfz.exe` 2.0.1：7 示例 check 7/7；6 正例 run exit0、预算负例 exit2/ExecutionLimitError；REPL stdout `5` exit0；fmt exit0/输入 SHA 不变；黑盒 `test --json` 248/248 exit0。镜像从导航起逐行一致，冻结 NEW SKILL 未改；`git -c core.whitespace=cr-at-eol diff --check` exit0。
+进行中：无。阻塞：修订版未做新的受控 Agent 对照；历史 N=4 OLD/NEW 均全对不证明新版 skill 优势；历史性能计时不是当前 2.0.1 复测。下一步：若需新 Agent 实测须另定实验；提交/标签由 release-manager 负责。关键经验：文档顶部修订后仍须检查历史正文、陈旧源码行号和镜像同步。
+## 2026-12-07 LFZ skill 可直接转发
+
+当前状态：用户明确要求便携化并停止使用子 Agent，主会话接管最后修改及独立验证。可转发包 `.opencode/skills/lfz-programming/`（`dist/lfz-programming.zip`）；只含 SKILL、README、模板、3 参考、4 示例，解释器需另行取得。旧 `VERIFICATION.md` 已原字节归档至 `docs/guide/ai/VERIFICATION-history.md`，`docs/guide/ai/README.md` 改为索引。主会话直接修正 README 的解释器路径前提，重打 zip 并从 zip 解出到 `Temp/portable-lead-final`：4 示例 check/run 均 exit 0、stderr 空；zip 解出 10 文件逐字节与目录一致；便携包无 docs/src/Temp/dist/cargo/团队/历史实验路径；zip SHA-256 `52c9c2e380e4d8240c6ac708c99518701aff0bc03ae589c564cbaffc8f988aa4`。
+进行中：无。阻塞：未做新 Agent 受控会话，只证明无仓库文件依赖、示例在隔离目录可跑；包不含解释器。下一步：可直接发送 zip；无 commit/tag/push。关键经验：更改包装说明后须重新打包并核对 zip 内容与当前目录字节一致。
+## 2026-12-07 用户纠正：仅需单文件 LFZ 编程 skill
+
+当前状态：用户明确否定打包/安装取向并禁止子 Agent；主会话独立修改 `.opencode/skills/lfz-programming/SKILL.md`，将 §5 内置函数 79 名和签名、CSV/JSON/attempt/argv/宿主边界直接写入正文，移除对 `README.md`、`references/`、`examples/` 的引用与本机/项目路径；`README.md` 缩为说明 SKILL.md 单文件可用。此前错误打包的 `dist/lfz-programming.zip` 已定点删除。原正文第三个可运行示例 check 报 SyntaxError，经核实参照已过测示例修复为 `fn average(xs)`；重新提取本文件 §8 四个完整代码块 check/run 4/4 exit0、stderr0；静态检查本机/项目/其他文件依赖 0，79/79 内置名与源码常量一致。未做全新 Agent 受控实测；不虚构收益。进行中：无。阻塞：无。下一步：直接给用户单文件路径；未 commit/tag。
+## 2026-12-07 全量测试重跑
+
+当前状态：主会话直接执行，无子 Agent。项目内 Rust 1.100.1 `cargo test --release --offline --no-fail-fast` 与串行 `-- --test-threads=1` 均 841/841；`dist/lfz.exe test --json` 248/248；sortviz 16/16、订单 15/15、SkillTest 独立副本 15/15；应用 jsonflow 37、jsonbatch 38、modules 33、budgets 40、httpplan 7、jsonlstream 14、repl_jsondesk 6、jsonroute 9 均通过。`scripts/verify_team.py` 14/15（目录有 4 个额外 t30-student agent 文件）；`app/verify_toolplan.py` 缺固定 SHA 夹具 `Temp/T18-A-tooling/fixture.exe`，不能验收。进行中：无。阻塞：两个未通过项如上。下一步：由相应文件负责人确认团队配置脚本期望及 fixture 提供方式后再复跑；勿称全绿。关键经验：应用脚本有二进制固定哈希和参数差异，先核对入口；缺夹具不等于产品断言失败。未 commit/tag。
+## 2026-12-07 用户限定仅评分项 2/3
+
+当前状态：用户明确不需要应用验收。主会话实跑 `dist/lfz.exe test --json` exit0、248/248；按 `task-info.md` §2 和 `tests/coverage-matrix.md` 对照：默认 LFZ 套件完整通过，但矩阵 V2.3 明列若干 CLI/精确消息/生成输入外部补充，不能宣称默认套件穷尽所有功能。评分项 3 以发布物 SHA E53AB450…49D2 实跑 `python -B benchmarks/v2_python_scratch.py --lfz dist/lfz.exe --expected-sha <完整SHA> --output Temp/perf-20261207/score3-six-pair-full.json` exit0，6 对×3 规模=18/18 stdout 每轮一致、2 预热+5 正式、发布物 SHA 不变；报告 `docs/reports/performance.md` 与 `V2-python-comparison.md` 仍属 v2.0.0 历史，未更新成 v2.0.1 的正式报告。独立内部门槛 R304 最近完整窗（v2.0.0，2026-12-06）18/19，OPEN；未对 v2.0.1 重跑 19 项，不能声称通过。进行中：无。阻塞：R304 未关闭；当前版性能报告未刷新。下一步：若用户需要将“性能门槛全部通过”列为目标，需协调独占窗口复测 R304 并如实更新报告；本任务不修改他人产物或应用。关键经验：课程要求 LFZ/Python 对照与内部 R304 19 项门禁是不同判据。
+## 2026-12-07 评分项 2/3 重新核验并撰写本轮报告
+
+当前状态：用户明确排除 R304、应用及旧测试结果。主会话实跑官方 `dist/lfz.exe test --json` 两遍，每遍 248/248、exit0、stdout SHA 98884ac4…33abf 逐字节相同；静态核 76 自动 LFZ 文件、178 清单条目（6 attach，171 负例）、945 文本 `assert(`；4 个新建隔离负控均按预期 FAIL/exit1。性能完整六对三档 `benchmarks/v2_python_scratch.py` 本次 18/18、exit0，2 预热/5 正式、所有轮输出一致，原始数据 `Temp/score23-20261207/python-comparison-full.json` SHA 194db7ca…f703；LFZ 更快 12/18。新报告 `.opencode/team/agents/team-lead/SCORE2-3-RECHECK-20261207.md` 7229B，脚本复核原始数据与报告 SHA/计数一致 exit0。进行中：无。阻塞：默认黑盒不含 matrix V2.3 所列 CLI/精确消息等补充；性能程序输出摘要不代表内部所有操作严格等价，harness 未检 stderr；其他 owner 的正式报告尚记录 v2.0.0，不越权覆写。下一步：若需把本轮结果并入既有正式报告，由相应负责人更新；不将此界限掩盖。关键经验：独立报告必须把课程基本项通过与默认集边界分开陈述。
+## 2026-12-07 当前 PATH 上 LFZ 身份核对
+
+当前状态：`Get-Command lfz -All` / `where.exe lfz` 均解析到 `C:\Users\19170\AppData\Local\Programs\lfz\lfz.exe`；实跑 `--version` 为 `lfz 2.0.1`，SHA-256 与本项目 `dist/lfz.exe` 完全相同（E53AB450…49D2）；`Cargo.toml` 包版本 2.0.1。安装目录位于当前进程及 User PATH，不在 Machine PATH；项目 `dist` 目录不在 PATH。进行中：无。阻塞：无。下一步：无需改 PATH。关键经验：PATH 指向独立安装目录，不能只看项目 dist 的版本。
+
+## 2026-12-07 LFZ 验收 PPT 从零重建
+
+当前状态：用户确定课程五项要求为主线、实事求是呈现语法/架构/测试设计与结果、Vibe coding 独立讲团队方法；且先前明确不使用子 Agent。本会话直接覆盖 `docs/slides/LFZ-defense.pptx`（13 页），同步覆盖 PDF 和 `acceptance-outline.md`（对应 13 页、演示命令与追问）。应用改用 `SkillTest/governance.lfz`（200 行）和 AG News 12,000 行真实集：保留 11,948、剔除 52、审计 12,000、无 group_id → 明确不声称文档级防泄漏。基于本轮独立复核数据写黑盒 248/248、性能 12/18；使用真实源码核对树遍历和管道脱糖；封面 LFZ 示例经 `dist/lfz.exe -e` 实跑输出 6。PowerPoint COM 重导 PDF 并导出全部 13 张图片目检，修复 P12 卡片溢出；PPTX 验证 `All validations PASSED!`，PPT/PDF 均 13 页、全部 13 页有备注；现场再跑 `dist/lfz.exe test --json` 为 248/248、失败 0、错误 0。进行中：无。阻塞：`docs/slides/demo-script.md`、`qa-prep.md` 仍为旧版配套材料，此次用户仅要求新 PPT 与新验收大纲，答辩应以新大纲为准；无 commit/tag。下一步：如需保留旧 demo-script/QA 的使用价值，应单独按新页序重写；答辩现场真实集复验脚本会覆盖同名已有产物。关键经验：真实集无 group_id 时只承诺精确重复文本不跨集合。
+
+## 2026-12-08 人类开发指南独立交付与现有 PPT 定点更新
+
+当前状态：用户要求课程提交的人类指南不要以开发过程文档凑数，明确选择“人类易读 Markdown + 先前网页”；并要求以她已修改过的现有 PPT 为基准更新对应页，禁止重新用生成脚本覆写。已于 `submission/人类开发指南/` 新建 `LFZ-开发指南.md`（面向实际使用，8 个完整 LFZ 示例）及复制/重定向现有 `lfz-tutorial.html`（离线 12 章）。仅该两件列为人类指南；源 `docs/guide/` 和 `docs/tutorial/` 未修改。现有用户版 `docs/slides/LFZ-defense.pptx` 原哈希 `5CA6BB4D…D962B`（194,326 B）先备份到 `Temp/LFZ-defense-user-before-human-guide.pptx`，只改 slide21.xml 与 notesSlide21.xml 两部分，根目录与 submission 的 PPT/PDF 已同步。指南 8/8 LFZ 程序均 `check`/`run` exit0、输出核对，HTML 8 条相对链接和 Markdown 6 条链接均存在；PPT validate PASS、PPT/PDF 29/29 页，slide21 PNG 已目检，其他 ZIP 部分与用户原版逐字节一致，根目录与 submission 幻灯片三件套哈希一致。提交目录索引和大纲 P21 行已同步；未提交。进行中：无。阻塞：无。下一步：直接使用提交目录 `人类开发指南/` 两件交付物讲解；原用户 PPT 保留已有定制与新增 P21 改动。关键经验：PPT 修改必须以当前文件为准、仅点改 OOXML，避免脚本重建抹掉用户变化。
+
+## 2026-12-08 SkillTest 输出清理（准备重跑 AG News）
+
+当前状态：按用户要求，仅从项目根 `SkillTest/` 删除 15 个已生成输出，精确限定 `ag_news_12000_out`、`demo_out`、`sample_output` 三个前缀与 train/validation/test/report/audit 五种后缀；命令验证全部 15 个存在后执行精确删除，随后确认剩余已知输出 0，AG News CSV/JSONL、配置、governance.lfz、验证脚本均存在。`submission/SkillTest` 不受影响。进行中：无。阻塞：无。下一步：在 `SkillTest/` 内先运行 `lfz run governance.lfz -- ag_news_12000.jsonl ag_news_config.json ag_news_12000_out`，再运行 `verify_real_dataset.ps1`（脚本先读已生成结果）。关键经验：真实集验证脚本不负责首次生成。
+
+## 2026-12-08 提交目录整理
+
+当前状态：用户要求将全部相关交付内容复制到项目内 `submission/`。已用 `git clone --no-hardlinks --local . .\submission` 生成带独立 `.git/` 的 296 条 HEAD 历史和当前全部 Git 引用的工作副本；远程 origin 恢复为 GitHub URL。针对尚未提交的新版 29 页 PPT/PDF/大纲、CSV 逐轮证据、AI skill、`SkillTest/` 应用、团队复核报告叠加当前工作区版本，补入 `dist/lfz.exe` 与辅助 `LFZ_VSCode_Plugin/`（不含 node_modules）；`submission/SUBMISSION-README.md` 对照八类必交物并警示历史演示脚本未按新页序更新。原目录未移动/删除；隔离目录 `dist/lfz.exe test --json` 248/248、`--version` 2.0.1，8 份关键文件源/副本 SHA 一致，PPT validator PASS、PPT/PDF 均 29 页，20 个必备文件存在；`git fsck --full --no-reflogs` 退出码 0（只报历史 dangling 对象），`git rev-list --count --all` 297。当前 `submission` 中未提交增量保留为工作区变更，未创建 commit/tag。进行中：无。阻塞：无。下一步：用户可直接打开 `submission/`，如课程平台限制体积则需另行确定压缩/删减范围。关键经验：仅 clone 会遗漏未提交的 PPT/skill/应用与忽略的二进制，需显式叠加并逐文件校验。
+
+## 2026-12-08 用户评审后重写验收 PPT
+
+当前状态：用户指出 13 页版含面向作者的 `task-info.md` 来源和评分、语法/实现/测试/性能/指南/应用/Agent Team 讲得太薄，要求立即重做，不使用子 Agent。已重写 `docs/slides/LFZ-defense.pptx` 为 **29 页**、同版 PDF 与 29 页验收大纲；三张 PowerPoint 原生图表展示六类通用负载及 CSV 三档对照；全部 13 专业角色均绘于 Agent Team 架构图。依据 `docs/spec/syntax.md` §31 明确旧 `;;` 已废弃、现行独占一行的 `; … ;`；源代码结构说明树遍历/loader/词法/AST/闭包 cell/CSV native 边界。删除 PPT 正文和备注的 task-info.md/评分权重词，Unicode 禁用词脚本逐字检查 0 命中。当前 v2.0.1 新测 CSV 10k/100k/1M 三档，LFZ/Python 整进程中位分别 21.3268/92.1548、63.6709/250.6644、512.1014/1823.2571 ms；输入三 SHA 与旧 T30 冻结输入一致，2 预热+5 正式、交替执行、21 对 stdout 字节完全相等且 exit0/stderr0；逐轮原始数据持久化 `docs/slides/csv-v201-20261208.json` SHA `E3E09CE3…E2B7658`，只声称 native 融合 CSV 场景任务级优势。PPTX validate `All validations PASSED!`，PPT/PDF 29/29 页，29 页备注、3 native chart，COM 导出 29 PNG 逐页目检。隔离副本应用 `lfz check` + 样例 run 5/4/1、`test_governance.ps1` 3 个 PASS；语言 enum/switch/命名实参片段 `lfz check/run` exit0；默认黑盒现场复跑 248/248。进行中：无。阻塞：旧 `demo-script.md`、`qa-prep.md` 没按 29 页更新，本次仅新 PPT/大纲；无 commit/tag。下一步：若需使用旧演示脚本与 QA，应单独同步；新大纲区分完整 16–20 分钟和 10 分钟压缩路径。关键经验：讲系统设计必须结合当前规范和当版实测，PPT 正文不可出现内部 fact-source 或评分。
+
+## 2026-12-08 LFZ VS Code 扩展交付
+
+当前状态：在 `LFZ_VSCode_Plugin/` 新建 VS Code 扩展（无运行时 npm 依赖）：`package.json`、`extension.js`、`language-configuration.json`、`syntaxes/lfz.tmLanguage.json`、`snippets/lfz.json`、README/CHANGELOG/LICENSE 与 `test/`。高亮依据 `docs/spec/syntax.md` 的 `#42`、注释、字符串插值、数字、20 个关键字/上下文关键字、79 个内置函数、`|>`/`=>`、声明、属性访问与 `; … ;`；运行命令在集成终端执行 `lfz run <file>`（文件所在目录为 cwd，支持 extraArgs/scriptArgs）；`lfz check --json` 解析为 Problem 面板诊断；另有 REPL、保存时可选检查。证据：`npm test` → 清单/语法/命令注册 PASS + 22 项 TextMate scope 检查全 PASS；`dist/lfz.exe check test/syntax-sample.lfz` exit0、实际 run 输出正确；broken 样例 `check --json` 得 `SyntaxError` line2 col13；扩展 stub smoke test 验证 activation、PowerShell 运行命令、cwd、诊断解析；`vsce package --no-dependencies` 生成 `lfz-language-0.1.0.vsix`（10 文件、12.15 KB），隔离 `code --install-extension` 成功并列出 `lfz-course.lfz-language@0.1.0`。进行中：无。阻塞：未做 VS Code Extension Host UI 级自动化测试；未 commit/tag。下一步：用户可直接安装 VSIX 或在 VS Code 中用 `--extensionDevelopmentPath` 调试。关键经验：插件运行器用 `& "exe" ...` 仅适用于 PowerShell，cmd/POSIX 走无前缀形式；高亮是词法级，不宣称语义分析。
+
+## 2026-12-08 当前分支冻结与语言首页
+
+当前状态：按用户最新决定只向远程 `v2-language-identity` 推送，不修改 `main`；用户进一步要求 README 用于正常介绍 LFZ，已在主会话将 `README.md` 改为语言介绍、可运行管道示例、安装/运行及文档入口（不再以课程验收表和性能数字为主体）。`.gitignore` 已排除独立 `submission/` 重复副本、AG News 大输入及应用生成输出；两份人类指南以 100644 普通文件暂存，避免 gitlink。进行中：暂存审查与推送。阻塞：无。下一步：核验暂存、提交并快进推送当前分支，核对远程回读。关键经验：嵌套 Git 副本不可直接 `git add -A`；以普通 blob 仅提交两份指南，并验证新克隆相对链接。

@@ -1,0 +1,5 @@
+{"id":"q1","text":"  Very useful   answer.  ","label":"positive","source":"human","group_id":"conversation-1"}
+{"id":"q2","text":"Follow-up answer.","label":"positive","source":"human","group_id":"conversation-1"}
+{"id":"q3","text":"Unhelpful answer.","label":"negative","source":"human","group_id":"conversation-2"}
+{"id":"q4","text":"Very useful answer.","label":"positive","source":"website"}
+{"id":"q5","text":"New ungrouped example.","label":"negative","source":"website"}

@@ -1,0 +1,223 @@
+#42
+fn safe_name(s) {
+    if type(s) != "string" { false } else {
+        var ok = len(s) > 0 && indexOf("..", s) == -1
+        for c in split("", s) {
+            if indexOf(c, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-") == -1 { ok = false }
+        }
+        ok
+    }
+}
+
+fn normalize(text) {
+    let spaced = replace("\t", " ", replace("\r", " ", replace("\n", " ", trim(text))))
+    join(" ", filter((part) => part != "", split(" ", spaced)))
+}
+
+fn rejected(n, why, identifier) {
+    { line: n, id: identifier, text: nil, label: nil, source: nil, group_id: nil, status: "removed", reason: why, related_line: nil, split: nil }
+}
+
+fn parse_row(raw, n, labels) {
+    let parsed = attempt(() => jsonParse(raw))
+    if !parsed.ok { return rejected(n, "invalid_json", nil) }
+    let v = parsed.value
+    if type(v) != "struct" { return rejected(n, "invalid_record", nil) }
+    if !has("id", v) || type(v.id) != "string" || len(trim(v.id)) == 0 { return rejected(n, "invalid_id", nil) }
+    let identifier = v.id
+    if !has("text", v) || type(v.text) != "string" { return rejected(n, "invalid_text", identifier) }
+    let text = normalize(v.text)
+    if len(text) == 0 { return rejected(n, "empty_text", identifier) }
+    if !has("label", v) || type(v.label) != "string" || !contains(v.label, labels) { return rejected(n, "invalid_label", identifier) }
+    if !has("source", v) || type(v.source) != "string" || len(trim(v.source)) == 0 { return rejected(n, "invalid_source", identifier) }
+    if has("group_id", v) {
+        if type(v.group_id) != "string" || len(trim(v.group_id)) == 0 { return rejected(n, "invalid_group_id", identifier) }
+        return { line: n, id: identifier, text: text, label: v.label, source: v.source, group_id: v.group_id, status: "candidate", reason: nil, related_line: nil, split: nil }
+    }
+    { line: n, id: identifier, text: text, label: v.label, source: v.source, group_id: nil, status: "candidate", reason: nil, related_line: nil, split: nil }
+}
+
+fn valid_config(c) {
+    assert(type(c) == "struct", "配置必须是对象")
+    assert(has("labels", c) && type(c.labels) == "array" && len(c.labels) > 0, "labels 必须为非空数组")
+    let names = {}
+    for label in c.labels {
+        assert(type(label) == "string" && len(trim(label)) > 0, "标签必须为非空字符串")
+        assert(!has(label, names), "标签不可重复")
+        names[label] = true
+    }
+    assert(has("ratios", c) && type(c.ratios) == "struct", "缺少 ratios")
+    for key in ["train", "validation", "test"] {
+        assert(has(key, c.ratios), "缺少比例字段")
+        let p = c.ratios[key]
+        assert((type(p) == "int" || type(p) == "float") && p >= 0 && p <= 1, "比例须介于 0 和 1")
+    }
+    let r = c.ratios
+    assert(abs(float(r.train) + float(r.validation) + float(r.test) - 1.0) < 0.000000001, "比例总和必须为 1")
+    if !has("conflict_policy", c) { c.conflict_policy = "drop_all" }
+    assert(c.conflict_policy == "drop_all" || c.conflict_policy == "keep_first", "无效冲突策略")
+    c
+}
+
+fn group_key(row) {
+    if row.group_id == nil { "line:" + str(row.line) } else { "group:" + row.group_id }
+}
+
+fn output_row(row) {
+    if row.group_id == nil {
+        { id: row.id, normalized_text: row.text, label: row.label, source: row.source }
+    } else {
+        { id: row.id, normalized_text: row.text, label: row.label, source: row.source, group_id: row.group_id }
+    }
+}
+
+fn jsonl(items) {
+    if len(items) == 0 { "" } else { join("\n", items |> map((item) => jsonStringify(item))) + "\n" }
+}
+
+let args = argv()
+assert(len(args) == 3, "用法: governance.lfz -- INPUT.jsonl CONFIG.json OUTPUT_PREFIX")
+for item in args { assert(safe_name(item), "仅允许当前目录内的简单文件名") }
+for suffix in [".train.jsonl", ".validation.jsonl", ".test.jsonl", ".report.json", ".audit.jsonl"] {
+    let output_name = lower(args[2] + suffix)
+    assert(lower(args[0]) != output_name && lower(args[1]) != output_name, "输出文件不能覆盖输入或配置")
+}
+let cfg = valid_config(jsonParse(readFile(args[1])))
+let lines = split("\n", readFile(args[0]))
+let line_count = if len(lines) > 0 && lines[len(lines) - 1] == "" { len(lines) - 1 } else { len(lines) }
+print("stage input | file=${args[0]} rows=${line_count} policy=${cfg.conflict_policy}")
+print("stage validation | start")
+let rows = range(line_count) |> map((i) => nil)
+let seen_ids = {}
+let seen_text = {}
+let conflicts = {}
+var i = 0
+while i < line_count {
+    let row = parse_row(lines[i], i + 1, cfg.labels)
+    if row.status == "candidate" {
+        if has(row.id, seen_ids) {
+            row.status = "removed"
+            row.reason = "duplicate_id"
+            row.related_line = seen_ids[row.id]
+        } else {
+            seen_ids[row.id] = row.line
+            if has(row.text, seen_text) {
+                let first = rows[seen_text[row.text] - 1]
+                row.status = "removed"
+                row.related_line = first.line
+                if row.label == first.label {
+                    row.reason = "duplicate_text"
+                } else {
+                    row.reason = "label_conflict"
+                    conflicts[row.text] = true
+                }
+            } else {
+                seen_text[row.text] = row.line
+                row.status = "kept"
+                row.reason = "kept"
+            }
+        }
+    }
+    rows[i] = row
+    i += 1
+    if i % 1000 == 0 || i == line_count { print("progress ${i}/${line_count}") }
+}
+if line_count == 0 { print("progress 0/0") }
+if cfg.conflict_policy == "drop_all" {
+    for row in rows {
+        if row.text != nil && has(row.text, conflicts) && row.reason != "duplicate_id" {
+            row.status = "removed"
+            row.reason = "label_conflict"
+            row.related_line = seen_text[row.text]
+        }
+    }
+}
+print("stage decision | policy=${cfg.conflict_policy}")
+let sizes = {}
+var total = 0
+for row in rows {
+    if row.status == "kept" {
+        let key = group_key(row)
+        if !has(key, sizes) { sizes[key] = 0 }
+        sizes[key] += 1
+        total += 1
+    }
+}
+let assigned = { train: 0, validation: 0, test: 0 }
+let owners = {}
+for row in rows {
+    if row.status == "kept" {
+        let key = group_key(row)
+        if !has(key, owners) {
+            var best = nil
+            var deficit = -1000000000000.0
+            for name in ["train", "validation", "test"] {
+                if cfg.ratios[name] > 0 {
+                    let remaining = float(total) * float(cfg.ratios[name]) - float(assigned[name])
+                    if best == nil || remaining > deficit {
+                        best = name
+                        deficit = remaining
+                    }
+                }
+            }
+            owners[key] = best
+            assigned[best] += sizes[key]
+        }
+        row.split = owners[key]
+    }
+}
+print("stage grouping | retained=${total} groups=${len(keys(sizes))}")
+print("stage output | start")
+let audit = rows |> map((r) => ({ line: r.line, id: r.id, status: r.status, reason: r.reason, related_line: r.related_line, split: r.split }))
+writeFile(args[2] + ".audit.jsonl", jsonl(audit))
+print("output ${args[2]}.audit.jsonl")
+let quality = { invalid_json: 0, invalid_record: 0, invalid_id: 0, invalid_text: 0, empty_text: 0, invalid_label: 0, invalid_source: 0, invalid_group_id: 0, duplicate_id: 0, duplicate_text: 0, label_conflict: 0 }
+let sources = {}
+var missing_groups = 0
+for row in rows {
+    if row.status == "removed" { quality[row.reason] += 1 }
+    if row.status == "kept" {
+        if row.group_id == nil { missing_groups += 1 }
+        if !has(row.source, sources) { sources[row.source] = 0 }
+        sources[row.source] += 1
+    }
+}
+let split_stats = {}
+let targets = {}
+for name in ["train", "validation", "test"] {
+    let selected = rows |> filter((r) => r.status == "kept" && r.split == name)
+    let label_counts = {}
+    let split_groups = {}
+    for label in cfg.labels { label_counts[label] = 0 }
+    for row in selected {
+        label_counts[row.label] += 1
+        split_groups[group_key(row)] = true
+    }
+    let actual_ratio = if total == 0 { 0.0 } else { float(len(selected)) / float(total) }
+    split_stats[name] = { count: len(selected), group_count: len(keys(split_groups)), ratio: actual_ratio, labels: label_counts }
+    targets[name] = float(total) * float(cfg.ratios[name])
+    writeFile(args[2] + "." + name + ".jsonl", jsonl(selected |> map((r) => output_row(r))))
+    print("output ${args[2]}.${name}.jsonl")
+}
+let guaranteed = missing_groups == 0
+let warning = if guaranteed {
+    "所有保留样本均有 group_id；按组分配并防止规范化后精确重复文本跨集合；不检测语义相似。"
+} else {
+    "部分保留样本缺少 group_id：只能防止规范化后精确重复文本跨集合，无法保证同一原始文档不同片段不跨集合。"
+}
+let report = { input_rows: line_count, retained: total, removed: line_count - total, quality: quality, conflict_policy: cfg.conflict_policy, target_counts: targets, splits: split_stats, missing_group_id: missing_groups, group_count: len(keys(sizes)), source_counts: sources, group_leakage_guarantee: guaranteed, warning: warning }
+writeFile(args[2] + ".report.json", jsonStringify(report) + "\n")
+print("output ${args[2]}.report.json")
+print("stage summary")
+print("kept=${total} removed=${line_count - total}")
+for reason in keys(quality) {
+    if quality[reason] > 0 { print("quality ${reason}=${quality[reason]}") }
+}
+for name in ["train", "validation", "test"] {
+    let stat = split_stats[name]
+    print("split ${name} count=${stat.count} ratio=${stat.ratio} groups=${stat.group_count}")
+    for label in cfg.labels { print("label ${name} ${label}=${stat.labels[label]}") }
+}
+print("missing_group_id=${missing_groups} group_leakage_guarantee=${guaranteed}")
+print("warning " + warning)
+print("complete")

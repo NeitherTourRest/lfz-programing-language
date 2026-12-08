@@ -270,3 +270,35 @@ team-lead 实跑最终候选 4816058d，check、主示例及预算终止 3/3。�
 - 决策: 不宣称 Release 资产已上传（release-manager 并行处理中）；不编造 `rustc --version` 输出，改为「应以 rustc 1.100.1 开头」。
 - 下一步: 资产确认上传后可删「如未上传」提示；提交由 release-manager 统一处理。
 - 阻塞: 无。
+
+## [2026-12-08 13:10] 冻结后重写根 README（面向访客/课程验收）
+- 来源: team-lead 子任务（用户要求冻结项目并重写根 README，推 `v2-language-identity`，不动 main；轻量启动）。
+- 完成: 将根 `README.md` 从 460 行 T19–T30 开发流水账重写为 91 行面向仓库访客/课程验收：项目介绍、LFZ 2.0.1 特性、获取解释器三途径（Release v2.0.1 / `cargo build` / 已有 dist，含 clean 构建 SHA 不可复现注记）、快速开始（hello / `lfz test --json`）、8 项课程交付物表、`SkillTest/governance.lfz` 应用与 AG News `group_id` 缺失边界、人/AI 指南、性能口径（启动 4.47×、14/18 更快、不夸称全面优于 Python、R304 OPEN 18/19）、测试取证摘要。历史轮次只留指向 `docs/reports/` 与 git 历史的一句。
+- 产出: `README.md`（91 行 / 9,271 B）。证据: `dist\lfz.exe --version` → `lfz 2.0.1`；`run examples\hello.lfz` → `Hello, LFZ!`（exit 0）；`test --json` → `{"ok":true,"total":248,"passed":248,"failed":0,"errored":0,...}`（exit 0）；`SkillTest` 内 `check governance.lfz` exit 0；PPTX zip 内 `ppt/slides/slide*.xml` = **29**；本地相对链接 18/18 存在；`git -c core.whitespace=cr-at-eol diff --check -- README.md` exit 0。
+- 决策: 人类指南按任务书指向 `submission/人类开发指南/`（两文件，release-manager 将设 .gitignore 仅保留）；完整仓库手册同时指向 `docs/guide/`、`docs/tutorial/`。PPT 如实写 29 页（用户改后版本，未重生成）；`demo-script.md`/`qa-prep.md`/`visual-check.md` 标注为历史、以 `acceptance-outline.md` 为准。
+- 下一步: team-lead/release-manager 统一提交推送 `v2-language-identity`；本轮未 commit/push。
+- 阻塞: 无。
+
+## [2026-12-08 14:05] README 发布事实冲突修正（性能窗口 / submission 索引 / 平台口径 / AG News 大文件）
+- 来源: 用户/team-lead 独立复核发现 README 性能与发布事实冲突，要求按单一写者规则只改 README 与本人 STATUS/JOURNAL；另补 AG News 大输入被 .gitignore 排除的说明。
+- 完成: ① 性能节改为同窗口表述：2026-12-07 通用 6 对×3 档（当前 v2.0.1）18/18 输出一致、整进程 **12/18 更短**、启动 11.719 vs 41.377 ms；2026-12-08 CSV→JSON（当前 v2.0.1）三档 **4.32×/3.94×/3.56×**，明示 native 融合 `csvGroupSum` 特定场景；删除旧 `14/18`、`4.47×`、`3.7–6.3×`、`未重跑性能`；R304 OPEN 标为 2026-12-06 内部门槛、非课程第 3 项通过条件。② 删除 `submission/SUBMISSION-README.md` 链接，改为「本地打包副本未纳入 Git 跟踪（仅保留两份人类指南）」。③ 测试表突出当前 `841/841`、`248/248`；Windows 825 / Linux 789 降为一句 V2.0.0 历史限定。④ AG News 段新增：`SkillTest/ag_news_train.csv`、`ag_news_12000.jsonl`、`ag_news_12000_out.*` 被 `.gitignore` 排除，新 clone 没有；按 `REAL_DATA_REPORT.md` 的下载→`prepare_real_dataset.ps1`→`governance.lfz`→`verify_real_dataset.ps1` 重建，并注明 `verify_real_dataset.ps1` 需 `lfz` 在 PATH。
+- 产出: `README.md` **152 行 / 9,271 B → 165 行 / 10,963 B**。校验：stale 模式 `4.47`/`14/18`/`3.7`/`SUBMISSION-README`/`未重跑性能` 命中均为 0；`12/18`×1、`4.32×`×1、`3.94×`×1、`3.56×`×1、`841/841`×1、`248/248`×1；本地相对链接 15/15 存在；`git -c core.whitespace=cr-at-eol diff --check -- README.md` exit 0。
+- 决策: 不混用 2026-12-06 旧窗口；CSV 优势限定为 native 任务级；R304 仅作内部说明，不作课程第 3 项通过条件。
+- 下一步: 交 release-manager 提交推送 `v2-language-identity`；本轮未 commit/push。
+- 阻塞: 无。
+
+## [2026-12-08 14:30] README 语言能力：内置与记录解构拆分
+- 来源: 用户最终核对，指出「内置 … 以及检查型记录解构 …（共 79 个内置）」易把语法解构误算进 79 个内置。
+- 完成: 将原单条 bullet 拆为两条——「内置（共 79 个）：`csvRead`、`csvGroupSum`，`jsonParse`/`jsonStringify`」与「语法：检查型记录解构 `let {name: int} = structExpr`」；其余文字未动。
+- 产出: `README.md` **165 行 / 10,963 B → 166 行 / 10,963 B**；语言能力块见 L21–22；`git -c core.whitespace=cr-at-eol diff --check -- README.md` exit 0。
+- 决策: 79 个内置只对应内置函数；记录解构属语法，单列。
+- 下一步: 交 release-manager 提交推送 `v2-language-identity`；本轮未 commit/push。
+- 阻塞: 无。
+
+## [2026-12-08 14:55] README 定版核对：sample 输出表述与 PATH 用法修正
+- 来源: 用户定版核对：① README 写 `sample_output.*` 随仓库提供，但该前缀是已清掉的生成输出、本轮 gitignore 将排除；② 「把 lfz 或 ..\dist\lfz.exe 加入 PATH」技术错误（PATH 应加入 dist 目录）——要求修命令块并说明新 clone 下载的 `lfz.exe` 放置。
+- 完成: ① 改为「`sample_input.jsonl` / `sample_config.json` 随仓库提供，可直接跑（输出在运行时生成）」；`sample_output.*` 与 `ag_news_12000_out.*` 等列为被排除的生成输出。② `verify_real_dataset.ps1` 前加入可复制的 `$env:PATH = (Resolve-Path ..\dist).Path + ';' + $env:PATH`，并注明可 `scripts\install-lfz.ps1` 安装 `lfz`。③ 快速开始加注：从 Release 下载的 `lfz.exe` 若在仓库根，先 `New-Item -ItemType Directory -Force dist | Out-Null; Move-Item -Force .\lfz.exe .\dist\lfz.exe`，或把命令里的 `dist\lfz.exe` 改为 `.\lfz.exe`。
+- 产出: `README.md` **166 行 / 10,963 B → 170 行 / 11,527 B**；`git -c core.whitespace=cr-at-eol diff --check -- README.md` exit 0；`scripts\install-lfz.ps1` 存在；`sample_output` 仅出现在「被排除的生成输出」与 sample 运行命令中。
+- 决策: PATH 设置放在 `cd SkillTest` 之后、verify 之前，确保子 `powershell -File` 继承。
+- 下一步: 通知 release-manager 重 stage `README.md`；本轮未 commit/push。
+- 阻塞: 无。

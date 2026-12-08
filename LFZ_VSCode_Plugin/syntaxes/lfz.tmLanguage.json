@@ -1,0 +1,413 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "LFZ",
+  "scopeName": "source.lfz",
+  "fileTypes": [
+    "lfz"
+  ],
+  "patterns": [
+    {
+      "include": "#preamble"
+    },
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#declarations"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#constants"
+    },
+    {
+      "include": "#builtins"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#properties"
+    },
+    {
+      "include": "#function-calls"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#punctuation"
+    },
+    {
+      "include": "#illegal"
+    }
+  ],
+  "repository": {
+    "preamble": {
+      "match": "\\A#42",
+      "name": "meta.preamble.lfz",
+      "captures": {
+        "0": {
+          "name": "constant.numeric.preamble.lfz"
+        }
+      }
+    },
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.double-slash.lfz",
+          "begin": "//",
+          "end": "$",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.lfz"
+            }
+          }
+        },
+        {
+          "name": "comment.block.lfz",
+          "begin": "/\\*",
+          "end": "\\*/",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.begin.lfz"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.comment.end.lfz"
+            }
+          }
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.lfz",
+          "begin": "\"",
+          "end": "\"",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.begin.lfz"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.string.end.lfz"
+            }
+          },
+          "patterns": [
+            {
+              "name": "constant.character.escape.lfz",
+              "match": "\\\\[ntr\\\\\"e$]"
+            },
+            {
+              "name": "invalid.illegal.character.escape.lfz",
+              "match": "\\\\."
+            },
+            {
+              "name": "meta.interpolation.lfz",
+              "begin": "\\$\\{",
+              "beginCaptures": {
+                "0": {
+                  "name": "punctuation.section.interpolation.begin.lfz"
+                }
+              },
+              "end": "\\}",
+              "endCaptures": {
+                "0": {
+                  "name": "punctuation.section.interpolation.end.lfz"
+                }
+              },
+              "patterns": [
+                {
+                  "include": "#strings"
+                },
+                {
+                  "include": "#numbers"
+                },
+                {
+                  "include": "#constants"
+                },
+                {
+                  "include": "#builtins"
+                },
+                {
+                  "include": "#function-calls"
+                },
+                {
+                  "include": "#properties"
+                },
+                {
+                  "include": "#operators"
+                },
+                {
+                  "include": "#interpolation-punctuation"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "\\b(let|var)(\\s+)([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.declaration.lfz"
+            },
+            "3": {
+              "name": "variable.other.readwrite.lfz"
+            }
+          }
+        },
+        {
+          "match": "\\b(fn)(\\s+)([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.fn.lfz"
+            },
+            "3": {
+              "name": "entity.name.function.lfz"
+            }
+          }
+        },
+        {
+          "match": "\\b(struct)(\\s+)([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.struct.lfz"
+            },
+            "3": {
+              "name": "entity.name.type.struct.lfz"
+            }
+          }
+        },
+        {
+          "match": "\\b(enum)(\\s+)([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "storage.type.enum.lfz"
+            },
+            "3": {
+              "name": "entity.name.type.enum.lfz"
+            }
+          }
+        },
+        {
+          "match": "\\b(for)(\\s+)([A-Za-z_]\\w*)(\\s+)(in)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.control.for.lfz"
+            },
+            "3": {
+              "name": "variable.other.loop.lfz"
+            },
+            "5": {
+              "name": "keyword.control.in.lfz"
+            }
+          }
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.lfz",
+          "match": "\\b(?:let|var|fn|return|if|else|while|for|in|break|continue)\\b"
+        },
+        {
+          "name": "storage.type.lfz",
+          "match": "\\b(?:struct|enum)\\b"
+        },
+        {
+          "name": "keyword.control.switch.lfz",
+          "match": "\\bswitch\\b"
+        },
+        {
+          "name": "keyword.control.case.lfz",
+          "match": "\\b(?:case|default)\\b"
+        },
+        {
+          "name": "keyword.control.import.lfz",
+          "match": "\\b(?:import|from|export)\\b"
+        },
+        {
+          "name": "invalid.illegal.reserved.lfz",
+          "match": "\\b(?:match|class|try|catch|rescue|yield|async|await|and|or|not|is)\\b"
+        },
+        {
+          "name": "variable.language.self.lfz",
+          "match": "\\bself\\b"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.boolean.lfz",
+          "match": "\\b(?:true|false)\\b"
+        },
+        {
+          "name": "constant.language.nil.lfz",
+          "match": "\\bnil\\b"
+        }
+      ]
+    },
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.lfz",
+          "match": "\\b(?:jsonStringify|csvGroupSum|forEachLine|httpRequest|appendFile|startsWith|findIndex|jsonParse|substring|writeFile|contains|endsWith|padStart|readFile|removeAt|attempt|csvRead|entries|indexOf|randInt|replace|assert|eprint|filter|insert|padEnd|reduce|repeat|sortBy|values|check|float|floor|input|lower|maxBy|minBy|print|range|round|slice|split|upper|argv|ceil|drop|each|exec|fail|join|keys|push|rand|seed|sort|sqrt|swap|take|trim|type|abs|chr|cos|del|div|exp|has|int|len|log|map|max|min|ord|pop|pow|sin|str|sum)\\b"
+        },
+        {
+          "name": "support.type.primitive.lfz",
+          "match": "\\b(?:int|float|string|bool)\\b"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.lfz",
+          "match": "\\b0[xX][0-9a-fA-F_]+\\b"
+        },
+        {
+          "name": "constant.numeric.binary.lfz",
+          "match": "\\b0[bB][01_]+\\b"
+        },
+        {
+          "name": "constant.numeric.octal.lfz",
+          "match": "\\b0[oO][0-7_]+\\b"
+        },
+        {
+          "name": "constant.numeric.float.lfz",
+          "match": "\\b(?:\\d[\\d_]*\\.[\\d_]+(?:[eE][+-]?\\d+)?|\\d[\\d_]*[eE][+-]?\\d+)\\b"
+        },
+        {
+          "name": "constant.numeric.integer.lfz",
+          "match": "\\b\\d[\\d_]*\\b"
+        }
+      ]
+    },
+    "properties": {
+      "patterns": [
+        {
+          "name": "variable.other.property.lfz",
+          "match": "(?<=\\.)[A-Za-z_]\\w*"
+        }
+      ]
+    },
+    "function-calls": {
+      "patterns": [
+        {
+          "name": "entity.name.function.call.lfz",
+          "match": "\\b[A-Za-z_]\\w*(?=\\s*\\()"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.pipe.lfz",
+          "match": "\\|>"
+        },
+        {
+          "name": "keyword.operator.arrow.lfz",
+          "match": "=>"
+        },
+        {
+          "name": "keyword.operator.comparison.lfz",
+          "match": "==|!=|<=|>=|<|>"
+        },
+        {
+          "name": "keyword.operator.logical.lfz",
+          "match": "&&|\\|\\||!"
+        },
+        {
+          "name": "keyword.operator.assignment.lfz",
+          "match": "\\+=|-=|\\*=|/=|%=|="
+        },
+        {
+          "name": "keyword.operator.arithmetic.lfz",
+          "match": "\\+|-|\\*|/|%"
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.section.debug.lfz",
+          "match": ";"
+        },
+        {
+          "name": "punctuation.section.braces.lfz",
+          "match": "[{}]"
+        },
+        {
+          "name": "punctuation.section.brackets.lfz",
+          "match": "[\\[\\]]"
+        },
+        {
+          "name": "punctuation.section.parens.lfz",
+          "match": "[()]"
+        },
+        {
+          "name": "punctuation.separator.key-value.lfz",
+          "match": ":"
+        },
+        {
+          "name": "punctuation.separator.comma.lfz",
+          "match": ","
+        },
+        {
+          "name": "punctuation.accessor.lfz",
+          "match": "\\."
+        }
+      ]
+    },
+    "interpolation-punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.section.braces.lfz",
+          "match": "[{}]"
+        },
+        {
+          "name": "punctuation.section.brackets.lfz",
+          "match": "[\\[\\]]"
+        },
+        {
+          "name": "punctuation.section.parens.lfz",
+          "match": "[()]"
+        },
+        {
+          "name": "punctuation.separator.key-value.lfz",
+          "match": ":"
+        },
+        {
+          "name": "punctuation.separator.comma.lfz",
+          "match": ","
+        },
+        {
+          "name": "punctuation.accessor.lfz",
+          "match": "\\."
+        }
+      ]
+    },
+    "illegal": {
+      "patterns": [
+        {
+          "name": "invalid.illegal.character.lfz",
+          "match": "#"
+        }
+      ]
+    }
+  }
+}

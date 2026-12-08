@@ -1,0 +1,1 @@
+{"labels":["World","Sports","Business","Sci/Tech"],"ratios":{"train":0.8,"validation":0.1,"test":0.1},"conflict_policy":"drop_all"}

@@ -1,6 +1,43 @@
 # team-lead — 工作日志
 > 只追加，最新条目在最上方。
 
+## [2026-12-08 13:11] 当前分支定版与 LFZ 首页调整
+- 用户决定不更改 `main`，只推送 `v2-language-identity`；进一步明确 README 应正常介绍语言，并要求主会话亲自处理、不再调用子智能体。本人重写根 `README.md` 为 LFZ 简介、可运行管道示例、安装运行与文档入口；示例 `lfz run` 输出 6，17/17 本地链接存在。
+- 发布清单限根仓库源码、文档、应用及两份人类指南；`.gitignore` 排除 `submission/` 嵌套副本、真实集大文件、运行输出与 VSIX。两指南以 100644 blob 暂存，检查无 gitlink。此前实跑 Rust 841/841、LFZ 黑盒 248/248、应用/插件测试通过，PPT 29 页验证通过；现处于提交/远程回读前阶段。
+
+## [2026-12-08] 人类指南两份独立交付与用户现有 PPT 局部更新
+- `submission/人类开发指南/` 仅含新写的 `LFZ-开发指南.md` 与复制并修复本地链接的 `lfz-tutorial.html`。8 段独立示例经当前解释器 check/run、stdout+stderr 核对全过，HTML 8/8、Markdown 6/6 相对链接存在。
+- 按用户追加约束先备份已编辑 PPT，仅修改现有 29 页文稿 P21 的正文和备注 OOXML；与备份比较仅 2 ZIP 成员变化；validator PASS、PowerPoint 导出 P21 PNG 目检与 PDF 29 页；根目录与 submission PPT/PDF/大纲副本哈希一致。未重新运行旧 PPT 生成脚本；未提交。
+
+## [2026-12-08] 清理 SkillTest 已生成输出以备重跑
+- 精确删除 `SkillTest/` 下 3 个前缀 × 5 个后缀共 15 个结果文件；检查剩余已知输出 0，原始 AG News 文件、配置、解释器程序及验证脚本均保留。独立 `submission/` 副本未改；重跑时必须先生成再执行验证脚本。
+
+## [2026-12-08] 整理独立 submission 交付目录
+- 原仓库只读复制：本地 Git clone 到 `submission/` 保留 `.git` 历史，叠加尚未提交的新版 PPT/PDF/大纲、SkillTest、AI skill、复核报告及忽略的发布版解释器；补充 VS Code 插件（排除依赖缓存）；增加八项交付映射 `submission/SUBMISSION-README.md`。未 commit/tag。
+- 独立核验：在 submission 根目录 `dist/lfz.exe test --json` → 248/248、失败 0；8 份交付文件 SHA 与源目录一致；PPT validator 全通过，PPT/PDF 29 页；20 个关键必备文件均存在；Git fsck exit 0（历史 dangling 对象为非错误），HEAD 296 提交。
+
+## [2026-12-08] LFZ VS Code 扩展
+- 在 `LFZ_VSCode_Plugin/` 新建 VS Code 扩展：TextMate 高亮、运行当前文件、`lfz check --json` 问题面板诊断、REPL、代码片段；运行器按 shell 选择 `& "exe"` 或普通引号形式，工作目录为文件目录。
+- 验证：`npm test` 通过清单校验与 22 项 scope 检查；`syntax-sample.lfz` 的 check/run 均成功；broken 样例得到 `SyntaxError` line2 col13；stub smoke test 通过 activation、运行命令、cwd、诊断解析；VSIX 打包 10 文件/12.15 KB 并隔离安装为 `lfz-course.lfz-language@0.1.0`。
+- 边界：高亮是词法级，不宣称语义分析；未做 Extension Host UI 自动化测试；未提交/打标签。
+
+## [2026-12-08] 验收 PPT 深度重写与当前版 CSV 场景复测
+- 来源：用户批评上一版出现 `task-info.md` / 分值、语法特色与架构/测试/性能/应用/团队讲解过薄，要求即刻重做。
+- 产出：`docs/slides/LFZ-defense.pptx`、`LFZ-defense.pdf`（29 页）、`acceptance-outline.md`（对应页码）、`csv-v201-20261208.json`（逐轮 CSV 实测）。
+- 实测：T30 冻结 CSV 三档重建 SHA 一致，v2.0.1 的 2 预热/5 正式输出 21 对字节相等、stderr 空、exit0；LFZ/Python 中位数 21.3268/92.1548、63.6709/250.6644、512.1014/1823.2571 ms。隔离应用 test_governance 3 组 PASS；enum/switch 示例 check/run 0；默认黑盒 248/248。
+- 验证：PPTX validator `All validations PASSED!`；PPT/PDF 29/29 页、3 PowerPoint 原生图表、13 专业角色全列；禁用 `task-info.md`/评分权重在正文+备注 0 次；29 PNG 目检。CSV 优势只归属于融合 native 场景；旧双分号不可误称现行语法。旧 demo-script/QA 没同步；无子 Agent、无提交。
+
+## [2026-12-07] 课程验收 PPT 重建与大纲同步
+- 用户授权覆盖原 PPT；本会话不调度子 Agent。重新生成 13 页 `docs/slides/LFZ-defense.pptx`、同版 PDF、`docs/slides/acceptance-outline.md`；生成脚本及临时渲染在 `Temp/ppt-builder/`。
+- 证据：`validate.py docs/slides/LFZ-defense.pptx` → All validations PASSED；PowerPoint COM 输出 PDF 13 页与 PNG 13 张、逐页视觉检查，P12 溢出已修；`dist/lfz.exe test --json` → 248/248；PDF 与 PPT 均为 13 页、13 页含备注。
+- 应用页引用 SkillTest 中 AG News 12,000 → 11,948 与 `group_leakage_guarantee=false`，不把无 group_id 的数据包装为文档级防泄漏。旧 demo-script/qa-prep 未同步，后续若继续使用应另行更新；未提交或打标签。
+
+## [2026-12-07 22:25] SkillTest 纯 LFZ 排期工具交付
+- 来源：用户确认设计并要求实现 CSV 项目排期/关键路径/终端与 JSON 报告。
+- 实施：设计与计划在 `SkillTest/DESIGN.md` / `IMPLEMENTATION_PLAN.md`；app-dev 单写者实现 `scheduler.lfz`、原样 `sample.csv`、15 场景 LFZ `verify.lfz`、fixtures 与 README。初审发现样例不原样和时间线排序溢出风险，交 app-dev 修正并保留 RED→GREEN 证据。
+- 独立复核：`dist/lfz.exe check` 两文件 exit 0；`run SkillTest/verify.lfz --allow-process -- <绝对exe>` 15/15 PASS；原样 sample 实跑 10 天、A -> C -> D -> E、B 最早完成 5 天/时差 2；`dist/lfz.exe test --json` 248/248；`git -c core.whitespace=cr-at-eol diff --check` exit 0（仅转换警告）。
+- 边界：未改产品解释器或已有测试，未 commit/tag/push；R304 原有 OPEN 状态不变。下一步用户可直接运行/演示。
+
 ## [2026-12-07] runner 通道修复 + v2.0.1 发布（评审 4 条闭环）
 - 来源: 用户转来另一会话评审截图（MinerU OCR 提取，4 条问题），要求验证并解决。
 - 完成:
@@ -860,3 +897,10 @@ T29 候选 `f0d483f7…a4ed9` 通过一次正式 R304 及独立复算。19/19 �
 - 下一步：core 停写后交 runtime 接 Env/Value/evaluator；再 test-engineer 重写 `;;` 资产/新增 V2 黑盒；最后 docs/PPT/性能/Agent/发布。
 - [2026-12-07 19:17] 独立验收 task-info：发布物 v2.0.1 黑盒 248/248；源码 Rust 841/841；六对 Python quick 6/6 同输出（不代替完整窗）；sortviz 16/16、370 行；PPT 13 页结构通过，但第 9/10/12/13 页正文或 notes 有过时口径；R304 完整窗仍 18/19 OPEN；dist 被 gitignore，答辩需构建或随包提供。未改交付物。
 - [2026-12-07] 只读验证 AI 用 LFZ skill：当前 skill SHA 与 V2 NEW 冻结输入相同；14 个安全完整代码块 check+run exit0，7 个 AI 示例 check 7/7、可运行 6/6，5 负例类型吻合；实测当前 repl 可用，skill/README 错称未实现，顶部仍标 v2.0.0/825/未跑 Agent 对照。报告 ai-dx owner 修订；未改 skill。
+- [2026-12-07 21:30] LFZ AI skill 用户要求修订：ai-dx-engineer 唯一写入 5 份交付文件；本人核对现行 dist 2.0.1 7 示例 check7/7、6正常run exit0+预算负例exit2、REPL stdout5、fmt输入不变、黑盒248/248；历史 NEW 冻结文件未改、镜像相同、CRLF感知 diff check exit0。新修订版未做新Agent对照，不承诺收益；未commit/tag/push。
+- [2026-12-07] 用户要求便携 skill 且明确禁止再用子 Agent；已停止子 Agent，由主会话直接修正 README、重打 dist/lfz-programming.zip，解包独立目录核对 10 文件字节相同、4 示例 check/run 皆 exit0 且 stderr 空；历史 VERIFICATION 原字节迁到 docs/guide/ai/VERIFICATION-history.md；未做新 Agent 受控实验，未 commit/tag。
+- [2026-12-07] 用户纠正只需单文件 LFZ 编程 skill、禁止子 Agent；直接改 SKILL.md 内置表自包含、清除 references/examples/README 与本机路径引用，修复原 §8 第三个示例 SyntaxError；主文件四示例 check/run 4/4、79 内置名与源码一致；README 简化，定点删除此前自己创建的 dist/lfz-programming.zip；未 commit/tag。
+- [2026-12-07] 用户要求重跑所有测试，主会话无子 Agent：Rust release 并行与串行各841/841、LFZ 黑盒248/248；sortviz16/16、orders15/15、SkillTest15/15、其余应用8脚本184/184；配置验收14/15（4个受控学生 agent 文件超出脚本的14文件预期），toolplan 因固定 SHA 的 fixture.exe 缺失而未运行用例。所有未通过项明确披露，未改测试/配置/发布物、未 commit/tag。
+- [2026-12-07] 用户将本轮范围明确限定为评分项2/3，不再验应用。新实跑 LFZ 官方黑盒248/248 exit0；六对 LFZ/Python 完整18单元、每侧2预热+5正式、所有轮输出一致且 exe SHA 不变、exit0，原始新数据存 Temp/perf-20261207/score3-six-pair-full.json。覆盖矩阵 V2.3 列出默认集外补充；现行报告仍是 v2.0.0 历史。最近 R304 完整窗属 v2.0.0 且18/19 OPEN，当前 v2.0.1 未复测19门槛；不冒称门禁通过。未改应用或测试/性能 owner 产物。
+- [2026-12-07] 用户再次明确不看 R304、仅按 task-info 第2/3项复核完整性/正确性并重新计时：官方黑盒连续两轮248/248 exit0，字节相同；76 自动发现 LFZ 文件、178 manifest 条目与 4 种反向控制全部核对；六对三档 LFZ/Python 新窗口18/18 输出一致、2+5、LFZ 整进程中位更快12/18，原始数据 SHA194db7ca…f703。team-lead 自有独立报告 `.opencode/team/agents/team-lead/SCORE2-3-RECHECK-20261207.md` 已写并与原始记录复算一致；公开披露默认集外场景和性能摘要/标准错误限制。未越权修改 test-engineer/perf-engineer 既有报告；未动应用。
+- [2026-12-07] 用户问系统 PATH 的 lfz 是否最新：Get-Command/where 均指向用户安装目录 `C:\Users\19170\AppData\Local\Programs\lfz\lfz.exe`；版本 2.0.1、SHA E53AB450…49D2，与项目 dist 逐字节哈希相同；目录在进程与 User PATH、非 Machine PATH，未改环境变量。
