@@ -361,4 +361,4 @@ A（省普通调用 globals 保存）全回归过但完整链路慢 2.6%，拒�
 
 ## 2026-12-08 当前分支冻结与语言首页
 
-当前状态：按用户最新决定只向远程 `v2-language-identity` 推送，不修改 `main`；用户进一步要求 README 用于正常介绍 LFZ，已在主会话将 `README.md` 改为语言介绍、可运行管道示例、安装/运行及文档入口（不再以课程验收表和性能数字为主体）。`.gitignore` 已排除独立 `submission/` 重复副本、AG News 大输入及应用生成输出；两份人类指南以 100644 普通文件暂存，避免 gitlink。进行中：暂存审查与推送。阻塞：无。下一步：核验暂存、提交并快进推送当前分支，核对远程回读。关键经验：嵌套 Git 副本不可直接 `git add -A`；以普通 blob 仅提交两份指南，并验证新克隆相对链接。
+当前状态：按用户最新决定只推远程 `v2-language-identity`、未修改 `main`；用户进一步要求 README 正常介绍 LFZ，本人直接将 `README.md` 改为语言介绍、可运行管道示例、安装/运行及文档入口，未再调用子智能体。`.gitignore` 排除独立 `submission/` 重复副本、AG News 大输入及应用生成输出；两份人类指南以 100644 普通文件入库。`git commit` 产生 `a188009a4ff107fe596fa471d982f8e2b36bfb37`，`git push origin HEAD:refs/heads/v2-language-identity` 快进成功，`git ls-remote` 回读 SHA 一致、远程 `main` 仍为 `216241fa675f6524533202e529670433a620addc`；推送后工作树干净。进行中：无。阻塞：无。下一步：课程交付可使用当前远程分支；本地独立打包副本 `submission/` 仍保留，但远程仅跟踪其两份人类指南。关键经验：嵌套 Git 副本不可直接 `git add -A`；以普通 blob 仅提交两份指南，并验证新克隆相对链接。

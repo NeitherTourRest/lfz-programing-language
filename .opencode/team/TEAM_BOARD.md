@@ -2,7 +2,7 @@
 
 | ID | 负责人 | 状态 | 产出与通过条件 |
 |---|---|---|---|
-| RELEASE-20261208 | team-lead / docs-writer / release-manager | 推送前核对中 | 用户最新决定仅推 `v2-language-identity`，不改 `main`；根 README 重写、`.gitignore` 排除重复副本/真实集大数据/生成结果、两份人类指南以普通文件入库；Rust 841/841、LFZ 黑盒 248/248、插件和应用回归已实跑；待暂存复核、commit、远程快进推送及回读核验。 |
+| RELEASE-20261208 | team-lead / docs-writer / release-manager | 已完成 | 用户最新决定仅推 `v2-language-identity`，不改 `main`；根 README 改为语言介绍、`.gitignore` 排除重复副本/真实集大数据/生成结果、两份人类指南以普通文件入库。Rust 841/841、LFZ 黑盒 248/248、插件和应用回归已实跑；提交 `a188009a4ff107fe596fa471d982f8e2b36bfb37` 已快进推送，`git ls-remote` 回读同 SHA，`main` 保持 `216241f`。 |
 
 ## 2026-12-04 V2 语言身份迭代
 

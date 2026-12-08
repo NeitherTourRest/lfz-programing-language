@@ -1,6 +1,10 @@
 # team-lead — 工作日志
 > 只追加，最新条目在最上方。
 
+## [2026-12-08 13:15] 定版分支快进推送回读
+- `git commit -m "docs: introduce LFZ and freeze release materials"` → `a188009a4ff107fe596fa471d982f8e2b36bfb37`（65 文件）；`git push origin HEAD:refs/heads/v2-language-identity` → `9a6b82d..a188009`；`git ls-remote` 回读同 SHA，`main` 未变 `216241fa…`，工作树无残留。
+- `README.md` 已按用户要求成为语言介绍页，运行示例输出 `6`、本地链接 17/17；LFZ 黑盒复跑 248/248、Rust release 测试日志 841/841。暂存前核对无 mode 160000、无大数据/生成结果/VSIX；未重新生成用户的 PPT。
+
 ## [2026-12-08 13:11] 当前分支定版与 LFZ 首页调整
 - 用户决定不更改 `main`，只推送 `v2-language-identity`；进一步明确 README 应正常介绍语言，并要求主会话亲自处理、不再调用子智能体。本人重写根 `README.md` 为 LFZ 简介、可运行管道示例、安装运行与文档入口；示例 `lfz run` 输出 6，17/17 本地链接存在。
 - 发布清单限根仓库源码、文档、应用及两份人类指南；`.gitignore` 排除 `submission/` 嵌套副本、真实集大文件、运行输出与 VSIX。两指南以 100644 blob 暂存，检查无 gitlink。此前实跑 Rust 841/841、LFZ 黑盒 248/248、应用/插件测试通过，PPT 29 页验证通过；现处于提交/远程回读前阶段。
